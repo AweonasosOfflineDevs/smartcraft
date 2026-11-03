@@ -1,0 +1,8 @@
+{
+  "feature": "smartcraft:smart_waterways",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

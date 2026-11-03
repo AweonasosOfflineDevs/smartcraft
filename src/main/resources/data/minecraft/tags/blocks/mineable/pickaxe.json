@@ -1,1 +1,23 @@
-{"replace":false,"values":["smartcraft:smartgorita_ore"]}
+{
+  "replace": false,
+  "values": [
+    "smartcraft:smartgorita_ore",
+    "smartcraft:smartgorita_block",
+    "smartcraft:smart_stone",
+    "smartcraft:smart_fractured_stone",
+    "smartcraft:smart_resonator",
+    "smartcraft:smart_pillar",
+    "smartcraft:smart_crystal",
+    "smartcraft:smart_fractured_soil",
+    "smartcraft:smart_ancient_bricks",
+    "smartcraft:smart_rune_bricks",
+    "smartcraft:smart_polished_stone",
+    "smartcraft:smart_energy_emitter",
+    "smartcraft:smart_ancient_stairs",
+    "smartcraft:smart_ancient_slab",
+    "smartcraft:smart_ancient_wall",
+    "smartcraft:smart_ancient_pavement",
+    "smartcraft:smart_broken_pavement",
+    "smartcraft:smart_floating_stone"
+  ]
+}

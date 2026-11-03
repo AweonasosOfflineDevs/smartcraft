@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "smartcraft:block/smart_crimson_leaves"
+  },
+  "render_type": "minecraft:cutout"
+}

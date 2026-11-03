@@ -1,0 +1,28 @@
+{
+    "feature":  "smartcraft:smartgorita_ore",
+    "placement":  [
+                      {
+                          "count":  63,
+                          "type":  "minecraft:count"
+                      },
+                      {
+                          "type":  "minecraft:in_square"
+                      },
+                      {
+                          "height":  {
+                                         "type":  "minecraft:trapezoid",
+                                         "min_inclusive":  {
+                                                               "absolute":  80
+                                                           },
+                                         "max_inclusive":  {
+                                                               "absolute":  384
+                                                           },
+                                         "plateau":  0
+                                     },
+                          "type":  "minecraft:height_range"
+                      },
+                      {
+                          "type":  "minecraft:biome"
+                      }
+                  ]
+}

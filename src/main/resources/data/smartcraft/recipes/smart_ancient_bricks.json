@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "smartcraft:smart_polished_stone"
+    }
+  },
+  "result": {
+    "item": "smartcraft:smart_ancient_bricks",
+    "count": 4
+  }
+}

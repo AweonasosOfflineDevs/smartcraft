@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " # ",
+    "#R#",
+    " # "
+  ],
+  "key": {
+    "#": {
+      "item": "smartcraft:smart_ancient_bricks"
+    },
+    "R": {
+      "item": "smartcraft:smart_resonator"
+    }
+  },
+  "result": {
+    "item": "smartcraft:smart_rune_bricks",
+    "count": 4
+  }
+}

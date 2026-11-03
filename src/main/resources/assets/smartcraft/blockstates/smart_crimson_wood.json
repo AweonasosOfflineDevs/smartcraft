@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "smartcraft:block/smart_crimson_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "smartcraft:block/smart_crimson_wood"
+    },
+    "axis=z": {
+      "model": "smartcraft:block/smart_crimson_wood",
+      "x": 90
+    }
+  }
+}

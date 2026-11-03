@@ -1,0 +1,10 @@
+{
+    "type":  "forge:add_features",
+    "biomes":  "#minecraft:is_overworld",
+    "features":  [
+                     "smartcraft:smartgorita_upper",
+                     "smartcraft:smartgorita_middle",
+                     "smartcraft:smartgorita_small"
+                 ],
+    "step":  "underground_ores"
+}

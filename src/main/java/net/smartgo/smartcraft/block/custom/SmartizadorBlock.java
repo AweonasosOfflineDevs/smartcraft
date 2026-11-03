@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -32,6 +33,7 @@ import net.smartgo.smartcraft.block.entity.ModBlockEntities;
 import net.smartgo.smartcraft.block.entity.SmartizadorBlockEntity;
 public class SmartizadorBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty RITUAL = BooleanProperty.create("ritual");
     private static final VoxelShape SHAPE = Shapes.or(
             Block.box(0, 0, 0, 16, 1, 16),
             Block.box(0, 12, 0, 16, 16, 16),
@@ -43,11 +45,11 @@ public class SmartizadorBlock extends BaseEntityBlock {
 
     public SmartizadorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(RITUAL, false));
     }
 
     @Override
-    public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+    public RenderShape getRenderShape(BlockState state) { return state.getValue(RITUAL) ? RenderShape.INVISIBLE : RenderShape.MODEL; }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -57,7 +59,7 @@ public class SmartizadorBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.SMARTIZADOR.get(),
-                (world, pos, blockState, machine) -> machine.refill());
+                (world, pos, blockState, machine) -> { machine.tickRitual(); machine.refill(); });
     }
 
     @Override
@@ -65,6 +67,11 @@ public class SmartizadorBlock extends BaseEntityBlock {
                                  InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof SmartizadorBlockEntity machine) {
+            if (machine.isRitualActive()) { return InteractionResult.CONSUME; }
+            if (player.getItemInHand(hand).is(net.smartgo.smartcraft.item.ModItems.UNSTABLE_SMARTCORE.get())) {
+                machine.startRitual(serverPlayer, hand);
+                return InteractionResult.CONSUME;
+            }
             NetworkHooks.openScreen(serverPlayer, machine, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -74,6 +81,8 @@ public class SmartizadorBlock extends BaseEntityBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState nextState, boolean moving) {
         if (!state.is(nextState.getBlock()) && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof SmartizadorBlockEntity machine) {
+            machine.abortRitual();
+            machine.closeRing();
             for (int slot = 0; slot < 2; slot++) {
                 Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(),
                         machine.inventory.extractItem(slot, 64, false));
@@ -103,6 +112,6 @@ public class SmartizadorBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, RITUAL);
     }
 }

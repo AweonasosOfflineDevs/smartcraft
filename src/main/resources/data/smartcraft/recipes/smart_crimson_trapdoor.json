@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "smartcraft:smart_crimson_planks"
+    }
+  },
+  "result": {
+    "item": "smartcraft:smart_crimson_trapdoor",
+    "count": 2
+  }
+}

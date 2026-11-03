@@ -1,0 +1,12 @@
+{
+  "feature": "smartcraft:smart_island_ponds",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 1
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

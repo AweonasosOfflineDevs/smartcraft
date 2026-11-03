@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "smartcraft:smart_crimson_planks"
+    }
+  ],
+  "result": {
+    "item": "smartcraft:smart_crimson_button",
+    "count": 1
+  }
+}

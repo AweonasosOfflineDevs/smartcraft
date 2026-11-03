@@ -33,12 +33,15 @@ public class SmartCraft
     public SmartCraft(FMLJavaModLoadingContext context)
     {
         IEventBus modEventBus = context.getModEventBus();
+        net.smartgo.smartcraft.fluid.ModFluids.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
+        net.smartgo.smartcraft.entity.ModEntities.TYPES.register(modEventBus);
         ModCreativeModeTabs.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModMenus.register(modEventBus);
         ModRecipes.register(modEventBus);
+        net.smartgo.smartcraft.worldgen.ModWorldFeatures.register(modEventBus);
 
 
         // Register the commonSetup method for modloading
@@ -55,7 +58,12 @@ public class SmartCraft
 
     private void commonSetup(final FMLCommonSetupEvent event)
     {
-
+        event.enqueueWork(() -> net.minecraftforge.fluids.FluidInteractionRegistry.addInteraction(
+                net.minecraftforge.common.ForgeMod.LAVA_TYPE.get(),
+                new net.minecraftforge.fluids.FluidInteractionRegistry.InteractionInformation(
+                        net.smartgo.smartcraft.fluid.ModFluids.SMART_WATER_TYPE.get(),
+                        state -> state.isSource() ? net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState()
+                                : net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState())));
     }
 
 
@@ -73,9 +81,58 @@ public class SmartCraft
     public static class ClientModEvents
     {
         @SubscribeEvent
+        public static void registerDimensionEffects(net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
+            event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MOD_ID, "smart"),
+                    new net.smartgo.smartcraft.client.SmartDimensionSky());
+        }
+        @SubscribeEvent
+        public static void registerEntityLayers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.CownnodiRenderer.LAYER,
+                    net.smartgo.smartcraft.client.CownnodiRenderer::createBodyLayer);
+        }
+        @SubscribeEvent
+        public static void reloadMonument(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+            event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) resources ->
+                    Minecraft.getInstance().execute(() -> {
+                        net.smartgo.smartcraft.client.SmartMonumentRenderer.clearMeshes();
+                        net.smartgo.smartcraft.client.SmartMaterialGlow.clear();
+                        net.smartgo.smartcraft.client.SmartIslandEnergyRenderer.clear();
+                    }));
+        }
+        @SubscribeEvent
+        public static void registerRenderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(ModBlockEntities.SMARTIZADOR.get(), net.smartgo.smartcraft.client.SmartizadorRenderer::new);
+            event.registerBlockEntityRenderer(ModBlockEntities.SMART_ENERGY_EMITTER.get(), net.smartgo.smartcraft.client.SmartIslandEnergyRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.COWNNODI.get(), net.smartgo.smartcraft.client.CownnodiRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void registerBlockColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
+            event.register((state, level, pos, tint) -> 0xFF2020, ModBlocks.SMART_PORTAL.get());
+            event.register((state, level, pos, tint) -> 0x9B3048, ModBlocks.SMART_CRIMSON_LEAVES.get());
+        }
+
+        @SubscribeEvent
+        public static void registerItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+            event.register((stack, tint) -> tint == 0 ? 0x9B3048 : -1, ModBlocks.SMART_CRIMSON_LEAVES.get());
+            // Tint the existing sprite each frame, preserving the replaceable texture.
+            event.register((stack, tint) -> {
+                double phase = (net.minecraft.Util.getMillis() % 1400L) * (Math.PI * 2 / 1400.0);
+                int channel = (int) (110 + 145 * (0.5 + 0.5 * Math.sin(phase)));
+                return 0xFF0000 | channel << 8 | channel;
+            }, ModItems.UNSTABLE_SMARTCORE.get());
+        }
+
+        @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event)
         {
             event.enqueueWork(() -> MenuScreens.register(ModMenus.SMARTIZADOR.get(), SmartizadorScreen::new));
+            event.enqueueWork(() -> {
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                        net.smartgo.smartcraft.fluid.ModFluids.SMART_WATER.get(), net.minecraft.client.renderer.RenderType.translucent());
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                        net.smartgo.smartcraft.fluid.ModFluids.FLOWING_SMART_WATER.get(), net.minecraft.client.renderer.RenderType.translucent());
+            });
             // Some client setup code
             LOGGER.info("HELLO FROM CLIENT SETUP");
             LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());

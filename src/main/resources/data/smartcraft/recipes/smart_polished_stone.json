@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "smartcraft:smart_fractured_soil"
+    }
+  },
+  "result": {
+    "item": "smartcraft:smart_polished_stone",
+    "count": 4
+  }
+}

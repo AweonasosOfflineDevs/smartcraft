@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "smartcraft:smart_crimson_log",
+    "smartcraft:smart_crimson_wood",
+    "smartcraft:stripped_smart_crimson_log",
+    "smartcraft:stripped_smart_crimson_wood",
+    "smartcraft:smart_crimson_planks",
+    "smartcraft:smart_crimson_stairs",
+    "smartcraft:smart_crimson_slab",
+    "smartcraft:smart_crimson_fence",
+    "smartcraft:smart_crimson_fence_gate",
+    "smartcraft:smart_crimson_door",
+    "smartcraft:smart_crimson_trapdoor",
+    "smartcraft:smart_crimson_button",
+    "smartcraft:smart_crimson_pressure_plate"
+  ]
+}

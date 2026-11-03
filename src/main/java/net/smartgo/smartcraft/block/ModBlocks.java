@@ -4,6 +4,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -12,6 +15,7 @@ import net.minecraftforge.registries.RegistryObject;
 import net.smartgo.smartcraft.SmartCraft;
 import net.smartgo.smartcraft.block.custom.RotateBlock;
 import net.smartgo.smartcraft.block.custom.SmartizadorBlock;
+import net.smartgo.smartcraft.block.custom.SmartPortalBlock;
 import net.smartgo.smartcraft.item.ModItems;
 
 import java.util.function.Supplier;
@@ -19,6 +23,10 @@ import java.util.function.Supplier;
 public class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, SmartCraft.MOD_ID);
+    public static final RegistryObject<LiquidBlock> SMART_WATER = BLOCKS.register("smart_water",
+            () -> new LiquidBlock(net.smartgo.smartcraft.fluid.ModFluids.SMART_WATER,
+                    BlockBehaviour.Properties.copy(Blocks.WATER)
+                            .lightLevel(state -> net.smartgo.smartcraft.fluid.ModFluids.waterLightLevel()).noLootTable()));
 
     public static final RegistryObject<Block> DARKGO = registerBlock("darkgo", () -> new RotateBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
     public static final RegistryObject<Block> GLINK_SMART = registerBlock("glink_smart", () -> new RotateBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
@@ -54,10 +62,88 @@ public class ModBlocks {
     public static final RegistryObject<Block> SMART_ZAMN = registerBlock("smart_zamn", () -> new RotateBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
 
     public static final RegistryObject<Block> SMARTIZADOR = registerBlock("smartizador",
-            () -> new SmartizadorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion()));
+            () -> new SmartizadorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).noOcclusion()
+                    .lightLevel(state -> state.getValue(SmartizadorBlock.RITUAL) ? 15 : 0)));
 
     public static final RegistryObject<Block> SMARTGORITA_ORE = registerBlock("smartgorita_ore",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_ORE)));
+    public static final RegistryObject<Block> SMARTGORITA_BLOCK = registerBlock("smartgorita_block",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
+    public static final RegistryObject<Block> SMART_PORTAL = BLOCKS.register("smart_portal",
+            () -> new SmartPortalBlock(BlockBehaviour.Properties.copy(Blocks.NETHER_PORTAL)
+                    .strength(-1.0F, 3600000.0F).lightLevel(state -> 11).noLootTable()));
+    public static final RegistryObject<Block> SMART_STONE = registerBlock("smart_stone",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.BLACKSTONE).strength(2.2F, 6)));
+    public static final RegistryObject<Block> SMART_FRACTURED_SOIL = registerBlock("smart_fractured_soil",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.BLACKSTONE).strength(1.8F, 6)));
+    public static final RegistryObject<Block> SMART_FLOATING_STONE = registerBlock("smart_floating_stone",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.BLACKSTONE).strength(2.2F, 6)));
+    public static final RegistryObject<Block> SMART_ANCIENT_PAVEMENT = registerBlock("smart_ancient_pavement",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE).strength(2.0F, 6)));
+    public static final RegistryObject<Block> SMART_BROKEN_PAVEMENT = registerBlock("smart_broken_pavement",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS).strength(1.6F, 6)));
+    public static final RegistryObject<Block> SMART_ANCIENT_BRICKS = registerBlock("smart_ancient_bricks",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS)));
+    public static final RegistryObject<Block> SMART_ANCIENT_STAIRS = registerBlock("smart_ancient_stairs",
+            () -> new net.minecraft.world.level.block.StairBlock(() -> SMART_ANCIENT_BRICKS.get().defaultBlockState(),
+                    BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS)));
+    public static final RegistryObject<Block> SMART_ANCIENT_SLAB = registerBlock("smart_ancient_slab",
+            () -> new net.minecraft.world.level.block.SlabBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE_BRICK_SLAB)));
+    public static final RegistryObject<Block> SMART_ANCIENT_WALL = registerBlock("smart_ancient_wall",
+            () -> new net.minecraft.world.level.block.WallBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE_BRICK_WALL)));
+    public static final RegistryObject<Block> SMART_RUNE_BRICKS = registerBlock("smart_rune_bricks",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.CHISELED_POLISHED_BLACKSTONE).lightLevel(state -> 9)));
+    public static final RegistryObject<Block> SMART_POLISHED_STONE = registerBlock("smart_polished_stone",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE)));
+    public static final RegistryObject<Block> SMART_CRIMSON_SPROUTS = registerBlock("smart_crimson_sprouts",
+            net.smartgo.smartcraft.block.custom.SmartCrimsonSproutsBlock::new);
+    public static final RegistryObject<Block> SMART_ASH = registerBlock("smart_ash",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.SOUL_SOIL).strength(0.8F).speedFactor(0.92F)));
+    public static final RegistryObject<Block> SMART_CRUST = registerBlock("smart_crust",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.CRIMSON_NYLIUM).lightLevel(state -> 2)));
+    public static final RegistryObject<Block> SMART_FRACTURED_STONE = registerBlock("smart_fractured_stone",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE).lightLevel(state -> 7)));
+    public static final RegistryObject<Block> SMART_RESONATOR = registerBlock("smart_resonator",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).lightLevel(state -> 15)));
+    public static final RegistryObject<Block> SMART_ENERGY_EMITTER = registerBlock("smart_energy_emitter",
+            () -> new net.smartgo.smartcraft.block.custom.SmartEnergyEmitterBlock(
+                    BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).lightLevel(state -> 12)));
+    public static final RegistryObject<Block> SMART_PILLAR = registerBlock("smart_pillar",
+            () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BASALT)));
+    public static final RegistryObject<Block> SMART_CRYSTAL = registerBlock("smart_crystal",
+            net.smartgo.smartcraft.block.custom.SmartCrystalBlock::new);
+
+    public static final RegistryObject<Block> STRIPPED_SMART_CRIMSON_LOG = registerBlock("stripped_smart_crimson_log",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_CRIMSON_STEM)));
+    public static final RegistryObject<Block> STRIPPED_SMART_CRIMSON_WOOD = registerBlock("stripped_smart_crimson_wood",
+            () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.STRIPPED_CRIMSON_HYPHAE)));
+    public static final RegistryObject<Block> SMART_CRIMSON_LOG = registerBlock("smart_crimson_log",
+            () -> new net.smartgo.smartcraft.block.custom.SmartCrimsonLogBlock(STRIPPED_SMART_CRIMSON_LOG));
+    public static final RegistryObject<Block> SMART_CRIMSON_WOOD = registerBlock("smart_crimson_wood",
+            () -> new net.smartgo.smartcraft.block.custom.SmartCrimsonLogBlock(STRIPPED_SMART_CRIMSON_WOOD));
+    public static final RegistryObject<Block> SMART_CRIMSON_PLANKS = registerBlock("smart_crimson_planks",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.CRIMSON_PLANKS)));
+    public static final RegistryObject<Block> SMART_CRIMSON_LEAVES = registerBlock("smart_crimson_leaves",
+            () -> new LeavesBlock(BlockBehaviour.Properties.copy(Blocks.OAK_LEAVES)));
+    public static final RegistryObject<Block> SMART_CRIMSON_SAPLING = registerBlock("smart_crimson_sapling",
+            net.smartgo.smartcraft.block.custom.SmartCrimsonSaplingBlock::new);
+    public static final RegistryObject<Block> SMART_CRIMSON_STAIRS = registerBlock("smart_crimson_stairs",
+            () -> new StairBlock(() -> SMART_CRIMSON_PLANKS.get().defaultBlockState(), BlockBehaviour.Properties.copy(Blocks.CRIMSON_STAIRS)));
+    public static final RegistryObject<Block> SMART_CRIMSON_SLAB = registerBlock("smart_crimson_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.CRIMSON_SLAB)));
+    public static final RegistryObject<Block> SMART_CRIMSON_FENCE = registerBlock("smart_crimson_fence",
+            () -> new FenceBlock(BlockBehaviour.Properties.copy(Blocks.CRIMSON_FENCE)));
+    public static final RegistryObject<Block> SMART_CRIMSON_FENCE_GATE = registerBlock("smart_crimson_fence_gate",
+            () -> new FenceGateBlock(BlockBehaviour.Properties.copy(Blocks.CRIMSON_FENCE_GATE), WoodType.CRIMSON));
+    public static final RegistryObject<Block> SMART_CRIMSON_DOOR = registerBlock("smart_crimson_door",
+            () -> new DoorBlock(BlockBehaviour.Properties.copy(Blocks.CRIMSON_DOOR), BlockSetType.CRIMSON));
+    public static final RegistryObject<Block> SMART_CRIMSON_TRAPDOOR = registerBlock("smart_crimson_trapdoor",
+            () -> new TrapDoorBlock(BlockBehaviour.Properties.copy(Blocks.CRIMSON_TRAPDOOR), BlockSetType.CRIMSON));
+    public static final RegistryObject<Block> SMART_CRIMSON_BUTTON = registerBlock("smart_crimson_button",
+            () -> new ButtonBlock(BlockBehaviour.Properties.copy(Blocks.CRIMSON_BUTTON), BlockSetType.CRIMSON, 30, true));
+    public static final RegistryObject<Block> SMART_CRIMSON_PRESSURE_PLATE = registerBlock("smart_crimson_pressure_plate",
+            () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.EVERYTHING,
+                    BlockBehaviour.Properties.copy(Blocks.CRIMSON_PRESSURE_PLATE), BlockSetType.CRIMSON));
 
     private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> block) {
         RegistryObject<T> registeredBlock = BLOCKS.register(name, block);

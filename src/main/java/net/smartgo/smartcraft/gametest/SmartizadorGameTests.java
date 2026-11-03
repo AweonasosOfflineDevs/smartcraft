@@ -26,6 +26,17 @@ import java.util.List;
 @GameTestHolder(SmartCraft.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class SmartizadorGameTests {
+    @GameTest(template = "test/empty", timeoutTicks = 40)
+    public static void smartNonsitoIntentionallyDropsNine(GameTestHelper helper) {
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var state = ModBlocks.SMART_NONSITO.get().defaultBlockState();
+        helper.getLevel().setBlock(pos, state, 3);
+        var drops = net.minecraft.world.level.block.Block.getDrops(state, helper.getLevel(), pos, null,
+                helper.makeMockSurvivalPlayer(), new ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+        helper.assertTrue(drops.size() == 1 && drops.get(0).is(ModBlocks.SMART_NONSITO.get().asItem())
+                && drops.get(0).getCount() == 9, "SmartNonsito must intentionally return nine copies when mined");
+        helper.succeed();
+    }
     private static SmartizadorBlockEntity machine(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, ModBlocks.SMARTIZADOR.get());
@@ -71,7 +82,7 @@ public class SmartizadorGameTests {
         var manager = helper.getLevel().getRecipeManager();
         List<Recipe<?>> original = new ArrayList<>(manager.getRecipes());
         List<Recipe<?>> temporary = new ArrayList<>(original);
-        ResourceLocation id = new ResourceLocation(SmartCraft.MOD_ID, "test_conversion");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "test_conversion");
         temporary.add(new SmartizadorRecipe(id, Ingredient.of(ModBlocks.SMART.get()),
                 new ItemStack(ModBlocks.DARKGO.get())));
         manager.replaceRecipes(temporary);

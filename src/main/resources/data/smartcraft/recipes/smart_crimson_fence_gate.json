@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "s#s",
+    "s#s"
+  ],
+  "key": {
+    "#": {
+      "item": "smartcraft:smart_crimson_planks"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "smartcraft:smart_crimson_fence_gate",
+    "count": 1
+  }
+}

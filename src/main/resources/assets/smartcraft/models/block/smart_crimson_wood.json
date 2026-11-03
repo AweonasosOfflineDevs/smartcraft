@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "smartcraft:block/smart_crimson_log",
+    "side": "smartcraft:block/smart_crimson_log"
+  }
+}

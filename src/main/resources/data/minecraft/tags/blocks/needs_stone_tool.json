@@ -1,1 +1,11 @@
-{"replace":false,"values":["smartcraft:smartgorita_ore"]}
+{
+    "replace":  false,
+    "values":  [
+                   "smartcraft:smartgorita_ore",
+                   "smartcraft:smartgorita_block",
+                   "smartcraft:smart_stone",
+                   "smartcraft:smart_fractured_stone",
+                   "smartcraft:smart_resonator",
+                   "smartcraft:smart_pillar"
+               ]
+}

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "smartcraft:block/stripped_smart_crimson_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "smartcraft:block/stripped_smart_crimson_log"
+    },
+    "axis=z": {
+      "model": "smartcraft:block/stripped_smart_crimson_log",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "smartcraft:smart_crimson_log"
+    }
+  },
+  "result": {
+    "item": "smartcraft:smart_crimson_wood",
+    "count": 3
+  }
+}

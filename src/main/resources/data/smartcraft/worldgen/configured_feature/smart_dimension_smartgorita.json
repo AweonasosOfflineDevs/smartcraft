@@ -1,0 +1,18 @@
+{
+    "config":  {
+                   "targets":  [
+                                   {
+                                       "target":  {
+                                                      "predicate_type":  "minecraft:block_match",
+                                                      "block":  "smartcraft:smart_stone"
+                                                  },
+                                       "state":  {
+                                                     "Name":  "smartcraft:smartgorita_ore"
+                                                 }
+                                   }
+                               ],
+                   "size":  9,
+                   "discard_chance_on_air_exposure":  0
+               },
+    "type":  "minecraft:ore"
+}

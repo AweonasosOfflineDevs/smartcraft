@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "smartcraft:block/smart_crimson_slab"
+    },
+    "type=double": {
+      "model": "smartcraft:block/smart_crimson_planks"
+    },
+    "type=top": {
+      "model": "smartcraft:block/smart_crimson_slab_top"
+    }
+  }
+}

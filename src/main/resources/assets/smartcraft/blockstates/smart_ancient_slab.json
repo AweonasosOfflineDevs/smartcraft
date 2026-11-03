@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "smartcraft:block/smart_ancient_slab"
+    },
+    "type=double": {
+      "model": "smartcraft:block/smart_ancient_bricks"
+    },
+    "type=top": {
+      "model": "smartcraft:block/smart_ancient_slab_top"
+    }
+  }
+}

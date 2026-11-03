@@ -1,5 +1,9 @@
 package net.smartgo.smartcraft.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.Util;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -12,13 +16,35 @@ import net.smartgo.smartcraft.recipe.SmartizadorRecipe;
 import java.util.List;
 
 public class SmartizadorScreen extends AbstractContainerScreen<SmartizadorMenu> {
-    private static final ResourceLocation TEXTURE = new ResourceLocation(SmartCraft.MOD_ID, "textures/gui/smartizador_gui.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "textures/gui/smartizador_gui.png");
     private static final ResourceLocation CHARGE_TEXTURE =
-            new ResourceLocation(SmartCraft.MOD_ID, "textures/gui/smartizador_barra.png");
+            ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "textures/gui/smartizador_barra.png");
     private static final int CHARGE_WIDTH = 14;
     private static final int CHARGE_HEIGHT = 56;
     private int firstRow;
     private boolean draggingScroll;
+    private static final float CHARGE_TRANSITION_MS = 180.0F;
+    private float displayedCharge = -1;
+    private float chargeFrom;
+    private int chargeTarget = -1;
+    private long chargeChangedAt;
+
+    private float updateDisplayedCharge() {
+        long now = Util.getMillis();
+        if (chargeTarget >= 0) {
+            float progress = Math.min(1.0F, (now - chargeChangedAt) / CHARGE_TRANSITION_MS);
+            float eased = 1.0F - (1.0F - progress) * (1.0F - progress) * (1.0F - progress);
+            displayedCharge = chargeFrom + (chargeTarget - chargeFrom) * eased;
+        }
+        int charge = Math.max(0, Math.min(20, menu.charge()));
+        if (charge != chargeTarget) {
+            if (chargeTarget < 0) { displayedCharge = charge; }
+            chargeFrom = displayedCharge;
+            chargeTarget = charge;
+            chargeChangedAt = now;
+        }
+        return displayedCharge;
+    }
 
     public SmartizadorScreen(SmartizadorMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -33,7 +59,21 @@ public class SmartizadorScreen extends AbstractContainerScreen<SmartizadorMenu> 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        int filled = CHARGE_HEIGHT * menu.charge() / 20;
+        float animatedCharge = updateDisplayedCharge();
+        int filled = CHARGE_HEIGHT * chargeTarget / 20;
+        // Leave a short fading trail above the real charge while it drains.
+        int trail = Math.round(CHARGE_HEIGHT * animatedCharge / 20.0F);
+        if (trail > filled) {
+            float progress = Math.min(1.0F, (Util.getMillis() - chargeChangedAt) / CHARGE_TRANSITION_MS);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F - progress);
+            graphics.blit(CHARGE_TEXTURE, leftPos + 13, topPos + 15 + CHARGE_HEIGHT - trail,
+                    0, CHARGE_HEIGHT - trail, CHARGE_WIDTH, trail - filled, CHARGE_WIDTH, CHARGE_HEIGHT);
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
+        }
+        if (animatedCharge < chargeTarget) { filled = trail; }
         if (filled > 0) {
             graphics.blit(CHARGE_TEXTURE, leftPos + 13, topPos + 15 + CHARGE_HEIGHT - filled,
                     0, CHARGE_HEIGHT - filled, CHARGE_WIDTH, filled, CHARGE_WIDTH, CHARGE_HEIGHT);
@@ -87,6 +127,7 @@ public class SmartizadorScreen extends AbstractContainerScreen<SmartizadorMenu> 
                 int index = firstRow * 4 + cell;
                 if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 18
                         && menu.clickMenuButton(minecraft.player, index)) {
+                    minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, index);
                     return true;
                 }

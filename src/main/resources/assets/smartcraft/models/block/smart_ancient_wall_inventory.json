@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "smartcraft:block/smart_ancient_bricks"
+  }
+}

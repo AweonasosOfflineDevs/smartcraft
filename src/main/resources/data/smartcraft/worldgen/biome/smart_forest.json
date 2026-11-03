@@ -1,0 +1,102 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.8,
+  "downfall": 0,
+  "effects": {
+    "sky_color": 2825014,
+    "fog_color": 7022648,
+    "water_color": 6823211,
+    "water_fog_color": 2492952,
+    "grass_color": 7153200,
+    "foliage_color": 4003890,
+    "ambient_sound": "minecraft:ambient.crimson_forest.loop",
+    "mood_sound": {
+      "sound": "minecraft:ambient.crimson_forest.mood",
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2
+    },
+    "music": {
+      "sound": "minecraft:music.nether.crimson_forest",
+      "min_delay": 6000,
+      "max_delay": 12000,
+      "replace_current_music": true
+    },
+    "particle": {
+      "options": {
+        "type": "minecraft:crimson_spore"
+      },
+      "probability": 0.006
+    }
+  },
+  "carvers": {
+    "air": [
+      "minecraft:cave",
+      "minecraft:cave_extra_underground",
+      "minecraft:canyon"
+    ]
+  },
+  "features": [
+    [
+      "smartcraft:smart_forest_water"
+    ],
+    [],
+    [],
+    [],
+    [
+      "smartcraft:smart_waterways"
+    ],
+    [],
+    [
+      "smartcraft:fractured_veins"
+    ],
+    [],
+    [],
+    [
+      "smartcraft:smart_crystals",
+      "smartcraft:smart_ruins",
+      "smartcraft:smart_islands",
+      "smartcraft:smart_island_ponds",
+      "smartcraft:smart_waterfall",
+      "smartcraft:smart_crimson_trees"
+    ],
+    []
+  ],
+  "spawn_costs": {},
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:enderman",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:magma_cube",
+        "weight": 6,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ],
+    "creature": [
+      {
+        "type": "smartcraft:cownnodi",
+        "weight": 18,
+        "minCount": 2,
+        "maxCount": 4
+      }
+    ],
+    "ambient": [],
+    "axolotls": [],
+    "misc": [],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  }
+}

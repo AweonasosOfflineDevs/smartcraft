@@ -30,8 +30,11 @@ public class SmartizadorRecipe implements Recipe<SimpleContainer> {
     public static class Serializer implements RecipeSerializer<SmartizadorRecipe> {
         @Override public SmartizadorRecipe fromJson(ResourceLocation id, JsonObject json) {
             Ingredient input = Ingredient.fromJson(json.get("ingredient"));
-            ResourceLocation outputId = new ResourceLocation(GsonHelper.getAsString(json, "result"));
-            if (!ForgeRegistries.ITEMS.containsKey(outputId)) { throw new JsonSyntaxException("Unknown Smartizador result: " + outputId); }
+            String rawOutput = GsonHelper.getAsString(json, "result");
+            ResourceLocation outputId = ResourceLocation.tryParse(rawOutput);
+            if (outputId == null || !ForgeRegistries.ITEMS.containsKey(outputId)) {
+                throw new JsonSyntaxException("Unknown Smartizador result: " + rawOutput);
+            }
             ItemStack output = new ItemStack(ForgeRegistries.ITEMS.getValue(outputId));
             if (output.isEmpty()) { throw new JsonSyntaxException("Empty Smartizador result"); }
             return new SmartizadorRecipe(id, input, output);

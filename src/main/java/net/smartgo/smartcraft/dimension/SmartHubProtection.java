@@ -48,7 +48,7 @@ public final class SmartHubProtection {
         }
     }
     @SubscribeEvent public static void mobGrief(EntityMobGriefingEvent event) {
-        if (event.getEntity().level() instanceof ServerLevel level) {
+        if (event.getEntity() != null && event.getEntity().level() instanceof ServerLevel level) {
             var pos = event.getEntity().blockPosition();
             if (protects(level, pos) || protects(level, pos.below()) || protects(level, pos.above())) { event.setResult(Event.Result.DENY); }
         }

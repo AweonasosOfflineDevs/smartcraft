@@ -5,6 +5,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.smartgo.smartcraft.dimension.SmartDimensionTravel;
+import net.smartgo.smartcraft.dimension.SmartMonumentGeneration;
 
 /** Builds the sky ring as part of normal chunk generation, so every new chunk is complete on arrival. */
 public final class SmartMonumentFeature extends Feature<NoneFeatureConfiguration> {
@@ -21,6 +22,7 @@ public final class SmartMonumentFeature extends Feature<NoneFeatureConfiguration
             level.setBlock(entry.getKey(), entry.getValue(), 2);
             placed = true;
         }
+        SmartMonumentGeneration.markFresh(level.getLevel(), chunk);
         return placed;
     }
 }

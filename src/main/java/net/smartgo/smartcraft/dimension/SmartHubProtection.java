@@ -3,10 +3,13 @@ package net.smartgo.smartcraft.dimension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.event.entity.EntityMobGriefingEvent;
+import net.minecraftforge.event.entity.living.LivingDestroyBlockEvent;
+import net.minecraftforge.event.entity.player.FillBucketEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -17,13 +20,16 @@ import net.smartgo.smartcraft.block.entity.SmartRingStructure;
 /** The shared return gate must remain usable, including in creative mode. */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartHubProtection {
+    private static boolean inside(BlockPos origin, BlockPos pos, int margin) {
+        return pos.getX() >= origin.getX() - 6 - margin && pos.getX() <= origin.getX() + 6 + margin
+                && pos.getZ() >= origin.getZ() - 3 - margin && pos.getZ() <= origin.getZ() + 4 + margin
+                && pos.getY() >= origin.getY() - 1 - margin && pos.getY() <= origin.getY() + SmartRingLayout.TOP + margin;
+    }
     public static boolean protects(net.minecraft.world.level.LevelAccessor accessor, BlockPos pos) {
         if (!(accessor instanceof ServerLevel level) || !level.dimension().equals(SmartDimensionTravel.SMART)) { return false; }
         var data = SmartArrivalData.get(level);
         BlockPos origin = data.origin();
-        return data.groundPrepared() && origin != null && pos.getX() >= origin.getX() - 6 && pos.getX() <= origin.getX() + 6
-                && pos.getZ() >= origin.getZ() - 3 && pos.getZ() <= origin.getZ() + 2
-                && pos.getY() >= origin.getY() && pos.getY() <= origin.getY() + SmartRingLayout.TOP;
+        return data.groundPrepared() && origin != null && inside(origin, pos, 0);
     }
     @SubscribeEvent public static void breakBlock(BlockEvent.BreakEvent event) {
         if (protects(event.getLevel(), event.getPos())) { event.setCanceled(true); }
@@ -48,10 +54,23 @@ public final class SmartHubProtection {
         }
     }
     @SubscribeEvent public static void mobGrief(EntityMobGriefingEvent event) {
-        if (event.getEntity() != null && event.getEntity().level() instanceof ServerLevel level) {
-            var pos = event.getEntity().blockPosition();
-            if (protects(level, pos) || protects(level, pos.below()) || protects(level, pos.above())) { event.setResult(Event.Result.DENY); }
+        if (event.getEntity() != null && event.getEntity().level() instanceof ServerLevel level
+                && level.dimension().equals(SmartDimensionTravel.SMART)) {
+            var data = SmartArrivalData.get(level);
+            BlockPos origin = data.origin();
+            if (data.groundPrepared() && origin != null && inside(origin, event.getEntity().blockPosition(), 2)) {
+                event.setResult(Event.Result.DENY);
+            }
         }
+    }
+    @SubscribeEvent public static void mobDestroy(LivingDestroyBlockEvent event) {
+        if (event.getEntity() != null && protects(event.getEntity().level(), event.getPos())) { event.setCanceled(true); }
+    }
+    @SubscribeEvent public static void bucket(FillBucketEvent event) {
+        if (!(event.getTarget() instanceof BlockHitResult hit)) { return; }
+        var level = event.getLevel();
+        var pos = hit.getBlockPos();
+        if (protects(level, pos) || protects(level, pos.relative(hit.getDirection()))) { event.setCanceled(true); }
     }
     @SubscribeEvent public static void repair(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)

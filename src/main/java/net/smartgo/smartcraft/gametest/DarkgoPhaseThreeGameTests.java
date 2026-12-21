@@ -288,9 +288,13 @@ public final class DarkgoPhaseThreeGameTests {
             helper.assertTrue(a.getY() > boss.getY() + 1 && a.distanceTo(boss) < DarkgoBalance.FORCE_HOLD + 2, "Floating in front of him");
             boss.forcePress(a, 3, true); // a stale round: ignored
             helper.assertTrue(boss.forceRound() == 0, "Wrong round ignored");
-            for (int r = 0; r < DarkgoBalance.FORCE_HITS; r++) boss.forcePress(a, r, true);
+            boss.forcePress(a, 0, true);
         });
-        helper.runAtTickTime(choke + 2, () -> {
+        for (int r = 1; r < DarkgoBalance.FORCE_HITS; r++) {
+            int round = r;
+            helper.runAtTickTime(choke + r * 2, () -> boss.forcePress(a, round, true));
+        }
+        helper.runAtTickTime(choke + DarkgoBalance.FORCE_HITS * 2 + 2, () -> {
             helper.assertTrue(boss.state() == Darkgo.State.FORCE_BROKEN && boss.forceResult() == 1, "Freed; he staggers, state " + boss.state());
             helper.assertTrue(boss.forceTarget() == -1, "Let go");
             done(helper, boss, a);
@@ -306,10 +310,10 @@ public final class DarkgoPhaseThreeGameTests {
         boss.holdCombos(1_000_000); // no combo of his own: he must be free when the move is started
         helper.runAtTickTime(SPAWN_PROTECTION, () -> helper.assertTrue(boss.forceStart(Darkgo.Ability.FORCE), "Force starts"));
         int choke = SPAWN_PROTECTION + DarkgoBalance.FORCE_PULL_TICKS + 3;
-        helper.runAtTickTime(choke, () -> {
-            for (int i = 0; i < DarkgoBalance.FORCE_MISSES; i++) boss.forcePress(a, 0, false);
-        });
-        helper.runAtTickTime(choke + 2, () -> {
+        for (int i = 0; i < DarkgoBalance.FORCE_MISSES; i++) {
+            helper.runAtTickTime(choke + i * 2, () -> boss.forcePress(a, 0, false));
+        }
+        helper.runAtTickTime(choke + DarkgoBalance.FORCE_MISSES * 2 + 2, () -> {
             helper.assertTrue(boss.state() == Darkgo.State.IDLE && boss.forceResult() == -1, "Slammed; state " + boss.state());
             helper.assertTrue(a.getHealth() < 200 - DarkgoBalance.FORCE_SLAM_DAMAGE / 2, "Hurt: " + a.getHealth());
             done(helper, boss, a);

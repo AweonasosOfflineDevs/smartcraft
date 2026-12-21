@@ -20,9 +20,11 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
+import net.smartgo.smartcraft.ability.AdministrativeEffects;
 import net.smartgo.smartcraft.ability.CharacterAbilities;
 import net.smartgo.smartcraft.entity.MatiasBook;
 import net.smartgo.smartcraft.entity.ModEntities;
@@ -45,6 +47,7 @@ public final class MatiasActions {
     private static void say(ServerPlayer p, String text, ChatFormatting color) { p.displayClientMessage(Component.literal(text).withStyle(color), true); }
 
     public static void handle(ServerPlayer p, MatiasNetwork.Action a) {
+        if (!p.isAlive() || p.isSpectator()) return;
         long now = CharacterAbilities.now(p);
         switch (a.kind()) {
             case DASH -> dash(p, now);
@@ -63,7 +66,7 @@ public final class MatiasActions {
 
     // ---------------------------------------------------------------- Paso fantasma
     private static void dash(ServerPlayer p, long now) {
-        if (!piece(p, EquipmentSlot.FEET) || p.isPassenger() || p.isSpectator() || p.getAbilities().flying) return;
+        if (!piece(p, EquipmentSlot.FEET) || p.isPassenger() || p.getAbilities().flying || AdministrativeEffects.blocksSpecial(p)) return;
         Long last = LAST_DASH.get(p.getUUID());
         if (last != null && now - last < MatiasBalance.DASH_GAP) return;
         LAST_DASH.put(p.getUUID(), now);
@@ -81,7 +84,7 @@ public final class MatiasActions {
 
     // ---------------------------------------------------------------- the book (tap J)
     private static void throwBook(ServerPlayer p) {
-        if (!set(p)) return;
+        if (!set(p) || AdministrativeEffects.blocksSpecial(p)) return;
         var out = FLYING.get(p.getUUID());
         if (out != null && !out.isRemoved()) return;
         var book = new MatiasBook(ModEntities.MATIAS_BOOK.get(), p.level());
@@ -121,7 +124,7 @@ public final class MatiasActions {
 
     // ---------------------------------------------------------------- the ultimate (hold J)
     private static void open(ServerPlayer p, long now) {
-        if (!set(p)) return;
+        if (!set(p) || AdministrativeEffects.blocksSpecial(p)) return;
         String id = MatiasData.selected(p);
         if (id.isEmpty() || !MatiasData.hasStolen(p, id) && !MatiasData.observing(p, id, now)) { say(p, "Elige una habilidad en la Offlinepedia (N)", ChatFormatting.GRAY); return; }
         if (now < MatiasData.ultReady(p)) { say(p, "La definitiva se recarga: " + (MatiasData.ultReady(p) - now + 19) / 20 + " s", ChatFormatting.GRAY); return; }
@@ -183,7 +186,7 @@ public final class MatiasActions {
         MatiasNetwork.sync(p);
     }
     private static void use(ServerPlayer p, long now) {
-        if (!set(p) || !MatiasData.bookOpen(p)) return;
+        if (!set(p) || !MatiasData.bookOpen(p) || AdministrativeEffects.blocksSpecial(p)) return;
         String id = MatiasData.ultId(p);
         // A character's ultimate is his own, called as it is (with his own cooldown); CheemsFroger's opens on the client.
         switch (id) {
@@ -237,6 +240,8 @@ public final class MatiasActions {
         MatiasCopies.apply(p);
         // Stolen abilities keep their texts in the player: refresh them from the current list (renamed ones).
         if (MatiasData.has(p)) {
+            // Nothing is in the air at login: a crash mid-throw left it saved.
+            MatiasData.root(p).remove("bookOut");
             var stolen = MatiasData.stolen(p);
             for (int i = 0; i < stolen.size(); i++) {
                 var known = MatiasAbilities.get(stolen.getCompound(i).getString("id"), (ServerLevel) p.level());
@@ -250,7 +255,13 @@ public final class MatiasActions {
         if (event.getEntity() instanceof ServerPlayer p) MatiasNetwork.sync(p);
     }
     @SubscribeEvent
-    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { LAST_DASH.remove(event.getEntity().getUUID()); FLYING.remove(event.getEntity().getUUID()); }
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        var p = event.getEntity();
+        LAST_DASH.remove(p.getUUID()); FLYING.remove(p.getUUID());
+        if (MatiasData.has(p)) MatiasData.root(p).remove("bookOut");
+    }
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) { LAST_DASH.clear(); FLYING.clear(); }
     @SubscribeEvent
     public static void seen(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer watcher && event.getTarget() instanceof ServerPlayer p && MatiasData.has(p) && MatiasData.bookOpen(p))

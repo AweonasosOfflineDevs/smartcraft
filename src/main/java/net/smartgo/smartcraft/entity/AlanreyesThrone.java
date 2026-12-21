@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -77,6 +78,7 @@ public final class AlanreyesThrone {
         Opening(ServerLevel level, List<BlockPos> rows) { this.level = level; this.rows = new ArrayList<>(rows); }
     }
     private static final List<Opening> OPENING = new ArrayList<>();
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { KINGS.clear(); SITES.clear(); OPENING.clear(); }
 
     public static boolean opened(ServerLevel level, long site) { return saved(level).get(site).opened; }
     public static long nextSpawn(ServerLevel level, long site) { return saved(level).get(site).nextSpawn; }

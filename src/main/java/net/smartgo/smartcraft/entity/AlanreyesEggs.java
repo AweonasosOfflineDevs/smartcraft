@@ -66,6 +66,7 @@ public final class AlanreyesEggs {
 
     @SubscribeEvent
     public static void death(LivingDeathEvent event) {
+        if (event.isCanceled()) return;
         if (event.getEntity() instanceof ServerPlayer player && player.hasEffect(EGGS.get())) hatch(player);
     }
 

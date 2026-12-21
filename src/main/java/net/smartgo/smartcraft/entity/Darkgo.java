@@ -254,6 +254,11 @@ public class Darkgo extends Monster {
     public int aliveSummons() { pruneSummons(); return summons.size(); }
     public Collection<Mob> summons() { return Collections.unmodifiableCollection(summons.values()); }
     public UUID castId() { return castId; }
+    /** The cast id, created and registered on first use so passive summons are never orphaned by the cast sweep. */
+    public UUID ensureCastId() {
+        if (castId == null) { castId = UUID.randomUUID(); ACTIVE_CASTS.put(castId, this); }
+        return castId;
+    }
     public float shield() { return shield; }
     /** Client: the blow being thrown (null if none) and ticks since it started. */
     public float moveTime(float partial) { return tickCount - clientMoveStart + partial; }
@@ -699,7 +704,7 @@ public class Darkgo extends Monster {
         if (busy()) return;
         anchor = position(); hoverY = getY() + DarkgoBalance.LEGION_HEIGHT;
         // One id for the whole fight: summons from earlier casts stay (and count towards the cap).
-        if (castId == null) { castId = UUID.randomUUID(); ACTIVE_CASTS.put(castId, this); }
+        ensureCastId();
         pruneSummons(); cracks.clear(); pendingWave = 0; countedArrows.clear();
         shield = DarkgoBalance.SHIELD_HEALTH; entityData.set(SHIELD, 1F);
         shieldBar.setProgress(1); shieldBar.setVisible(true);

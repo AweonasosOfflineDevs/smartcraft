@@ -32,6 +32,7 @@ public final class SmartArrivalData extends SavedData {
     public boolean needsDebrisCleanup() { return groundPrepared() && groundVersion < 5; }
     public void debrisCleaned() { groundVersion = 5; setDirty(); }
     public void setOrigin(BlockPos pos) { origin = pos.immutable(); groundVersion = 5; preparing = false; carving = surfaces = new long[0]; inventory = new CompoundTag(); progress = 0; setDirty(); }
+    public void abortPreparation() { preparing = false; carving = surfaces = new long[0]; progress = 0; setDirty(); }
     public boolean preparing() { return preparing; }
     public int remaining() { return carving.length - progress; }
     public int totalWork() { return carving.length; }

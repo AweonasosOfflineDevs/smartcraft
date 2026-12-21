@@ -35,10 +35,14 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -78,7 +82,7 @@ public final class MatiasAbilities {
     private static final Map<String, Ability> GENERIC = new ConcurrentHashMap<>();
     private static final Map<String, BiConsumer<LivingEntity, Set<String>>> TRAITS = new HashMap<>();
     private static final Map<UUID, int[]> VITALS = new HashMap<>();
-    private static final String SAFE = "smartcraft_matias_safe";
+    private static final String SAFE = "smartcraft_matias_safe", MINION_OWNER = "smartcraft_matias_minion_owner", MINION_UNTIL = "smartcraft_matias_minion_until";
 
     /** Default recharge by kind (ticks); timed buffs recharge about as long as they last. */
     static int recharge(String type) {
@@ -248,9 +252,10 @@ public final class MatiasAbilities {
                 var bolt = EntityType.LIGHTNING_BOLT.create(p.level());
                 if (bolt == null) return;
                 bolt.moveTo(e.position());
-                bolt.setCause(p);
+                // Only for show: a real bolt burns bases and turns villagers and creepers. 5 is what it would hit for.
+                bolt.setVisualOnly(true);
                 p.level().addFreshEntity(bolt);
-                if (t >= 3) hurt(p, e, 2 * t);
+                hurt(p, e, t >= 3 ? 5 + 2 * t : 5);
             });
         });
         element("de arena", "ciega y frena a los enemigos cercanos", "desert|sand|badlands|savanna|scarab|remnant|mummy|dune|husk|kobol|wadjet|scorpion", (p, t) -> {
@@ -285,7 +290,8 @@ public final class MatiasAbilities {
     private static int tier(String id, ServerLevel level) {
         double health = 20, attack = 3;
         try {
-            var type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(id));
+            var key = ResourceLocation.tryParse(id);
+            var type = key == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(key);
             var sample = type == null ? null : type.create(level);
             if (sample instanceof LivingEntity living) {
                 health = living.getMaxHealth();
@@ -324,7 +330,9 @@ public final class MatiasAbilities {
             List<String> effects = new ArrayList<>();
             for (String base : b.bases()) {
                 if (base.startsWith("summon:")) {
-                    var type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation("minecraft", base.substring(7)));
+                    var key = ResourceLocation.tryBuild("minecraft", base.substring(7));
+                    if (key == null) continue;
+                    var type = ForgeRegistries.ENTITY_TYPES.getValue(key);
                     @SuppressWarnings("unchecked") var mob = (EntityType<? extends Mob>) type;
                     casts.add(p -> summon(p, mob, 3, 400));
                     effects.add("3 aliados 20 s");
@@ -365,7 +373,8 @@ public final class MatiasAbilities {
 
     // ================================================================== the generic «Esencia»
     private static Ability generic(String id, ServerLevel level) {
-        var type = ForgeRegistries.ENTITY_TYPES.getValue(new ResourceLocation(id));
+        var key = ResourceLocation.tryParse(id);
+        var type = key == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(key);
         Component creature = type == null ? Component.literal(id) : type.getDescription();
         boolean ranged = false, flying = false, fire = type != null && type.fireImmune(), hostile = false;
         float attack = 6;
@@ -595,6 +604,24 @@ public final class MatiasAbilities {
                 }
             }
         }
+    }
+    /** A summoned ally enters the world: new, or saved in a chunk that unloaded with it (gone if its time passed meanwhile). */
+    @SubscribeEvent
+    public static void minionJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide || !(event.getEntity() instanceof Mob mob)) return;
+        var tag = mob.getPersistentData();
+        if (!tag.contains(MINION_UNTIL)) return;
+        long until = tag.getLong(MINION_UNTIL);
+        if (CharacterAbilities.now(mob) > until || !tag.hasUUID(MINION_OWNER)) event.setCanceled(true);
+        else MINIONS.put(mob.getUUID(), new Minion(tag.getUUID(MINION_OWNER), until));
+    }
+    @SubscribeEvent
+    public static void death(LivingDeathEvent event) { if (event.getEntity() instanceof ServerPlayer p) VITALS.remove(p.getUUID()); }
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { VITALS.remove(event.getEntity().getUUID()); }
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        TASKS.clear(); RUSHES.clear(); SLAMS.clear(); MINIONS.clear(); VITALS.clear(); GENERIC.clear();
     }
     @SubscribeEvent
     public static void minionTarget(LivingChangeTargetEvent event) {
@@ -924,10 +951,11 @@ public final class MatiasAbilities {
         return true;
     }
     private static boolean chargedBeam(ServerPlayer p, float damage, boolean elder) {
-        var level = (ServerLevel) p.level();
-        level.sendParticles(ParticleTypes.BUBBLE_POP, p.getX(), p.getEyeY(), p.getZ(), 20, .4, .4, .4, .02);
+        ((ServerLevel) p.level()).sendParticles(ParticleTypes.BUBBLE_POP, p.getX(), p.getEyeY(), p.getZ(), 20, .4, .4, .4, .02);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GUARDIAN_ATTACK, SoundSource.PLAYERS, 1, elder ? 0.7F : 1);
         later(p, 20, q -> {
+            // Read now: he may have changed dimension while it charged.
+            var level = (ServerLevel) q.level();
             var t = lookTarget(q, 20);
             Vec3 from = q.getEyePosition(), to = t.map(e -> e.getBoundingBox().getCenter()).orElse(aimPoint(q, 20));
             for (int i = 0; i <= 24; i++) { var at = from.lerp(to, i / 24.0); level.sendParticles(ParticleTypes.GLOW, at.x, at.y, at.z, 1, 0, 0, 0, 0); }
@@ -1013,8 +1041,10 @@ public final class MatiasAbilities {
             if (mob instanceof Wolf wolf) wolf.tame(p);
             if (mob instanceof Vex vex) vex.setLimitedLife(ticks);
             mob.setPersistenceRequired();
+            // Joining the world registers it (minionJoin).
+            mob.getPersistentData().putUUID(MINION_OWNER, p.getUUID());
+            mob.getPersistentData().putLong(MINION_UNTIL, end);
             level.addFreshEntity(mob);
-            MINIONS.put(mob.getUUID(), new Minion(p.getUUID(), end));
             if (target != null) mob.setTarget(target);
             level.sendParticles(ParticleTypes.POOF, mob.getX(), mob.getY(0.5), mob.getZ(), 6, .2, .2, .2, .02);
         }

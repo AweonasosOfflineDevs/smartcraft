@@ -6,6 +6,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -42,6 +43,7 @@ public class HeadCrawler extends Monster {
     /** 0 .. 1: how far the one it clings to has torn it off. */
     private static final EntityDataAccessor<Float> TEAR = SynchedEntityData.defineId(HeadCrawler.class, EntityDataSerializers.FLOAT);
     private int leapCooldown, stun, bite;
+    private long lastPress = Long.MIN_VALUE / 2;
 
     public HeadCrawler(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -112,13 +114,14 @@ public class HeadCrawler extends Monster {
     /** On their face. */
     private void latch(Player player) {
         if (!startRiding(player, true)) return;
+        syncPassengers(player);
         entityData.set(TEAR, 0F);
         bite = 0;
         playSound(SoundEvents.SLIME_ATTACK, 1.5F, 0.6F);
         playSound(SoundEvents.SPIDER_HURT, 1.2F, 1.4F);
     }
     private void cling(Player victim) {
-        if (!victim.isAlive() || victim.isSpectator()) { stopRiding(); return; }
+        if (!victim.isAlive() || victim.isSpectator()) { stopRiding(); syncPassengers(victim); return; }
         setYRot(victim.getYRot() + 180); yBodyRot = getYRot(); setYHeadRot(getYRot());
         entityData.set(TEAR, Math.max(0, tear() - AlanreyesBalance.CRAWLER_TEAR_DECAY));
         if (++bite >= AlanreyesBalance.CRAWLER_BITE_EVERY) {
@@ -127,9 +130,16 @@ public class HeadCrawler extends Monster {
             playSound(SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 1, 0.6F);
         }
     }
+    /** A server-side ride change is not broadcast to the rider's own client by itself: without this it keeps the old passenger list. */
+    private static void syncPassengers(Player player) {
+        if (player instanceof ServerPlayer sp) sp.connection.send(new ClientboundSetPassengersPacket(sp));
+    }
     /** Space presses of the one it clings to. */
     public void tearPress(ServerPlayer player, int count) {
         if (victim() != player || count <= 0) return;
+        long now = level().getGameTime();
+        if (now - lastPress < 2) return; // one press burst per two ticks: packet spam cannot tear it off at once
+        lastPress = now;
         float tear = tear() + Math.min(count, AlanreyesBalance.GRIP_MAX_PRESSES) * AlanreyesBalance.CRAWLER_TEAR;
         entityData.set(TEAR, Math.min(1, tear));
         if (tear >= 1) throwOff(player);
@@ -137,6 +147,7 @@ public class HeadCrawler extends Monster {
     /** Torn off: flung in front of them, stunned on its back for a moment. */
     private void throwOff(Player from) {
         stopRiding();
+        syncPassengers(from);
         entityData.set(TEAR, 0F);
         var look = Vec3.directionFromRotation(0, from.getYRot());
         moveTo(from.getX() + look.x * 0.8, from.getEyeY() - 0.3, from.getZ() + look.z * 0.8, getYRot(), 0);

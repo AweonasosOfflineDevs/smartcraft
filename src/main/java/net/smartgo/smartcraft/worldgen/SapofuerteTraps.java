@@ -37,6 +37,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -695,6 +697,17 @@ public final class SapofuerteTraps {
         STATES.values().removeIf(s -> !s.tick(level));
     }
 
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension().equals(SmartDimensionTravel.SMART)) {
+            STATES.clear(); WATCHERS.clear();
+        }
+    }
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        STATES.clear(); WATCHERS.clear(); PLANS.invalidateAll();
+    }
+
     /** Opens the floor of a trap now (for tests and commands): index into the plan's drops. */
     public static void openDrop(ServerLevel level, SmartUndergroundDungeon.Site site, int drop) {
         state(site).open(level, drop);
@@ -761,9 +774,10 @@ public final class SapofuerteTraps {
             wait = 3;
             int index = dir < 0 ? rows.size() - 1 - row : row;
             var rowBlocks = rows.get(index);
+            if (rowBlocks.stream().anyMatch(b -> !level.isLoaded(b))) { wait = 20; return; }
             if (dir > 0) for (var b : rowBlocks)
                 if (!level.getEntitiesOfClass(Entity.class, new AABB(b).inflate(0.05), e -> e.isAlive() && !e.isSpectator()).isEmpty()) { wait = 20; return; }
-            for (var b : rowBlocks) level.setBlock(b, dir < 0 ? Blocks.AIR.defaultBlockState() : material, Block.UPDATE_ALL);
+            for (var b : rowBlocks) if (level.isLoaded(b)) level.setBlock(b, dir < 0 ? Blocks.AIR.defaultBlockState() : material, Block.UPDATE_ALL);
             var mid = rowBlocks.get(rowBlocks.size() / 2);
             if (row == 0) level.playSound(null, mid, dir < 0 ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1.0F, 0.6F);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, material), mid.getX() + 0.5, mid.getY() + 0.5, mid.getZ() + 0.5, 6, 0.5, 0.2, 0.5, 0.05);
@@ -839,12 +853,18 @@ public final class SapofuerteTraps {
             if (dropTimer[d] > 0) return;
             var drop = plan.drops().get(d);
             if (plan.echo() != null && plan.echo().drop() == d)
-                for (var plate : plan.echo().plates()) level.setBlock(w(plate), air(), Block.UPDATE_ALL);
+                for (var plate : plan.echo().plates()) {
+                    var wp = w(plate);
+                    if (level.isLoaded(wp)) level.setBlock(wp, air(), Block.UPDATE_ALL);
+                }
             var first = w(drop.tiles().get(0));
-            level.playSound(null, first, SoundEvents.STONE_PRESSURE_PLATE_CLICK_ON, SoundSource.BLOCKS, 0.8F, 0.6F);
-            level.playSound(null, first, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.0F, 0.5F);
+            if (level.isLoaded(first)) {
+                level.playSound(null, first, SoundEvents.STONE_PRESSURE_PLATE_CLICK_ON, SoundSource.BLOCKS, 0.8F, 0.6F);
+                level.playSound(null, first, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.0F, 0.5F);
+            }
             for (var t : drop.tiles()) {
                 var pos = w(t);
+                if (!level.isLoaded(pos)) continue;
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(pos)), pos.getX() + 0.5, pos.getY() + 0.9, pos.getZ() + 0.5, 3, 0.3, 0.1, 0.3, 0.05);
                 level.setBlock(pos, air(), Block.UPDATE_ALL);
             }
@@ -854,12 +874,19 @@ public final class SapofuerteTraps {
             var drop = plan.drops().get(d);
             for (var t : drop.tiles()) {
                 var pos = w(t);
-                if (!level.getEntitiesOfClass(Entity.class, new AABB(pos).expandTowards(0, 1, 0), e -> e.isAlive() && !e.isSpectator()).isEmpty()) { dropTimer[d] = 5; return; }
+                if (!level.isLoaded(pos) || !level.getEntitiesOfClass(Entity.class, new AABB(pos).expandTowards(0, 1, 0), e -> e.isAlive() && !e.isSpectator()).isEmpty()) { dropTimer[d] = 5; return; }
             }
-            for (var t : drop.tiles()) level.setBlock(w(t), planned(t), Block.UPDATE_ALL);
+            for (var t : drop.tiles()) {
+                var pos = w(t);
+                if (level.isLoaded(pos)) level.setBlock(pos, planned(t), Block.UPDATE_ALL);
+            }
             if (plan.echo() != null && plan.echo().drop() == d)
-                for (var plate : plan.echo().plates()) level.setBlock(w(plate), planned(plate), Block.UPDATE_ALL);
-            level.playSound(null, w(drop.tiles().get(0)), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1.0F, 0.5F);
+                for (var plate : plan.echo().plates()) {
+                    var wp = w(plate);
+                    if (level.isLoaded(wp)) level.setBlock(wp, planned(plate), Block.UPDATE_ALL);
+                }
+            var first = w(drop.tiles().get(0));
+            if (level.isLoaded(first)) level.playSound(null, first, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1.0F, 0.5F);
         }
 
         // ------------------------------------------------------------ bridge pistons
@@ -873,6 +900,7 @@ public final class SapofuerteTraps {
                 int phase = Math.floorMod(pistonClock - pusher.order() * PISTON_STEP, PISTON_PERIOD);
                 var power = w(pusher.power());
                 if (phase == 0) {
+                    if (!level.isLoaded(power)) continue;
                     level.setBlock(power, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
                     var push = site.rotation().rotate(pusher.push());
                     var tile = Vec3.atCenterOf(w(pusher.tile()));
@@ -883,7 +911,7 @@ public final class SapofuerteTraps {
                         player.setDeltaMovement(push.getStepX() * PISTON_PUSH, 0.32, push.getStepZ() * PISTON_PUSH);
                         player.hurtMarked = true;
                     }
-                } else if (phase == PISTON_HOLD) level.setBlock(power, metal(), Block.UPDATE_ALL);
+                } else if (phase == PISTON_HOLD && level.isLoaded(power)) level.setBlock(power, metal(), Block.UPDATE_ALL);
             }
         }
         void retractPistons(ServerLevel level) {

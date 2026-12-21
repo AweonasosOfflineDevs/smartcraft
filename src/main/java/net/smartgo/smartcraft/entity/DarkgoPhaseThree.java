@@ -65,6 +65,8 @@ final class DarkgoPhaseThree {
     boolean passivesOn = true;
     // La Fuerza
     @Nullable private Player forceTarget;
+    private static final int FORCE_PRESS_GAP = 2;
+    private long forcePressAt = Long.MIN_VALUE / 2;
     private Vec3 forceFrom = Vec3.ZERO, forceFloor = Vec3.ZERO, forceDragEnd = Vec3.ZERO;
     private int forceRound, forceMisses, forceResult;
 
@@ -527,7 +529,7 @@ final class DarkgoPhaseThree {
             if (!server.noCollision(mob)) continue;
             mob.finalizeSpawn(server, server.getCurrentDifficultyAt(mob.blockPosition()), net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, null, null);
             mob.setPersistenceRequired();
-            mob.getPersistentData().putUUID(Darkgo.SUMMON_CAST, d.getUUID());
+            mob.getPersistentData().putUUID(Darkgo.SUMMON_CAST, d.ensureCastId());
             mob.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 0, false, false));
             all.stream().min(Comparator.comparingDouble(mob::distanceToSqr)).ifPresent(mob::setTarget);
             if (!server.addFreshEntity(mob)) continue;
@@ -551,7 +553,7 @@ final class DarkgoPhaseThree {
         if (target == null || !target.isAlive() || d.busy()) return false;
         a().still();
         d.face(target);
-        forceTarget = target; forceFrom = target.position(); forceRound = 0; forceMisses = 0;
+        forceTarget = target; forceFrom = target.position(); forceRound = 0; forceMisses = 0; forcePressAt = Long.MIN_VALUE / 2;
         // The floor under them (they may be caught mid-jump): where they fall when their legs are swept.
         Vec3 floor = a().ground(forceFrom.x, forceFrom.z, forceFrom.y);
         if (floor == null) floor = a().ground(forceFrom.x, forceFrom.z, d.getY());
@@ -654,6 +656,9 @@ final class DarkgoPhaseThree {
     }
     void forcePress(ServerPlayer player, int round, boolean hit) {
         if (d.state() != State.FORCE_CHOKE || player != forceTarget || round != forceRound) return;
+        long now = d.level().getGameTime();
+        if (now - forcePressAt < FORCE_PRESS_GAP) return; // packet spam must not burn the six hits or the misses in one tick
+        forcePressAt = now;
         if (hit) {
             forceRound++;
             d.grappleSync(player.getId(), forceRound);

@@ -21,7 +21,8 @@ public final class SmartCrimsonSproutsBlock extends BushBlock {
                 || soil.is(ModBlocks.SMART_FRACTURED_STONE.get()) || soil.is(ModBlocks.SMART_ASH.get())
                 || soil.is(ModBlocks.SMART_CRUST.get());
     }
+    private static final VoxelShape SHAPE = box(2, 0, 2, 14, 12, 14);
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return box(2, 0, 2, 14, 12, 14);
+        return SHAPE;
     }
 }

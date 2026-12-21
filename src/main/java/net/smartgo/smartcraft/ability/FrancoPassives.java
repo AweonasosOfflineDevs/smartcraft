@@ -78,6 +78,8 @@ public final class FrancoPassives {
     /** One server tick of the boots for one player. Running = sprinting and really covering ground (air included). */
     public static void tickMomentum(ServerPlayer player) {
         Run r = RUNS.get(player.getUUID());
+        // Respawning or leaving the End makes a new player object: never keep the old one.
+        if (r != null && r.player != player) { RUNS.remove(player.getUUID()); r = null; }
         if (!wears(player, EquipmentSlot.FEET) || !player.isAlive() || player.isSpectator()) {
             if (r != null) { r.momentum = 0; apply(r); RUNS.remove(player.getUUID()); }
             return;
@@ -259,13 +261,15 @@ public final class FrancoPassives {
         if (event.getEntity() instanceof ServerPlayer player) { Run r = RUNS.remove(player.getUUID()); if (r != null) { r.momentum = 0; apply(r); } }
     }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        Run r = RUNS.remove(event.getEntity().getUUID());
-        var speed = event.getEntity().getAttribute(Attributes.MOVEMENT_SPEED);
+        forget(event.getEntity());
+    }
+    private static void forget(net.minecraft.world.entity.player.Player player) {
+        RUNS.remove(player.getUUID());
+        var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) speed.removeModifier(SPEED);
     }
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        Run r = RUNS.get(event.getEntity().getUUID());
-        if (r != null) r.last = event.getEntity().position();
+        forget(event.getEntity());
     }
     /** New watchers get Franco's momentum and the knocked-down state of mobs. */
     @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event) {

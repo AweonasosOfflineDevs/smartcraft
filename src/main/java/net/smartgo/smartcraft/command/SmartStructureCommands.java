@@ -13,6 +13,9 @@ import net.smartgo.smartcraft.worldgen.SmartFracturedRuins;
 
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartStructureCommands {
+    /** Most chunks a landing search may load or generate: each one blocks the server thread. */
+    private static final int MAX_LANDING_CHUNKS = 16;
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         var root = Commands.literal("smartcraft").requires(source -> source.hasPermission(2));
@@ -63,7 +66,10 @@ public final class SmartStructureCommands {
                     (BlockPos p) -> (p.getX() - cx) * (p.getX() - cx) + (p.getZ() - cz) * (p.getZ() - cz))
                     .thenComparingInt(BlockPos::getY)).toList();
             BlockPos landing = null;
+            var chunks = new java.util.HashSet<Long>();
             for (BlockPos floor : floors) {
+                chunks.add(net.minecraft.world.level.ChunkPos.asLong(floor));
+                if (chunks.size() > MAX_LANDING_CHUNKS) { break; }
                 level.getChunk(floor.getX() >> 4, floor.getZ() >> 4);
                 var state = level.getBlockState(floor);
                 if (!state.equals(plan.get(floor)) || !state.isCollisionShapeFullBlock(level, floor)) { continue; }

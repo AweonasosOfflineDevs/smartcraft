@@ -600,6 +600,7 @@ final class DarkgoPhaseTwo {
     private void clearRift() {
         for (Guard g : guards) { a().fx(DarkgoAttacks.FX_SHADOW_END, g.pos, 0, 0, 1, 0); g.body.discard(); }
         guards.clear(); waves.clear(); domes.clear();
+        cutDown.clear(); cutLandsAt = -1;
     }
     /** Tests: the guards' hidden bodies, the domes. */
     List<Husk> riftGuards() { return guards.stream().map(Guard::body).toList(); }

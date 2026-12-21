@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -193,6 +194,9 @@ public final class AlanreyesDirector {
     private static final Map<UUID, Long> LAST_AMBUSH = new HashMap<>();
     /** Players whose next chest is a sure ambush (test command). */
     private static final Set<UUID> SURE = new HashSet<>();
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) {
+        STATES.clear(); NEXT_RUN_BY.clear(); SURE_RUN_BY.clear(); AMBUSHES.clear(); LAST_AMBUSH.clear(); SURE.clear();
+    }
     public static void ambushNextChest(ServerPlayer player) { SURE.add(player.getUUID()); }
 
     /**

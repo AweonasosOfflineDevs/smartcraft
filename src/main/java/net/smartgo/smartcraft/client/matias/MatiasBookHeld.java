@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,7 +27,7 @@ import net.smartgo.smartcraft.SmartCraft;
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID, value = Dist.CLIENT)
 public final class MatiasBookHeld {
     private MatiasBookHeld() {}
-    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/enchanting_table_book.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.tryParse("textures/entity/enchanting_table_book.png");
     private static final int OPENING = 8, CLOSING = 6, AWAY = 6;
     /** Entity id -> client time it opened (positive) or closed (as {@code -time - 1}). */
     private static final Map<Integer, Long> STATE = new HashMap<>();
@@ -54,6 +55,7 @@ public final class MatiasBookHeld {
     }
     private static float smooth(float k) { k = Mth.clamp(k, 0, 1); return k * k * (3 - 2 * k); }
     public static boolean showing(int entity) { return STATE.containsKey(entity); }
+    @SubscribeEvent public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) { STATE.clear(); }
 
     private static void book(PoseStack pose, MultiBufferSource buffers, int light, float open, float time) {
         if (model == null) model = new BookModel(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.BOOK));

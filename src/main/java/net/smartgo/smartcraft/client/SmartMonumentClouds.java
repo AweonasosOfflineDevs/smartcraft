@@ -64,23 +64,17 @@ public final class SmartMonumentClouds {
         if (fractured >= 0 && event.getMode() == FogRenderer.FogMode.FOG_TERRAIN) {
             // Forest haze stays gentle; blend smoothly into the closer fractured mist.
             float far = Math.min(event.getFarPlaneDistance(), Mth.lerp(fractured, 160, 88));
-            // A negative start gives nearby blocks a light veil instead of a completely clear zone.
-            float near = Math.min(event.getNearPlaneDistance(), Mth.lerp(fractured, 12, -12));
-            // Encode the biome blend for our fog include. Preserve shorter visibility effects
-            // and the separate high-altitude cloud fog without using the custom curve.
+            // Keep fog distances non-negative so Vanilla, Embeddium/Sodium, and Oculus behave identically.
+            float near = Math.max(0, Math.min(event.getNearPlaneDistance(), Mth.lerp(fractured, 12, 2)));
             float high = SmartMonument.highAltitude(event.getCamera().getPosition());
-            if (fractured > 0 && strength() == 0 && high == 0 && event.getFarPlaneDistance() >= 88
-                    && event.getNearPlaneDistance() >= 0) {
-                near = -1000F - fractured;
-            }
             if (high > 0) {
                 // Above the cloud sea, on the ring, distance haze as in the fractured lands: real blocks fade into the
                 // haze colour over the same distances the projection's veil uses (SmartMonumentRenderer.highVeil), so
                 // near and far parts of the ring read at their true depth.
                 far = Mth.lerp(high, far, SmartMonumentRenderer.highFogEnd(Math.max(0, fractured)));
-                near = Mth.lerp(high, Math.max(near, 0), SmartMonumentRenderer.HIGH_FOG_NEAR);
+                near = Mth.lerp(high, near, SmartMonumentRenderer.HIGH_FOG_NEAR);
             }
-            event.setNearPlaneDistance(near);
+            event.setNearPlaneDistance(Math.min(near, far));
             event.setFarPlaneDistance(far);
             event.setCanceled(true);
         }

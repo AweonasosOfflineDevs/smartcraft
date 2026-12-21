@@ -22,6 +22,7 @@ public final class SmartWaterBucketItem extends BucketItem {
             return hit != null && emptyContents(player, level, hit.getBlockPos().relative(hit.getDirection()), null, container);
         }
         if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) { return false; }
+        if (player != null && !level.mayInteract(player, pos)) { return false; }
         if (!level.isClientSide() && !state.isAir() && !state.liquid()) { level.destroyBlock(pos, true); }
         if (!level.setBlock(pos, ModFluids.SMART_WATER.get().defaultFluidState().createLegacyBlock(), 11)) { return false; }
         playEmptySound(player, level, pos);

@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -19,6 +20,7 @@ public final class DarkgoPhaseThreeEvents {
     private DarkgoPhaseThreeEvents() {}
     /** Thrown players and the game time their landing stops counting. */
     private static final Map<UUID, Long> KICKED = new HashMap<>();
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { KICKED.clear(); }
 
     static void kicked(Player player) { KICKED.put(player.getUUID(), player.level().getGameTime() + 20 * 20); }
     public static boolean isKicked(Player player) { return KICKED.containsKey(player.getUUID()); }

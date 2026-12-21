@@ -21,7 +21,7 @@ public class SmartizadorRecipe implements Recipe<SimpleContainer> {
     @Override public boolean matches(SimpleContainer input, Level level) { return ingredient.test(input.getItem(0)); }
     @Override public ItemStack assemble(SimpleContainer input, RegistryAccess access) { return result.copy(); }
     @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 1; }
-    @Override public ItemStack getResultItem(RegistryAccess access) { return result; }
+    @Override public ItemStack getResultItem(RegistryAccess access) { return result.copy(); }
     @Override public ResourceLocation getId() { return id; }
     @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SMARTIZADOR_SERIALIZER.get(); }
     @Override public RecipeType<?> getType() { return ModRecipes.SMARTIZADOR.get(); }

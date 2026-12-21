@@ -51,12 +51,12 @@ public final class MatiasNetwork {
         CHANNEL.messageBuilder(Sword.class, 3, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((m, b) -> { b.writeVarInt(m.entity()); b.writeFloat(m.yaw()); })
                 .decoder(b -> new Sword(b.readVarInt(), b.readFloat()))
-                .consumerMainThread((m, c) -> { client(() -> net.smartgo.smartcraft.client.ability.MatiasSwordFx.start(m.entity(), m.yaw())); c.get().setPacketHandled(true); })
+                .consumerMainThread((m, c) -> { DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> net.smartgo.smartcraft.client.ability.MatiasSwordFx.start(m.entity(), m.yaw())); c.get().setPacketHandled(true); })
                 .add();
         CHANNEL.messageBuilder(Book.class, 4, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((m, b) -> { b.writeVarInt(m.entity()); b.writeBoolean(m.open()); })
                 .decoder(b -> new Book(b.readVarInt(), b.readBoolean()))
-                .consumerMainThread((m, c) -> { client(() -> net.smartgo.smartcraft.client.matias.MatiasBookHeld.set(m.entity(), m.open())); c.get().setPacketHandled(true); })
+                .consumerMainThread((m, c) -> { DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> net.smartgo.smartcraft.client.matias.MatiasBookHeld.set(m.entity(), m.open())); c.get().setPacketHandled(true); })
                 .add();
     }
     public static void sword(ServerPlayer player) {
@@ -70,7 +70,6 @@ public final class MatiasNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new Book(player.getId(), true));
     }
 
-    private static void client(Runnable r) { DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> r); }
     public static void sync(ServerPlayer player) {
         if (player.connection == null) return;
         var data = MatiasData.root(player).copy();

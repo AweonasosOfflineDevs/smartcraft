@@ -19,6 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -104,27 +106,42 @@ public final class SapofuerteDoors {
         long now = level.getGameTime();
         for (var d : List.copyOf(saved.doors))
             if (now >= d.reopen() && MOVING.stream().noneMatch(m -> m.door == d)) MOVING.add(new Motion(d, -1));
-        MOVING.removeIf(m -> step(level, saved, m));
+        List<Motion> added = new ArrayList<>();
+        MOVING.removeIf(m -> step(level, saved, m, added));
+        MOVING.addAll(added);
         if (event.getServer().getTickCount() % 20 == 0) shuffle(level, saved);
     }
 
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension().equals(SmartDimensionTravel.SMART)) {
+            MOVING.clear(); TIMERS.clear(); ROOM_CELLS.invalidateAll();
+        }
+    }
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) {
+        MOVING.clear(); TIMERS.clear(); ROOM_CELLS.invalidateAll();
+    }
+
     /** Advances one motion; true when it is over. */
-    private static boolean step(ServerLevel level, Saved saved, Motion m) {
+    private static boolean step(ServerLevel level, Saved saved, Motion m, List<Motion> added) {
         if (--m.wait > 0) return false;
         m.wait = ROW_TICKS;
         var d = m.door; int h = d.height(), w = d.width();
+        if (h <= 0) { saved.remove(d); return true; }
         if (m.dir > 0) {
             // Rising, bottom row first; stops and sinks back if someone stepped into the opening.
             int row = m.row;
             var box = rowBox(d, row);
             if (!level.getEntitiesOfClass(Entity.class, box, e -> e.isAlive() && !e.isSpectator()).isEmpty()) {
+                if (row <= 0) { saved.remove(d); return true; }
                 d = shortened(saved, d, row);
-                MOVING.add(new Motion(d, -1));
+                added.add(new Motion(d, -1));
                 return true;
             }
             for (int k = 0; k < w; k++) {
                 var pos = d.rows().get(row * w + k);
-                if (level.getBlockState(pos).isAir()) level.setBlock(pos, material(), Block.UPDATE_ALL);
+                if (level.isLoaded(pos) && level.getBlockState(pos).isAir()) level.setBlock(pos, material(), Block.UPDATE_ALL);
             }
             effects(level, d, row, true);
             return ++m.row >= h;
@@ -133,7 +150,7 @@ public final class SapofuerteDoors {
         int row = h - 1 - m.row;
         for (int k = 0; k < w; k++) {
             var pos = d.rows().get(row * w + k);
-            if (level.getBlockState(pos).is(material().getBlock())) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (level.isLoaded(pos) && level.getBlockState(pos).is(material().getBlock())) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
         effects(level, d, row, false);
         if (++m.row >= h) { saved.remove(d); return true; }
@@ -198,9 +215,9 @@ public final class SapofuerteDoors {
         return maze.inside(i, j) ? maze.index(i, j) : -1;
     }
     /** Which room (layout id) each maze cell belongs to, or -1: cells of one room are joined inside it. */
-    private static final Map<Long, int[]> ROOM_CELLS = new HashMap<>();
+    private static final com.google.common.cache.Cache<Long, int[]> ROOM_CELLS = SmartWorldgenCache.bounded(64);
     private static int[] roomCells(SmartUndergroundDungeon.Site site, SmartUndergroundDungeon.Maze maze) {
-        return ROOM_CELLS.computeIfAbsent(site.key(), k -> {
+        return SmartWorldgenCache.get(ROOM_CELLS, site.key(), () -> {
             int p = maze.pitch(); int[] out = new int[maze.nx() * maze.nz()];
             for (int i = 0; i < maze.nx(); i++) for (int j = 0; j < maze.nz(); j++)
                 out[maze.index(i, j)] = site.layout().roomAt(LEVEL, maze.x0() + i * p + p / 2, maze.z0() + j * p + p / 2).map(SmartUndergroundDungeon.Room::id).orElse(-1);

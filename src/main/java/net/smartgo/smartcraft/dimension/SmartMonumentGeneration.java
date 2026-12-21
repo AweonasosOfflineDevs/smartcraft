@@ -8,14 +8,17 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -45,6 +48,12 @@ public final class SmartMonumentGeneration {
     private static final long TICK_BUDGET_NANOS = 4_000_000L;
     private static final Map<ServerLevel, Queue<ChunkPos>> pending = new ConcurrentHashMap<>();
     private static final Map<ServerLevel, Set<Long>> queued = new ConcurrentHashMap<>();
+    // Chunks placed by SmartMonumentFeature during worldgen already match VERSION.
+    private static final Map<ResourceKey<Level>, Set<Long>> freshChunks = new ConcurrentHashMap<>();
+
+    public static void markFresh(ServerLevel level, ChunkPos chunk) {
+        freshChunks.computeIfAbsent(level.dimension(), ignored -> ConcurrentHashMap.newKeySet()).add(chunk.toLong());
+    }
 
     public static final class Data extends SavedData {
         private final Set<Long> generated = new HashSet<>();
@@ -123,6 +132,11 @@ public final class SmartMonumentGeneration {
         if (!level.dimension().equals(SmartDimensionTravel.SMART) || !SmartMonument.intersectsChunk(chunk.x, chunk.z)) { return false; }
         Data data = data(level);
         if (data.generated.contains(chunk.toLong())) { return false; }
+        var fresh = freshChunks.get(level.dimension());
+        if (fresh != null && fresh.remove(chunk.toLong())) {
+            if (data.generated.add(chunk.toLong())) { data.setDirty(); }
+            return false;
+        }
         var plan = SmartMonument.blueprint(chunk);
         if (data.emptySectors.remove(chunk.toLong())) {
             // Only the hangar sector's interior is new; the rest is left alone.
@@ -232,6 +246,12 @@ public final class SmartMonumentGeneration {
                 || !(event.getChunk() instanceof LevelChunk)) { return; }
         ChunkPos chunk = event.getChunk().getPos();
         if (!SmartMonument.intersectsChunk(chunk.x, chunk.z) && !LegacySmartMonument.intersectsChunk(chunk.x, chunk.z)) { return; }
+        var fresh = freshChunks.get(level.dimension());
+        if (fresh != null && fresh.remove(chunk.toLong())) {
+            Data data = data(level);
+            if (data.generated.add(chunk.toLong())) { data.setDirty(); }
+            return;
+        }
         // execute() can run inline during ChunkMap's incomplete FULL future and deadlock
         // when generation reads the same chunk. A level tick always occurs after that load returns.
         if (queued.computeIfAbsent(level, ignored -> ConcurrentHashMap.newKeySet()).add(chunk.toLong())) {
@@ -267,6 +287,11 @@ public final class SmartMonumentGeneration {
     }
 
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) { pending.remove(level); queued.remove(level); }
+        if (event.getLevel() instanceof ServerLevel level) {
+            pending.remove(level); queued.remove(level); freshChunks.remove(level.dimension());
+        }
+    }
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) {
+        pending.clear(); queued.clear(); freshChunks.clear();
     }
 }

@@ -172,7 +172,7 @@ public final class DarkgoSummoning {
             darkgo.finalizeSpawn(level, level.getCurrentDifficultyAt(HEAD), MobSpawnType.MOB_SUMMONED, null, null);
             darkgo.getPersistentData().putBoolean(SUMMONED_TAG, true);
             darkgo.setNoAi(true); darkgo.setNoGravity(true); darkgo.setInvulnerable(true);
-            level.addFreshEntity(darkgo);
+            if (!level.addFreshEntity(darkgo)) { set(level, d, Phase.REFORM); return; }
             d.darkgo = darkgo.getUUID(); d.setDirty();
             level.playSound(null, BlockPos.containing(planet), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 40F, .5F);
         }

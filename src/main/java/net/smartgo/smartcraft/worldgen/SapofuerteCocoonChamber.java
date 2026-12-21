@@ -36,6 +36,8 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -319,6 +321,15 @@ public final class SapofuerteCocoonChamber {
         }
         SESSIONS.values().removeIf(s -> !step(level, s));
     }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension().equals(SmartDimensionTravel.SMART)) {
+            SESSIONS.clear();
+        }
+    }
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) { SESSIONS.clear(); }
 
     /** One tick of a chamber; false once it has been reset and can be forgotten. */
     private static boolean step(ServerLevel level, Session s) {

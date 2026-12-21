@@ -1,7 +1,10 @@
 package net.smartgo.smartcraft.dimension;
 
+import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -9,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -16,10 +21,16 @@ import net.smartgo.smartcraft.block.ModBlocks;
 import net.smartgo.smartcraft.block.entity.SmartRingLayout;
 import net.smartgo.smartcraft.block.entity.SmartRingStructure;
 import net.smartgo.smartcraft.block.entity.SmartizadorBlockEntity;
+import org.slf4j.Logger;
 
 /** Persisted meteor-like excavation, bounded to the four chunks touching X=0,Z=0. */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartArrivalTerrain {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final int MAX_FINISH_ATTEMPTS = 3;
+    private static final long FINISH_RETRY_COOLDOWN_TICKS = 40L;
+    private record RetryState(int attempts, long nextTick) {}
+    private static final Map<ServerLevel, RetryState> FINISH_RETRIES = new ConcurrentHashMap<>();
     public static int batchSize(SmartArrivalData data) {
         // Aim for roughly three seconds of excavation, with a cap for steep terrain.
         return Math.max(96, Math.min(768, (data.totalWork() + 59) / 60));
@@ -70,7 +81,12 @@ public final class SmartArrivalTerrain {
         for (int i = 0; i < batch; i++) {
             if (i > 0 && i % 64 == 0 && System.nanoTime() - started > 8_000_000L) { break; }
             BlockPos pos = data.nextBlock();
-            if (pos == null) { finish(level, data); return; }
+            if (pos == null) {
+                RetryState retry = FINISH_RETRIES.get(level);
+                if (retry != null && level.getGameTime() < retry.nextTick()) { return; }
+                finish(level, data);
+                return;
+            }
             var state = level.getBlockState(pos);
             if (!state.isAir()) {
                 // No item storm: excavated terrain becomes the crater rather than thousands of drops.
@@ -133,8 +149,21 @@ public final class SmartArrivalTerrain {
         level.setBlock(landing, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(landing.above(), Blocks.AIR.defaultBlockState(), 3);
         removeFloatingCrust(level, origin);
-        if (structure.activate(origin, Direction.NORTH)) { data.setOrigin(origin); }
-        else { data.setDirty(); }
+        if (structure.activate(origin, Direction.NORTH)) {
+            FINISH_RETRIES.remove(level);
+            data.setOrigin(origin);
+        } else {
+            RetryState prev = FINISH_RETRIES.get(level);
+            int attempts = (prev == null ? 0 : prev.attempts()) + 1;
+            if (attempts >= MAX_FINISH_ATTEMPTS) {
+                FINISH_RETRIES.remove(level);
+                LOGGER.error("Failed to activate Smart arrival portal at {} after {} attempts; aborting preparation", origin, attempts);
+                data.abortPreparation();
+            } else {
+                FINISH_RETRIES.put(level, new RetryState(attempts, level.getGameTime() + FINISH_RETRY_COOLDOWN_TICKS));
+                data.setDirty();
+            }
+        }
     }
 
     public static void removeFloatingCrust(ServerLevel level, BlockPos origin) {
@@ -157,4 +186,8 @@ public final class SmartArrivalTerrain {
         if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level
                 && level.dimension().equals(SmartDimensionTravel.SMART)) { advance(level); }
     }
+    @SubscribeEvent public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) { FINISH_RETRIES.remove(level); }
+    }
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { FINISH_RETRIES.clear(); }
 }

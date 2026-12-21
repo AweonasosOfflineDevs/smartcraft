@@ -21,7 +21,8 @@ public final class SmartCrimsonMossBlock extends BushBlock {
         return SmartFracturedTerrain.natural(soil);
     }
 
+    private static final VoxelShape SHAPE = box(0, 0, 0, 16, 1, 16);
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return box(0, 0, 0, 16, 1, 16);
+        return SHAPE;
     }
 }

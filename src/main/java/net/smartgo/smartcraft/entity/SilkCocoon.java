@@ -22,6 +22,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -37,6 +38,7 @@ public class SilkCocoon extends Entity {
     private static final EntityDataAccessor<Float> TORN = SynchedEntityData.defineId(SilkCocoon.class, EntityDataSerializers.FLOAT);
     /** Players wrapped right now (server), to soften the damage they take. */
     private static final Map<UUID, SilkCocoon> WRAPPED = new HashMap<>();
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { WRAPPED.clear(); }
 
     @Nullable private UUID occupant;
     private float torn;

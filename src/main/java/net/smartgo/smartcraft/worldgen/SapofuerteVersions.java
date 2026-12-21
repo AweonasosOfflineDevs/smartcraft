@@ -12,6 +12,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -52,25 +53,33 @@ public final class SapofuerteVersions {
             return s;
         }
     }
-    private static final Map<ServerLevel, Saved> DATA = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<ServerLevel, Saved> DATA = new ConcurrentHashMap<>();
 
     /** Loaded on the server thread as the level opens, before any chunk is generated. */
     @SubscribeEvent
     public static void load(LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level) DATA.put(level, read(level));
     }
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) DATA.remove(level);
+    }
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) { DATA.clear(); }
     private static Saved read(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(Saved::load, Saved::new, "smartcraft_sapofuerte_versions");
     }
     private static Saved data(ServerLevel level) {
         var saved = DATA.get(level);
         if (saved != null) return saved;
-        synchronized (DATA) { return DATA.computeIfAbsent(level, SapofuerteVersions::read); }
+        if (level.getServer() == null || Thread.currentThread() != level.getServer().getRunningThread()) return null;
+        return DATA.computeIfAbsent(level, SapofuerteVersions::read);
     }
 
     /** Whether the Sapofuerte whose stair bottom is {@code key}, at (x, z), has the new plan. */
     public static boolean deep(ServerLevel level, long key, int x, int z) {
         var saved = data(level);
+        if (saved == null) return false;
         var known = saved.deep.get(key);
         if (known != null) return known;
         synchronized (saved) {
@@ -89,6 +98,7 @@ public final class SapofuerteVersions {
      */
     public static boolean renewed(ServerLevel level, long key, int x, int z) {
         var saved = data(level);
+        if (saved == null) return false;
         var known = saved.renewed.get(key);
         if (known != null) return known;
         synchronized (saved) {

@@ -9,6 +9,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.NetworkDirection;
@@ -131,4 +133,13 @@ public final class SapofuerteTracker {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Floor(-1));
         }
     }
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level
+                && level.dimension().equals(net.smartgo.smartcraft.dimension.SmartDimensionTravel.SMART)) {
+            WHERE.clear();
+        }
+    }
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) { WHERE.clear(); }
 }

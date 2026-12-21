@@ -284,7 +284,7 @@ public final class KannodiPassives {
             if (saved > player.getHealth() && player.isAlive()) player.setHealth(Math.min(saved, player.getMaxHealth()));
         }
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
-        if (player.isAlive()) data(player).putFloat(HEALTH, player.getHealth());
+        if (player.isAlive() && data(player).getFloat(HEALTH) != player.getHealth()) data(player).putFloat(HEALTH, player.getHealth());
         // Rage aura for everybody around.
         if (euforia(player) && player.tickCount % 3 == 0)
             player.serverLevel().sendParticles(RAGE, player.getX(), player.getY() + .9, player.getZ(), 3, .4, .6, .4, .02);

@@ -30,6 +30,7 @@ public final class AweonasoGrooveWaterMigration {
     private static final class Job {
         final ChunkPos pos;
         int section, cell;
+        boolean modified;
         Job(ChunkPos pos) { this.pos = pos; }
     }
     private static final class Data extends SavedData {
@@ -70,7 +71,7 @@ public final class AweonasoGrooveWaterMigration {
             var chunk = level.getChunkSource().getChunkNow(job.pos.x, job.pos.z);
             if (chunk == null) { work.queued.remove(job.pos.toLong()); work.current = null; continue; }
             if (job.section >= chunk.getSections().length) {
-                data.done.add(job.pos.toLong()); data.setDirty();
+                if (job.modified && data.done.add(job.pos.toLong())) { data.setDirty(); }
                 work.queued.remove(job.pos.toLong()); work.current = null; continue;
             }
             var section = chunk.getSections()[job.section];
@@ -88,10 +89,12 @@ public final class AweonasoGrooveWaterMigration {
                         (chunk.getSectionYFromSectionIndex(job.section) << 4) + y, job.pos.getMinBlockZ() + z);
                 if (state.is(net.smartgo.smartcraft.block.ModBlocks.SMART_WATER.get())) {
                     level.getChunkSource().getLightEngine().checkBlock(pos);
+                    job.modified = true;
                     changed++;
                 } else if (state.is(net.smartgo.smartcraft.block.ModBlocks.SMART_CRYSTAL.get())) {
                     // Recompute persisted lighting from older versions that emitted level 15.
                     level.getChunkSource().getLightEngine().checkBlock(pos);
+                    job.modified = true;
                     changed++;
                     BlockPos support = pos.relative(state.getValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING).getOpposite());
                     if (level.getChunkSource().getChunkNow(support.getX() >> 4, support.getZ() >> 4) != null
@@ -100,6 +103,7 @@ public final class AweonasoGrooveWaterMigration {
                     }
                 } else if (level.getBiome(pos).is(AweonasoGrooveWaterFeature.GROOVE)) {
                     level.setBlock(pos, AweonasoGrooveWaterFeature.waterFor(state), 2);
+                    job.modified = true;
                     changed++;
                 }
             }

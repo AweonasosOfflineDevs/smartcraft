@@ -27,8 +27,11 @@ public final class SmartRingStructure {
 
     public static boolean canReplaceRitual(Level level, BlockPos machine, Direction facing) {
         BlockPos origin = SmartRingLayout.originFromMachine(machine, facing);
-        for (BlockPos pos : blueprint(origin, facing, new BlockState[]{ModBlocks.SMART.get().defaultBlockState()}).keySet()) {
+        for (var entry : blueprint(origin, facing, new BlockState[]{ModBlocks.SMART.get().defaultBlockState()}).entrySet()) {
+            BlockPos pos = entry.getKey();
             if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos)) { return false; }
+            // Unbreakable blocks (bedrock, end portal frames, barriers) are never replaced by a ritual.
+            if (!entry.getValue().isAir() && !pos.equals(machine) && level.getBlockState(pos).getDestroySpeed(level, pos) < 0) { return false; }
         }
         return true;
     }
@@ -45,6 +48,7 @@ public final class SmartRingStructure {
     public boolean isIntact(BlockPos origin, Direction facing) {
         for (var entry : blueprint(origin, facing, new BlockState[]{ModBlocks.SMART.get().defaultBlockState()}).entrySet()) {
             BlockState expected = entry.getValue();
+            if (!level.hasChunkAt(entry.getKey())) { return true; } // never force-load a neighbour chunk for a periodic check
             BlockState actual = level.getBlockState(entry.getKey());
             if (expected.isAir()) {
                 if (entry.getKey().getY() == origin.getY() && actual.is(ModBlocks.SMART_CRUST.get())) { continue; }
@@ -62,6 +66,8 @@ public final class SmartRingStructure {
         for (int y = 1; y <= SmartRingLayout.TOP; y++) {
             for (int x = SmartRingLayout.MIN_X; x <= SmartRingLayout.MAX_X; x++) {
                 if (SmartRingLayout.portalInterior(x, y)
+                        && !level.hasChunkAt(SmartRingLayout.at(origin, facing, x, y, 0))) { return true; }
+                if (SmartRingLayout.portalInterior(x, y)
                         && !level.getBlockState(SmartRingLayout.at(origin, facing, x, y, 0)).is(ModBlocks.SMART_PORTAL.get())) { return false; }
             }
         }
@@ -72,6 +78,7 @@ public final class SmartRingStructure {
         for (int y = 1; y <= SmartRingLayout.TOP; y++) {
             for (int x = SmartRingLayout.MIN_X; x <= SmartRingLayout.MAX_X; x++) {
                 BlockPos pos = SmartRingLayout.at(origin, facing, x, y, 0);
+                if (!level.hasChunkAt(pos)) { continue; }
                 if (SmartRingLayout.portalInterior(x, y) && level.getBlockState(pos).is(ModBlocks.SMART_PORTAL.get())) {
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                 }

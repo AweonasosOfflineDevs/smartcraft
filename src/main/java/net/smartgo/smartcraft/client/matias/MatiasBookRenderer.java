@@ -20,7 +20,7 @@ import net.smartgo.smartcraft.entity.ModEntities;
 
 /** The thrown book: the enchanting table's book, open, spinning flat like a boomerang, pages flapping. */
 public final class MatiasBookRenderer extends EntityRenderer<MatiasBook> {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/enchanting_table_book.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.tryParse("textures/entity/enchanting_table_book.png");
     private final BookModel model;
     public MatiasBookRenderer(EntityRendererProvider.Context context) {
         super(context);

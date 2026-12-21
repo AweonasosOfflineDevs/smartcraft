@@ -272,7 +272,7 @@ public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguratio
     public static void removeUnsupportedCrystal(WorldGenLevel level, BlockPos pos) {
         var state = level.getBlockState(pos);
         if (state.is(ModBlocks.SMART_CRYSTAL.get()) && !state.canSurvive(level, pos)) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), level instanceof ServerLevel ? 3 : 2);
         }
     }
 

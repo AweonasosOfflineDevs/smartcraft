@@ -39,7 +39,7 @@ import net.smartgo.smartcraft.network.AbilityNetwork;
  *       entry and restored on exit. Gravity is not scaled, so arrows drop a bit more while slowed.</li>
  * </ul>
  * One registry for every source: overlapping sources never stack (the strongest factor wins), and everything is
- * recomputed each tick, so leaving the radius, dying, logging out or changing dimension restores at once.
+ * recomputed every {@link #REFRESH_TICKS} ticks (at once when a source starts or ends, or an entity leaves the level).
  * Exempt: the sources' own entities (an active Franco and his ball), spectators.
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
@@ -54,6 +54,8 @@ public final class WorldSlowdown {
     /** Entities currently slowed (server side, identity keys) and their factor. */
     private static final Map<Entity, Float> AFFECTED = new HashMap<>();
     private static final Map<Entity, Float> TICK_BUDGET = new HashMap<>(), USE_BUDGET = new HashMap<>();
+    /** Ticks between two scans of the area around each source. */
+    private static final int REFRESH_TICKS = 3;
     private WorldSlowdown() {}
 
     // ---------------------------------------------------------------- sources
@@ -80,7 +82,8 @@ public final class WorldSlowdown {
 
     // ---------------------------------------------------------------- recompute
     @SubscribeEvent public static void serverTick(TickEvent.ServerTickEvent event) {
-        if (event.phase == TickEvent.Phase.START && (!SOURCES.isEmpty() || !AFFECTED.isEmpty())) refresh();
+        if (event.phase != TickEvent.Phase.START) return;
+        if (SOURCES.isEmpty() ? !AFFECTED.isEmpty() : event.getServer().getTickCount() % REFRESH_TICKS == 0) refresh();
     }
     /** Rebuilds the affected set from the sources and applies/restores the differences. */
     public static void refresh() {

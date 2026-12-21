@@ -146,7 +146,7 @@ public class Esocheems extends PathfinderMob {
         }
         /** Thrown by someone (players set themselves as the thrower); loot from mobs and blocks has none. */
         private static boolean thrown(net.minecraft.world.entity.item.ItemEntity item) {
-            return item.saveWithoutId(new net.minecraft.nbt.CompoundTag()).hasUUID("Thrower");
+            return item.getOwner() != null;
         }
         @Override public boolean canContinueToUse() { return target != null && target.isAlive() && cheems.held().isEmpty() && cheems.stuff == 0; }
         @Override public void start() { cheems.getNavigation().moveTo(target, 1.25); }

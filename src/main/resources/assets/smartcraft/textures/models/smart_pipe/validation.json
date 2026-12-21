@@ -1,0 +1,22 @@
+{
+  "modelsChecked": 172,
+  "basePieces": 28,
+  "activePieces": 27,
+  "groups": [
+    "panels",
+    "edges",
+    "corners",
+    "fluid",
+    "cap"
+  ],
+  "textures": 4,
+  "textureDimensions": [
+    64,
+    64
+  ],
+  "bounds": [
+    0,
+    16
+  ],
+  "result": "PASS"
+}

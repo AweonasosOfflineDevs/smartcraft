@@ -17,10 +17,11 @@ public final class SmartCrimsonSproutsBlock extends BushBlock {
     @Override protected boolean mayPlaceOn(BlockState soil, BlockGetter level, BlockPos pos) {
         return net.smartgo.smartcraft.worldgen.SmartFracturedTerrain.isSurface(soil) || soil.is(ModBlocks.SMART_STONE.get())
                 || soil.is(ModBlocks.SMART_FLOATING_STONE.get())
+                || net.smartgo.smartcraft.worldgen.SmartFracturedIslands.isUpperSurface(soil)
                 || soil.is(ModBlocks.SMART_FRACTURED_STONE.get()) || soil.is(ModBlocks.SMART_ASH.get())
                 || soil.is(ModBlocks.SMART_CRUST.get());
     }
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return box(3, 0, 3, 13, 8, 13);
+        return box(2, 0, 2, 14, 12, 14);
     }
 }

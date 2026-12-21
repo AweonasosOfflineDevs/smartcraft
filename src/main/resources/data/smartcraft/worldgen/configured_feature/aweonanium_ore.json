@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:ore",
+  "config": {
+    "size": 4,
+    "discard_chance_on_air_exposure": 0.5,
+    "targets": [
+      {
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "smartcraft:smart_stone"
+        },
+        "state": {
+          "Name": "smartcraft:aweonanium_ore"
+        }
+      },
+      {
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "smartcraft:smart_fractured_stone"
+        },
+        "state": {
+          "Name": "smartcraft:aweonanium_ore"
+        }
+      }
+    ]
+  }
+}

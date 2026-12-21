@@ -17,6 +17,38 @@ import net.smartgo.smartcraft.worldgen.*;
 @PrefixGameTestTemplate(false)
 public class SmartFracturedGameTests {
     @GameTest(template = "test/ritual_empty", batch = "smart_fractured", timeoutTicks = 100)
+    public static void mountainBridgesCrossValleysAndRejectUnevenBanks(GameTestHelper helper) {
+        for (boolean alongX : new boolean[] {true, false}) {
+            java.util.function.IntBinaryOperator ground = (x, z) -> Math.abs(alongX ? x : z) >= 18 ? 78 : 44;
+            var plan = SmartFracturedBridges.blueprint(BlockPos.ZERO, alongX, 18, 18, ground);
+            helper.assertTrue(!plan.isEmpty(), "A deep valley with matching banks must receive a bridge");
+            for (int t = -18; t <= 18; t++) {
+                int deck = 78 + (int) Math.round(Math.sin((t + 18) / 36.0 * Math.PI) * 2);
+                for (int w = -1; w <= 1; w++) {
+                    var pos = new BlockPos(alongX ? t : w, deck, alongX ? w : t);
+                    helper.assertTrue(plan.containsKey(pos), "Walking deck must be continuous across chunk borders");
+                    helper.assertTrue(!plan.containsKey(pos.above()) && !plan.containsKey(pos.above(2)),
+                            "Walking route must have clear headroom");
+                }
+            }
+            helper.assertTrue(plan.keySet().stream().allMatch(p -> p.getY() > SmartFracturedTerrain.DARKGOCUM_LEVEL),
+                    "Even the eroded underside must remain above Darkgocum");
+            helper.assertTrue(plan.equals(SmartFracturedBridges.blueprint(BlockPos.ZERO, alongX, 18, 18, ground)),
+                    "Chunk slices must share the same deterministic blueprint");
+            helper.assertTrue(!plan.equals(SmartFracturedBridges.blueprint(BlockPos.ZERO, alongX, 18, 18, ground, 1234)),
+                    "Different seeds must vary the silhouette and damage");
+            var higher = SmartFracturedBridges.blueprint(BlockPos.ZERO, alongX, 18, 18,
+                    (x, z) -> ground.applyAsInt(x, z) + 12);
+            helper.assertTrue(higher.containsKey(new BlockPos(0, 92, 0)), "Higher mountains must raise the crossing");
+        }
+        helper.assertTrue(SmartFracturedBridges.blueprint(BlockPos.ZERO, true, 18, 18,
+                (x, z) -> x <= -18 ? 100 : x >= 18 ? 74 : 44).isEmpty(), "Reject banks with an inaccessible height difference");
+        helper.assertTrue(SmartFracturedBridges.blueprint(BlockPos.ZERO, true, 18, 18,
+                (x, z) -> 78).isEmpty(), "Do not put valley bridges on flat land");
+        helper.succeed();
+    }
+
+    @GameTest(template = "test/ritual_empty", batch = "smart_fractured", timeoutTicks = 100)
     public static void exclusiveGroundIntermixesThreeMaterialsBlockByBlock(GameTestHelper helper) {
         var materials = new java.util.HashSet<net.minecraft.world.level.block.Block>();
         int coherent = 0, samples = 0, soilCount = 0, brokenCount = 0, ancientCount = 0;
@@ -67,7 +99,7 @@ public class SmartFracturedGameTests {
                 if (state.is(ModBlocks.SMART_ANCIENT_SLAB.get())) { slabs++; }
                 if (state.is(ModBlocks.SMART_ANCIENT_WALL.get())) { walls++; }
                 if (state.is(ModBlocks.SMART_RUNE_BRICKS.get())) { runes++; }
-                if (state.is(ModBlocks.SMART_CRYSTAL.get())) { crystals++; }
+                if (state.is(ModBlocks.SMART_FRACTURED_CRYSTAL.get())) { crystals++; }
                 if (state.is(ModBlocks.SMART_ENERGY_EMITTER.get())) { emitters++; }
                 high = Math.max(high, entry.getKey().getY());
             }
@@ -98,16 +130,17 @@ public class SmartFracturedGameTests {
                 for (int z = -island.radius(); z <= island.radius(); z++) {
                     var column = SmartFracturedIslands.column(island, x, z);
                     if (column == null) { continue; }
-                    helper.assertTrue(column.top() - column.bottom() + 1 <= 12, "Rock columns must not become thick giant platforms");
+                    helper.assertTrue(column.top() - column.bottom() + 1 <= 15, "Rock columns must remain proportional to the wider islands");
                     low = Math.min(low, column.bottom()); high = Math.max(high, column.top());
                     heights.add(column.top()); surfaceArea++;
                     if (column.top() - column.bottom() + 1 >= island.thickness() - 1) { deepArea++; }
                 }
             }
             helper.assertTrue(high - low + 1 == island.thickness() && heights.size() > 1 && deepArea < surfaceArea * 3 / 4,
-                    "The crown must be uneven, thickness 5-12, and underside tapered: " + island
+                    "The crown must be uneven, thickness 7-15, and underside tapered: " + island
                             + "; height=" + (high - low + 1) + ", levels=" + heights.size() + ", deep=" + deepArea + "/" + surfaceArea);
-            helper.assertTrue(island.radius() * 2 >= 12 && island.radius() * 2 <= 28, "Island diameters must stay compact");
+            helper.assertTrue(island.radius() * 2 >= 16 && island.radius() * 2 <= (SmartMonumentalTower.isSelected(island) ? 40 : 32),
+                    "Only rare tower islands may widen beyond the normal 16-32 block diameter");
             for (var other : islands) {
                 if (other == island) { continue; }
                 helper.assertTrue(Math.hypot(island.center().getX() - other.center().getX(),

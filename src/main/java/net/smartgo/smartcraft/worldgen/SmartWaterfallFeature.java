@@ -180,8 +180,9 @@ public final class SmartWaterfallFeature extends Feature<NoneFeatureConfiguratio
         var map = level instanceof net.minecraft.server.level.ServerLevel ? Heightmap.Types.WORLD_SURFACE : Heightmap.Types.WORLD_SURFACE_WG;
         int top = level.getHeight(map, column.getX(), column.getZ()) - 1;
         int limit = top - 24;
+        var cursor = new BlockPos.MutableBlockPos();
         while (top > limit) {
-            var state = level.getBlockState(new BlockPos(column.getX(), top, column.getZ()));
+            var state = level.getBlockState(cursor.set(column.getX(), top, column.getZ()));
             if (!state.is(ModBlocks.SMART_CRYSTAL.get()) && !state.is(ModBlocks.SMART_CRIMSON_LEAVES.get())
                     && !state.is(ModBlocks.SMART_CRIMSON_LOG.get()) && !state.is(ModBlocks.SMART_CRIMSON_SAPLING.get())) { break; }
             top--;

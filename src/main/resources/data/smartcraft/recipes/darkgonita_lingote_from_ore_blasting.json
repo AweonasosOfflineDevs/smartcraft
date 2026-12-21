@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": {
+    "item": "smartcraft:darkgonita_ore"
+  },
+  "result": "smartcraft:darkgonita_lingote",
+  "experience": 0.7,
+  "cookingtime": 100
+}

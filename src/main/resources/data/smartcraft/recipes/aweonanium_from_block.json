@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "smartcraft:aweonanium_block"
+    }
+  ],
+  "result": {
+    "item": "smartcraft:aweonanium",
+    "count": 9
+  }
+}

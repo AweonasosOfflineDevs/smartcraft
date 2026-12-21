@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
 import net.smartgo.smartcraft.block.ModBlocks;
 import net.smartgo.smartcraft.worldgen.ModWorldFeatures;
-import net.smartgo.smartcraft.worldgen.SmartForestWaterFeature;
+import net.smartgo.smartcraft.worldgen.AweonasoGrooveWaterFeature;
 
 /** Decorate complete natural islands once their neighboring chunks are already fully loaded. */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
@@ -71,7 +71,7 @@ public final class SmartIslandPondsGeneration {
             if (!ready) { continue; }
             data.attempted.add(pos.toLong()); data.setDirty();
             if (Math.floorMod(pos.x * 734287L + pos.z * 912931L + level.getSeed(), 4) != 0
-                    || !level.getBiome(pos.getMiddleBlockPosition(128)).is(SmartForestWaterFeature.FOREST)) { continue; }
+                    || !level.getBiome(pos.getMiddleBlockPosition(128)).is(AweonasoGrooveWaterFeature.GROOVE)) { continue; }
             if (hasUpperPond(level, pos)) { continue; }
             ModWorldFeatures.ISLAND_PONDS.get().place(
                     net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.INSTANCE,

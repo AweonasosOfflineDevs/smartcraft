@@ -1,0 +1,64 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "smart_pipe_frame": "tierras_fracturadas:block/smart_pipe_frame",
+    "smart_pipe_glass": "tierras_fracturadas:block/smart_pipe_glass",
+    "smart_pipe_fluid": "tierras_fracturadas:block/smart_pipe_fluid",
+    "smart_pipe_cap": "tierras_fracturadas:block/smart_pipe_cap",
+    "particle": "tierras_fracturadas:block/smart_pipe_frame"
+  },
+  "elements": [
+    {
+      "name": "fluid_9",
+      "from": [
+        0,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        16,
+        14
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#smart_pipe_fluid"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#smart_pipe_fluid"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#smart_pipe_fluid"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#smart_pipe_fluid"
+        }
+      }
+    }
+  ]
+}

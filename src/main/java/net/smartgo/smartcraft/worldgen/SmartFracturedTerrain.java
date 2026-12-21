@@ -18,6 +18,28 @@ import net.smartgo.smartcraft.block.ModBlocks;
 
 /** Surface shaping is confined to new fractured-biome columns; the shared forest noise stays intact. */
 public final class SmartFracturedTerrain extends Feature<NoneFeatureConfiguration> {
+    private static final com.google.common.cache.Cache<net.minecraft.server.level.ServerLevel, Planning> PLANNING =
+            com.google.common.cache.CacheBuilder.newBuilder().weakKeys().build();
+    private static final class Planning {
+        final com.google.common.cache.Cache<Long, Boolean> biomes = SmartWorldgenCache.bounded(32768);
+        final com.google.common.cache.Cache<Long, Float> blends = SmartWorldgenCache.bounded(16384);
+        final com.google.common.cache.Cache<Long, Integer> heights = SmartWorldgenCache.bounded(16384);
+    }
+    private static Planning planning(WorldGenLevel level) {
+        return SmartWorldgenCache.get(PLANNING, level.getLevel(), Planning::new);
+    }
+
+    /** Shared y=64 noise-biome query at its actual four-block resolution. */
+    public static boolean isFracturedBiome(WorldGenLevel level, int x, int z) {
+        int quartX = x >> 2, quartZ = z >> 2;
+        return SmartWorldgenCache.get(planning(level).biomes,
+                net.minecraft.world.level.ChunkPos.asLong(quartX, quartZ), () -> {
+                    var server = level.getLevel();
+                    return server.getChunkSource().getGenerator().getBiomeSource()
+                            .getNoiseBiome(quartX, 16, quartZ, server.getChunkSource().randomState().sampler()).is(BIOME);
+                });
+    }
+    public static final int DARKGOCUM_LEVEL = 67;
     public static final ResourceKey<Biome> BIOME = ResourceKey.create(Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "smart_fractured_lands"));
     public record Column(int height, int soilDepth, boolean fault) {}
@@ -36,64 +58,85 @@ public final class SmartFracturedTerrain extends Feature<NoneFeatureConfiguratio
         double fissure = Math.abs(noise(seed + 6, x, z, 24));
         boolean fault = fissure < 0.045;
         if (fault && canyon > 0.16) { top -= (int) Math.round((1 - fissure / 0.045) * 4); }
-        int depth = noise(seed + 7, x, z, 19) > 0.25 ? 3 : noise(seed + 7, x, z, 19) < -0.3 ? 1 : 2;
+        double soil = noise(seed + 7, x, z, 19);
+        int depth = soil > 0.25 ? 3 : soil < -0.3 ? 1 : 2;
         return new Column(Mth.clamp(top, 35, 125), depth, fault);
     }
 
     /** Fade the new relief into existing terrain at a biome boundary, never writing forest columns. */
     public static int targetHeight(WorldGenLevel level, int x, int z, int original) {
+        return Math.round(Mth.lerp(boundaryBlend(level, x, z), original, profile(level.getSeed(), x, z).height()));
+    }
+
+    private static float boundaryBlend(WorldGenLevel level, int x, int z) {
+        return SmartWorldgenCache.get(planning(level).blends, net.minecraft.world.level.ChunkPos.asLong(x, z),
+                () -> computeBlend(level, x, z));
+    }
+
+    private static float computeBlend(WorldGenLevel level, int x, int z) {
         float blend = 1;
-        var server = level.getLevel();
-        var source = server.getChunkSource().getGenerator().getBiomeSource();
         for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
             for (int distance : new int[] {2, 4, 8}) {
-                if (!source.getNoiseBiome((x + direction.getStepX() * distance) >> 2, 16,
-                        (z + direction.getStepZ() * distance) >> 2,
-                        server.getChunkSource().randomState().sampler()).is(BIOME)) {
+                if (!isFracturedBiome(level, x + direction.getStepX() * distance, z + direction.getStepZ() * distance)) {
                     blend = Math.min(blend, distance / 10F); break;
                 }
             }
         }
-        blend = blend * blend * (3 - 2 * blend);
-        return Math.round(Mth.lerp(blend, original, profile(level.getSeed(), x, z).height()));
+        return blend * blend * (3 - 2 * blend);
     }
 
     public static int baseHeight(WorldGenLevel level, int x, int z) {
-        var server = level.getLevel();
-        int original = server.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
-                level, server.getChunkSource().randomState()) - 1;
-        return targetHeight(level, x, z, original);
+        return SmartWorldgenCache.get(planning(level).heights, net.minecraft.world.level.ChunkPos.asLong(x, z), () -> {
+            float blend = boundaryBlend(level, x, z);
+            int height = profile(level.getSeed(), x, z).height();
+            // Interior columns fully replace vanilla relief, making its expensive density scan irrelevant.
+            if (blend == 1) { return height; }
+            int original = SmartNoiseHeightSampler.height(level, x, z) - 1;
+            return Math.round(Mth.lerp(blend, original, height));
+        });
     }
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         var level = context.level();
         int minX = context.origin().getX() & ~15, minZ = context.origin().getZ() & ~15;
+        var cursor = new BlockPos.MutableBlockPos();
+        BlockState stone = ModBlocks.SMART_STONE.get().defaultBlockState();
+        BlockState pavement = ModBlocks.SMART_BROKEN_PAVEMENT.get().defaultBlockState();
+        BlockState darkWater = ModBlocks.DARKGOCUM.get().defaultBlockState();
         boolean changed = false;
         for (int x = minX; x < minX + 16; x++) {
             for (int z = minZ; z < minZ + 16; z++) {
                 if (!level.getBiome(new BlockPos(x, 64, z)).is(BIOME)) { continue; }
                 int oldTop = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1;
-                int top = targetHeight(level, x, z, oldTop);
+                Column column = profile(level.getSeed(), x, z);
+                int top = Math.round(Mth.lerp(boundaryBlend(level, x, z), oldTop, column.height()));
                 int bottom = Math.max(level.getMinBuildHeight() + 6, Math.min(oldTop, top) - 10);
                 int highest = Math.max(oldTop, top);
                 boolean safe = highest + 1 < level.getMaxBuildHeight();
                 for (int y = bottom; safe && y <= highest; y++) {
-                    var state = level.getBlockState(new BlockPos(x, y, z));
+                    var state = level.getBlockState(cursor.set(x, y, z));
                     if (!state.isAir() && !natural(state) && !state.is(Blocks.LAVA)) { safe = false; }
                 }
                 if (!safe) { continue; }
-                Column column = profile(level.getSeed(), x, z);
                 BlockState surface = surface(level.getSeed(), x, z);
                 BlockState belowSurface = subsurface(level.getSeed(), x, z);
                 for (int y = bottom; y <= highest; y++) {
-                    BlockPos pos = new BlockPos(x, y, z);
+                    BlockPos pos = cursor.set(x, y, z);
                     BlockState state;
                     if (y > top) { state = Blocks.AIR.defaultBlockState(); }
                     else if (y == top) { state = surface; }
                     else if (y > top - column.soilDepth()) { state = belowSurface; }
-                    else if (column.fault() && y >= top - 3) { state = ModBlocks.SMART_BROKEN_PAVEMENT.get().defaultBlockState(); }
-                    else { state = ModBlocks.SMART_STONE.get().defaultBlockState(); }
-                    if (!level.getBlockState(pos).equals(state)) { level.setBlock(pos, state, 2); changed = true; }
+                    else if (column.fault() && y >= top - 3) { state = pavement; }
+                    else { state = stone; }
+                    if (!level.getBlockState(pos).equals(state)) { level.setBlock(pos.immutable(), state, 2); changed = true; }
+                }
+                // Flood only empty space above the shaped valley floor, keeping solid terrain intact.
+                for (int y = top + 1; y <= Math.min(DARKGOCUM_LEVEL, level.getMaxBuildHeight() - 1); y++) {
+                    BlockPos pos = cursor.set(x, y, z);
+                    if (level.isEmptyBlock(pos)) {
+                        level.setBlock(pos.immutable(), darkWater, 2);
+                        changed = true;
+                    }
                 }
             }
         }
@@ -104,23 +147,24 @@ public final class SmartFracturedTerrain extends Feature<NoneFeatureConfiguratio
         return state.is(ModBlocks.SMART_STONE.get()) || state.is(ModBlocks.SMART_FRACTURED_SOIL.get())
                 || state.is(ModBlocks.SMART_FLOATING_STONE.get())
                 || state.is(ModBlocks.SMART_ANCIENT_PAVEMENT.get()) || state.is(ModBlocks.SMART_BROKEN_PAVEMENT.get())
+                || state.is(ModBlocks.SMART_RUINED_METAL.get())
                 || state.is(ModBlocks.SMART_FRACTURED_STONE.get()) || state.is(ModBlocks.SMART_CRUST.get()) || state.is(ModBlocks.SMART_ASH.get());
     }
 
     public static boolean isSurface(BlockState state) {
         return state.is(ModBlocks.SMART_FRACTURED_SOIL.get()) || state.is(ModBlocks.SMART_ANCIENT_PAVEMENT.get())
-                || state.is(ModBlocks.SMART_BROKEN_PAVEMENT.get());
+                || state.is(ModBlocks.SMART_BROKEN_PAVEMENT.get()) || state.is(ModBlocks.SMART_RUINED_METAL.get());
     }
 
-    /** Seeded block-by-block debris mix; small local biases never turn into single-material regions. */
+    /** Independent seeded choice at each surface coordinate keeps materials finely interwoven. */
     public static BlockState surface(long seed, int x, int z) {
-        double variation = noise(seed + 19, x, z, 2.2) * 0.65 + noise(seed + 20, x, z, 1.3) * 0.35;
-        double soilWeight = 0.45 + variation * 0.08;
-        double brokenWeight = 0.33 - variation * 0.04;
+        // Do not use interpolated spatial noise here: it creates visible same-material patches.
+        // Coordinate hashing gives each block an independent, repeatable roll across chunk borders.
         double roll = unit(seed + 23, x, z);
-        return (roll < soilWeight ? ModBlocks.SMART_FRACTURED_SOIL.get()
-                : roll < soilWeight + brokenWeight ? ModBlocks.SMART_BROKEN_PAVEMENT.get()
-                : ModBlocks.SMART_ANCIENT_PAVEMENT.get()).defaultBlockState();
+        return (roll < 0.40 ? ModBlocks.SMART_FRACTURED_SOIL.get()
+                : roll < 0.70 ? ModBlocks.SMART_BROKEN_PAVEMENT.get()
+                : roll < 0.90 ? ModBlocks.SMART_ANCIENT_PAVEMENT.get()
+                : ModBlocks.SMART_RUINED_METAL.get()).defaultBlockState();
     }
 
     /** Preserve the previous subsurface materials: the new mix changes only the exposed top block. */

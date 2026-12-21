@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "smartcraft:smart_pipe",
+  "textures": {
+    "frame": "smartcraft:block/smart_pipe_frame",
+    "glass": "smartcraft:block/smart_pipe_glass",
+    "water": "smartcraft:block/smart_pipe_neon",
+    "particle": "smartcraft:block/smart_pipe_frame"
+  }
+}

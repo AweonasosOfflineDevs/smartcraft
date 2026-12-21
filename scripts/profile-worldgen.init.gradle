@@ -1,0 +1,13 @@
+allprojects {
+    afterEvaluate {
+        minecraft.runs.gameTestServer {
+            def label = project.findProperty('chunkProfileLabel') ?: 'baseline'
+            property 'forge.enabledGameTestNamespaces', 'smartcraft_profile'
+            property 'smartcraft.chunkProfileLabel', label
+            property 'smartcraft.chunkProfileDir', project.file('build/verification').absolutePath
+            property 'smartcraft.profile.vanillaHeightQueries', label.toString().startsWith('reference').toString()
+            jvmArg '-XX:FlightRecorderOptions=stackdepth=128'
+            workingDirectory project.file("build/verification/chunk-profile-${label}")
+        }
+    }
+}

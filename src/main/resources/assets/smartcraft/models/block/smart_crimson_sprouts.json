@@ -3,18 +3,19 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "smartcraft:block/smart_crimson_sprouts",
-    "plant": "smartcraft:block/smart_crimson_sprouts"
+    "plant": "smartcraft:block/smart_crimson_sprouts",
+    "glow": "smartcraft:block/smart_crimson_sprouts_glow"
   },
   "elements": [
     {
       "from": [
-        3,
+        2,
         0,
         8
       ],
       "to": [
-        13,
-        8,
+        14,
+        12,
         8
       ],
       "rotation": {
@@ -50,13 +51,13 @@
     },
     {
       "from": [
-        3,
+        2,
         0,
         8
       ],
       "to": [
-        13,
-        8,
+        14,
+        12,
         8
       ],
       "rotation": {
@@ -87,6 +88,110 @@
             0,
             16
           ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        0,
+        8
+      ],
+      "to": [
+        14,
+        12,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "south": {
+          "texture": "#glow",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        0,
+        8
+      ],
+      "to": [
+        14,
+        12,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      },
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "south": {
+          "texture": "#glow",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
         }
       }
     }

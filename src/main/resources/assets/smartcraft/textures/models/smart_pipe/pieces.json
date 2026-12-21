@@ -1,0 +1,460 @@
+{
+  "namespace": "tierras_fracturadas",
+  "block": "smart_pipe",
+  "size": [
+    16,
+    16,
+    16
+  ],
+  "frameThickness": 2,
+  "pieces": [
+    {
+      "name": "corner_west_down_north",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_west_down_north.json",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        2,
+        2,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "corner_west_down_south",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_west_down_south.json",
+      "from": [
+        0,
+        0,
+        14
+      ],
+      "to": [
+        2,
+        2,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "corner_west_up_north",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_west_up_north.json",
+      "from": [
+        0,
+        14,
+        0
+      ],
+      "to": [
+        2,
+        16,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "corner_west_up_south",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_west_up_south.json",
+      "from": [
+        0,
+        14,
+        14
+      ],
+      "to": [
+        2,
+        16,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "corner_east_down_north",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_east_down_north.json",
+      "from": [
+        14,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "corner_east_down_south",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_east_down_south.json",
+      "from": [
+        14,
+        0,
+        14
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "corner_east_up_north",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_east_up_north.json",
+      "from": [
+        14,
+        14,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "corner_east_up_south",
+      "group": "corners",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/corner_east_up_south.json",
+      "from": [
+        14,
+        14,
+        14
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_x_min_min",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_x_min_min.json",
+      "from": [
+        2,
+        0,
+        0
+      ],
+      "to": [
+        14,
+        2,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_x_min_max",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_x_min_max.json",
+      "from": [
+        2,
+        0,
+        14
+      ],
+      "to": [
+        14,
+        2,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_x_max_min",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_x_max_min.json",
+      "from": [
+        2,
+        14,
+        0
+      ],
+      "to": [
+        14,
+        16,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_x_max_max",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_x_max_max.json",
+      "from": [
+        2,
+        14,
+        14
+      ],
+      "to": [
+        14,
+        16,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_y_min_min",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_y_min_min.json",
+      "from": [
+        0,
+        2,
+        0
+      ],
+      "to": [
+        2,
+        14,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_y_min_max",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_y_min_max.json",
+      "from": [
+        0,
+        2,
+        14
+      ],
+      "to": [
+        2,
+        14,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_y_max_min",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_y_max_min.json",
+      "from": [
+        14,
+        2,
+        0
+      ],
+      "to": [
+        16,
+        14,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_y_max_max",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_y_max_max.json",
+      "from": [
+        14,
+        2,
+        14
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_z_min_min",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_z_min_min.json",
+      "from": [
+        0,
+        0,
+        2
+      ],
+      "to": [
+        2,
+        2,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_z_min_max",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_z_min_max.json",
+      "from": [
+        0,
+        14,
+        2
+      ],
+      "to": [
+        2,
+        16,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_z_max_min",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_z_max_min.json",
+      "from": [
+        14,
+        0,
+        2
+      ],
+      "to": [
+        16,
+        2,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "edge_z_max_max",
+      "group": "edges",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/edge_z_max_max.json",
+      "from": [
+        14,
+        14,
+        2
+      ],
+      "to": [
+        16,
+        16,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "panel_north",
+      "group": "panels",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/panel_north.json",
+      "from": [
+        2,
+        2,
+        1
+      ],
+      "to": [
+        14,
+        14,
+        2
+      ],
+      "optional": false
+    },
+    {
+      "name": "panel_south",
+      "group": "panels",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/panel_south.json",
+      "from": [
+        2,
+        2,
+        14
+      ],
+      "to": [
+        14,
+        14,
+        15
+      ],
+      "optional": false
+    },
+    {
+      "name": "panel_west",
+      "group": "panels",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/panel_west.json",
+      "from": [
+        1,
+        2,
+        2
+      ],
+      "to": [
+        2,
+        14,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "panel_east",
+      "group": "panels",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/panel_east.json",
+      "from": [
+        14,
+        2,
+        2
+      ],
+      "to": [
+        15,
+        14,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "panel_down",
+      "group": "panels",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/panel_down.json",
+      "from": [
+        2,
+        1,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "panel_up",
+      "group": "panels",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/panel_up.json",
+      "from": [
+        2,
+        14,
+        2
+      ],
+      "to": [
+        14,
+        15,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "fluid_core",
+      "group": "fluid",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/fluid_core.json",
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        14,
+        14
+      ],
+      "optional": false
+    },
+    {
+      "name": "cap_north_optional",
+      "group": "cap",
+      "file": "assets/tierras_fracturadas/models/block/smart_pipe_parts/cap_north_optional.json",
+      "from": [
+        2,
+        2,
+        0
+      ],
+      "to": [
+        14,
+        14,
+        1
+      ],
+      "optional": true
+    }
+  ]
+}

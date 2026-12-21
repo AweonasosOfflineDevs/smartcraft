@@ -1,0 +1,66 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "smartcraft:block/smart_crimson_moss_0"
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_0",
+        "y": 90
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_0",
+        "y": 180
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_0",
+        "y": 270
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_1"
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_1",
+        "y": 90
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_1",
+        "y": 180
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_1",
+        "y": 270
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_2"
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_2",
+        "y": 90
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_2",
+        "y": 180
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_2",
+        "y": 270
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_3"
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_3",
+        "y": 90
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_3",
+        "y": 180
+      },
+      {
+        "model": "smartcraft:block/smart_crimson_moss_3",
+        "y": 270
+      }
+    ]
+  }
+}

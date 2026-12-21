@@ -6,6 +6,7 @@
     "smartcraft:smart_stone",
     "smartcraft:smart_fractured_stone",
     "smartcraft:smart_resonator",
+    "smartcraft:smart_pipe",
     "smartcraft:smart_pillar",
     "smartcraft:smart_crystal",
     "smartcraft:smart_fractured_soil",
@@ -18,6 +19,13 @@
     "smartcraft:smart_ancient_wall",
     "smartcraft:smart_ancient_pavement",
     "smartcraft:smart_broken_pavement",
-    "smartcraft:smart_floating_stone"
+    "smartcraft:smart_floating_stone",
+    "smartcraft:smart_floating_stone_slab",
+    "smartcraft:smart_polished_stone_stairs",
+    "smartcraft:smart_polished_stone_slab",
+    "smartcraft:darkgonita_ore",
+    "smartcraft:darkgonita_block",
+    "smartcraft:aweonanium_ore",
+    "smartcraft:aweonanium_block"
   ]
 }

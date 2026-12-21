@@ -31,6 +31,24 @@ public final class SmartIslandEnergy {
             bounds = bounds.minmax(new AABB(top.x - ray.haloWidth(), top.y - ray.length(), top.z - ray.haloWidth(),
                     top.x + ray.haloWidth(), top.y, top.z + ray.haloWidth()));
         }
-        return bounds.inflate(3.5); // Include the small orbiting rock fragments as well as the light.
+        return bounds.inflate(4.5); // Include the wider inverted cone of orbiting fragments.
+    }
+
+    /**
+     * Distance from the ray's origin to one block below the top of the first block under it (or its full length):
+     * the rays stop at the first solid block or fluid they meet, one block into it. Blocks without collision do not stop them.
+     */
+    public static float reach(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos emitter, SmartIslandEnergy.Ray ray) {
+        double ox = emitter.getX() + ray.origin().x, oy = emitter.getY() + ray.origin().y, oz = emitter.getZ() + ray.origin().z;
+        var pos = new net.minecraft.core.BlockPos.MutableBlockPos(net.minecraft.util.Mth.floor(ox), 0, net.minecraft.util.Mth.floor(oz));
+        int start = net.minecraft.util.Mth.floor(oy - 1.0E-3), lowest = Math.max(level.getMinBuildHeight(), net.minecraft.util.Mth.floor(oy - ray.length()));
+        for (int y = start; y >= lowest; y--) {
+            pos.setY(y);
+            if (!level.isLoaded(pos)) return ray.length();
+            var state = level.getBlockState(pos);
+            if (!state.getCollisionShape(level, pos).isEmpty() || !state.getFluidState().isEmpty())
+                return net.minecraft.util.Mth.clamp((float) (oy - y), 1.0F, ray.length());
+        }
+        return ray.length();
     }
 }

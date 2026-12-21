@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "smartcraft:cuy_meat"
+  },
+  "result": "smartcraft:cooked_cuy",
+  "experience": 0.35,
+  "cookingtime": 600
+}

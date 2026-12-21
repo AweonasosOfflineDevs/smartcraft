@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": [],
+  "base": {
+    "item": "smartcraft:aweonaso_boots"
+  },
+  "addition": {
+    "item": "smartcraft:nota_perfecta"
+  },
+  "result": {
+    "item": "smartcraft:exio_boots"
+  }
+}

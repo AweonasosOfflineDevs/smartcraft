@@ -24,9 +24,15 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:ash"
+        "type": "minecraft:dust",
+        "color": [
+          0.65,
+          0.58,
+          0.67
+        ],
+        "scale": 0.2
       },
-      "probability": 0.004
+      "probability": 0.006
     }
   },
   "carvers": {
@@ -38,7 +44,7 @@
   },
   "features": [
     [
-      "smartcraft:smart_forest_water"
+      "smartcraft:aweonaso_groove_water"
     ],
     [
       "smartcraft:smart_fractured_terrain"
@@ -54,26 +60,28 @@
       "smartcraft:smart_islands",
       "smartcraft:smart_fractured_decoration"
     ],
-    []
+    [
+      "smartcraft:smart_monument"
+    ]
   ],
   "spawn_costs": {},
   "spawners": {
     "monster": [
       {
-        "type": "minecraft:enderman",
-        "weight": 18,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:magma_cube",
-        "weight": 6,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:skeleton",
+        "type": "smartcraft:smart_skeleton",
         "weight": 10,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "smartcraft:smart_zombie",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "smartcraft:smart_creeper",
+        "weight": 4,
         "minCount": 1,
         "maxCount": 2
       }

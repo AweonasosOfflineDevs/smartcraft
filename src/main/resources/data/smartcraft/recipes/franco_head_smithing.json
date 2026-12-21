@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": [],
+  "base": {
+    "item": "smartcraft:aweonaso_helmet"
+  },
+  "addition": {
+    "item": "smartcraft:pelota_100fps"
+  },
+  "result": {
+    "item": "smartcraft:franco_head"
+  }
+}

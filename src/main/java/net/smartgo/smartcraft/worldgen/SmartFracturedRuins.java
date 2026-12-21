@@ -1,7 +1,6 @@
 package net.smartgo.smartcraft.worldgen;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -13,87 +12,153 @@ import net.smartgo.smartcraft.block.ModBlocks;
 
 /** World-anchored architectural blueprints, sliced by the calling chunk during decoration. */
 public final class SmartFracturedRuins {
-    public enum Kind { ARCH, TOWER, BRIDGE, MONUMENT }
-    private static final int SPACING = 112;
-    private static final Map<ServerLevel, ConcurrentHashMap<Long, Map<BlockPos, BlockState>>> CACHE = new WeakHashMap<>();
+    public enum Kind { ARCH, TOWER, BRIDGE, MONUMENT, WELL, LAMP }
+    public static final int SPACING = 96;
+    public static final int SELECTION_WEIGHT = 13248;
+    // Two disjoint slots allow more than one decorative attempt per cell.
+    public static final int CANDIDATE_SLOTS = 2;
+    public static final float CANDIDATE_CHANCE = 0.88F * SELECTION_WEIGHT / 10000 / CANDIDATE_SLOTS;
+    private record Planned(Map<BlockPos,BlockState> blocks,SmartStructurePlan chunks) {}
+    private static final com.google.common.cache.Cache<ServerLevel, com.google.common.cache.Cache<Long, Planned>> CACHE =
+            com.google.common.cache.CacheBuilder.newBuilder().weakKeys().build();
 
     public static boolean place(WorldGenLevel level, BlockPos origin) {
         int minX = origin.getX() & ~15, minZ = origin.getZ() & ~15;
-        boolean placed = false;
-        ConcurrentHashMap<Long, Map<BlockPos, BlockState>> cache;
-        synchronized (CACHE) { cache = CACHE.computeIfAbsent(level.getLevel(), ignored -> new ConcurrentHashMap<>()); }
-        if (cache.size() > 512) { cache.clear(); }
+        boolean placed = SmartDungeonGeneration.place(level, origin);
+        placed |= SmartDesolateVillages.place(level,origin);
         for (int gx = Math.floorDiv(minX - 48, SPACING); gx <= Math.floorDiv(minX + 63, SPACING); gx++) {
             for (int gz = Math.floorDiv(minZ - 48, SPACING); gz <= Math.floorDiv(minZ + 63, SPACING); gz++) {
                 final int gridX = gx, gridZ = gz;
-                var plan = cache.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(gx, gz),
-                        ignored -> candidate(level, gridX, gridZ));
-                for (var entry : plan.entrySet()) {
+                var plan = planned(level,gridX,gridZ);
+                for (var entry : plan.chunks().slice(minX >> 4, minZ >> 4)) {
                     BlockPos pos = entry.getKey();
-                    if (pos.getX() < minX || pos.getX() >= minX + 16 || pos.getZ() < minZ || pos.getZ() >= minZ + 16
-                            || level.isOutsideBuildHeight(pos) || !level.getBiome(pos).is(SmartFracturedTerrain.BIOME)) { continue; }
+                    if (level.isOutsideBuildHeight(pos) || !level.getBiome(pos).is(SmartFracturedTerrain.BIOME)) { continue; }
                     var existing = level.getBlockState(pos);
-                    if (existing.isAir() || SmartFracturedTerrain.natural(existing) || existing.is(ModBlocks.SMART_CRYSTAL.get())) {
-                        level.setBlock(pos, entry.getValue(), 2); placed = true;
+                    if (level.getBlockEntity(pos)==null&&(existing.isAir() || SmartFracturedTerrain.natural(existing)
+                            || existing.is(ModBlocks.SMART_CRYSTAL.get()) || existing.is(ModBlocks.SMART_FRACTURED_CRYSTAL.get()))) {
+                        if (!existing.equals(entry.getValue())) { level.setBlock(pos, entry.getValue(), 2); }
+                        placed = true;
                     }
                 }
             }
         }
         return placed;
     }
+    private static Planned planned(WorldGenLevel level,int gx,int gz){
+        var cache=SmartWorldgenCache.get(CACHE,level.getLevel(),()->SmartWorldgenCache.bounded(192));
+        return SmartWorldgenCache.get(cache,net.minecraft.world.level.ChunkPos.asLong(gx,gz),()->{
+            var blocks=candidate(level,gx,gz);return new Planned(blocks,new SmartStructurePlan(blocks));
+        });
+    }
+    public static Kind selection(int roll){
+        return roll<2800?Kind.ARCH:roll<6544?Kind.BRIDGE:roll<7944?Kind.MONUMENT:roll<10440?Kind.WELL:Kind.LAMP;
+    }
+    public static boolean containsPlanned(WorldGenLevel level,BlockPos pos){
+        return planned(level,Math.floorDiv(pos.getX(),SPACING),Math.floorDiv(pos.getZ(),SPACING)).blocks().containsKey(pos);
+    }
+    public static boolean conflicts(WorldGenLevel level,Collection<BlockPos> positions){
+        if(positions.isEmpty())return false;
+        int minX=Integer.MAX_VALUE,maxX=Integer.MIN_VALUE,minZ=Integer.MAX_VALUE,maxZ=Integer.MIN_VALUE;
+        for(var p:positions){minX=Math.min(minX,p.getX());maxX=Math.max(maxX,p.getX());minZ=Math.min(minZ,p.getZ());maxZ=Math.max(maxZ,p.getZ());}
+        for(int gx=Math.floorDiv(minX-96,SPACING);gx<=Math.floorDiv(maxX+32,SPACING);gx++)
+            for(int gz=Math.floorDiv(minZ-96,SPACING);gz<=Math.floorDiv(maxZ+32,SPACING);gz++){
+                var blocks=planned(level,gx,gz).blocks();
+                for(var p:positions)if(blocks.containsKey(p))return true;
+            }
+        return false;
+    }
 
     private static Map<BlockPos, BlockState> candidate(WorldGenLevel level, int gx, int gz) {
-        var random = RandomSource.create(level.getSeed() ^ gx * 2349782341L ^ gz * 918273647L ^ 0x5255494E53L);
-        if (random.nextFloat() > 0.55F) { return Map.of(); }
-        int x = gx * SPACING + 56 + random.nextInt(33) - 16, z = gz * SPACING + 56 + random.nextInt(33) - 16;
-        // Check the biome from its noise sampler without asking for any neighboring chunks.
-        var server = level.getLevel();
-        var source = server.getChunkSource().getGenerator().getBiomeSource();
-        for (int dx : new int[] {-16, 0, 16}) {
-            for (int dz : new int[] {-16, 0, 16}) {
-                if (!source.getNoiseBiome((x + dx) >> 2, 16, (z + dz) >> 2,
-                        server.getChunkSource().randomState().sampler()).is(SmartFracturedTerrain.BIOME)) { return Map.of(); }
+        return candidate(level, gx, gz, null);
+    }
+
+    /** Bounded search using the same seed, biome and slope checks as natural generation. */
+    public static Map<BlockPos, BlockState> findNearby(WorldGenLevel level, BlockPos origin, Kind requested) {
+        if (requested == Kind.TOWER) {
+            var site = SmartDungeonGeneration.findNearby(level, origin);
+            if (site.isEmpty()) { return Map.of(); }
+            var local = new BlockPos(2, 30, 0);
+            return Map.of(site.get().world(local), SmartDungeonEntrance.original().get(local).rotate(site.get().rotation()));
+        }
+        int cx = Math.floorDiv(origin.getX(), SPACING), cz = Math.floorDiv(origin.getZ(), SPACING);
+        for (int radius = 0; radius <= 32; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) { continue; }
+                    var plan = candidate(level, cx + dx, cz + dz, requested);
+                    if (!plan.isEmpty()) {
+                        if(requested==Kind.WELL){
+                            Map<Integer,Integer> floors=new HashMap<>();
+                            for(var e:plan.entrySet())if(!e.getValue().isAir())floors.merge(e.getKey().getY(),1,Integer::sum);
+                            int rim=floors.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+                            Map<BlockPos,BlockState> arrival=new LinkedHashMap<>();
+                            for(var e:plan.entrySet())if(e.getKey().getY()==rim)arrival.put(e.getKey(),e.getValue());
+                            return arrival;
+                        }
+                        return plan;
+                    }
+                }
             }
         }
-        int roll = random.nextInt(100);
-        // Suspended architecture is now owned by the separated compact-island generator.
-        if (roll >= 86 && roll < 96) { return Map.of(); }
-        Kind kind = roll < 38 ? Kind.ARCH : roll < 64 ? Kind.TOWER : roll < 86 ? Kind.BRIDGE
-                : Kind.MONUMENT;
+        return Map.of();
+    }
+
+    private static Map<BlockPos, BlockState> candidate(WorldGenLevel level, int gx, int gz, Kind requested) {
+        Map<BlockPos,BlockState> combined=new LinkedHashMap<>();
+        for(int slot=0;slot<CANDIDATE_SLOTS;slot++){
+            var plan=candidate(level,gx,gz,requested,slot);
+            if(requested!=null&&!plan.isEmpty())return plan;
+            combined.putAll(plan);
+        }
+        return Collections.unmodifiableMap(combined);
+    }
+
+    private static Map<BlockPos, BlockState> candidate(WorldGenLevel level,int gx,int gz,Kind requested,int slot){
+        var random = RandomSource.create(level.getSeed() ^ gx * 2349782341L ^ gz * 918273647L ^ 0x5255494E53L ^ slot * 0x5345434f4e44L);
+        if (random.nextFloat() >= CANDIDATE_CHANCE) { return Map.of(); }
+        int x = gx * SPACING + 24 + slot * 48 + random.nextInt(9) - 4, z = gz * SPACING + 48 + random.nextInt(25) - 12;
+        // Check the biome from its noise sampler without asking for any neighboring chunks.
+        for (int dx : new int[] {-16, 0, 16}) {
+            for (int dz : new int[] {-16, 0, 16}) {
+                if (!SmartFracturedTerrain.isFracturedBiome(level, x + dx, z + dz)) { return Map.of(); }
+            }
+        }
+        int roll = random.nextInt(SELECTION_WEIGHT);
+        Kind kind = selection(roll);
+        if (requested != null && requested != kind) { return Map.of(); }
+        if(SmartDesolateVillages.reserved(level,x,z,20))return Map.of();
         Map<Long, Integer> heights = new HashMap<>();
         IntBinaryOperator ground = (px, pz) -> heights.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(px, pz),
                 ignored -> SmartFracturedTerrain.baseHeight(level, px, pz));
         int y = ground.applyAsInt(x, z) + 1;
+        if(ground.applyAsInt(x,z)<=SmartFracturedTerrain.DARKGOCUM_LEVEL)return Map.of();
+        if(kind==Kind.WELL||kind==Kind.LAMP){
+            var fitted=SmartDesolateVillages.fit(new BlockPos(x,0,z),kind==Kind.WELL?11:4,kind==Kind.WELL?11:4,ground,8);
+            if(fitted==null)return Map.of();y=fitted.getY();
+        }
         int low = y, high = y;
         for (int dx : new int[] {-6, 6}) {
             for (int dz : new int[] {-6, 6}) { int height = ground.applyAsInt(x + dx, z + dz); low = Math.min(low, height); high = Math.max(high, height); }
         }
         if (high - low > (kind == Kind.MONUMENT ? 9 : 16)) { return Map.of(); }
-        return blueprint(new BlockPos(x, y, z), kind, random.nextLong(), ground);
+        long structureSeed = random.nextLong();
+        var result=kind == Kind.ARCH ? SmartBrokenArch.onTerrain(new BlockPos(x, y, z), structureSeed, ground)
+                : blueprint(new BlockPos(x, y, z), kind, structureSeed, ground);
+        if(kind==Kind.LAMP&&!SmartDesolateVillages.dryFootprint(result,ground,12))return Map.of();
+        if(SmartDungeonGeneration.conflictsWithEntrance(level,result.keySet()))return Map.of();
+        if(SmartFracturedIslands.conflictsWithSurfaceRuins(level,result))return Map.of();
+        var checked=new HashSet<Long>();
+        for(var p:result.keySet())if(checked.add(net.minecraft.world.level.ChunkPos.asLong(p.getX()>>2,p.getZ()>>2))
+                &&!SmartFracturedTerrain.isFracturedBiome(level,p.getX(),p.getZ()))return Map.of();
+        return result;
     }
 
     public static Map<BlockPos, BlockState> blueprint(BlockPos origin, Kind kind, long seed, IntBinaryOperator ground) {
         var builder = new Builder(origin, ground);
         switch (kind) {
-            case ARCH -> {
-                for (int side : new int[] {-1, 1}) {
-                    for (int x = -1; x <= 1; x++) {
-                        for (int z = -1; z <= 1; z++) {
-                            int px = side * 5 + x;
-                            builder.support(px, z, 0);
-                            for (int y = 0; y <= 7; y++) { builder.put(px, y, z, y == 3 ? ModBlocks.SMART_RUNE_BRICKS.get() : ModBlocks.SMART_ANCIENT_BRICKS.get()); }
-                        }
-                    }
-                }
-                for (int x = -5; x <= 5; x++) {
-                    if (x == 0 || x == 1) { continue; } // Broken crown, with each half attached to its column.
-                    int top = 12 - (int) Math.round(x * x * 4 / 25.0);
-                    int previous = 12 - (int) Math.round((Math.abs(x) + 1) * (Math.abs(x) + 1) * 4 / 25.0);
-                    for (int y = Math.max(8, previous); y <= top + 1; y++) {
-                        for (int z = -1; z <= 1; z++) { builder.put(x, y, z, ModBlocks.SMART_ANCIENT_BRICKS.get()); }
-                    }
-                }
-            }
+            case WELL -> builder.blocks.putAll(SmartDesolateRuins.well(origin,seed,ground));
+            case LAMP -> builder.blocks.putAll(SmartDesolateRuins.lamp(origin,seed,ground));
+            case ARCH -> builder.blocks.putAll(SmartBrokenArch.blueprint(origin, seed, ground));
             case TOWER -> {
                 int height = 20 + Math.floorMod(seed, 9);
                 for (int x : new int[] {-2, 2}) {
@@ -116,17 +181,7 @@ public final class SmartFracturedRuins {
                 builder.support(0, 0, 0);
             }
             case BRIDGE -> {
-                for (int x : new int[] {-9, 9}) {
-                    for (int z : new int[] {-2, 2}) {
-                        builder.support(x, z, 0);
-                        for (int y = 0; y <= 8; y++) { builder.put(x, y, z, ModBlocks.SMART_PILLAR.get()); }
-                    }
-                }
-                for (int x = -12; x <= 12; x++) {
-                    if (Math.abs(x) <= 2) { continue; }
-                    for (int z = -2; z <= 2; z++) { builder.put(x, 8, z, ModBlocks.SMART_ANCIENT_BRICKS.get()); }
-                    for (int z : new int[] {-2, 2}) { builder.put(x, 9, z, Math.abs(x) == 9 ? ModBlocks.SMART_RUNE_BRICKS.get() : ModBlocks.SMART_POLISHED_STONE.get()); }
-                }
+                builder.blocks.putAll(SmartDesolateRuins.bridge(origin,seed,ground));
             }
             case MONUMENT -> {
                 for (int x = -10; x <= 10; x++) {

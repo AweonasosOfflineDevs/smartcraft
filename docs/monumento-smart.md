@@ -1,65 +1,279 @@
-# Monumento Smart gigante
+# Monumento Smart gigante (versión 14)
 
-El centro del cubo está en **(1280,1536,-1792)** de smartcraft:smart.
-El anillo ocupa aproximadamente **1537 × 1537 bloques**. La plataforma central
-está en Y=1272 y las ruinas se extienden aproximadamente entre Y=1261 e Y=1700.
+El centro del cubo está en **(1280,1536,-1792)** de smartcraft:smart. En la versión 11 todo el
+monumento, junto con la capa de nubes y su niebla, volvió a su altura original: entre las
+versiones 7 y 10 estuvo 400 bloques más abajo (Y=1136), y al alejarse la proyección se veía baja.
+El anillo tiene radio exterior 768 (≈1537 bloques de diámetro) y **96 bloques de
+ancho**. La plataforma central está en Y=1272 y su aguja inferior baja hasta
+Y≈1140, dentro del mar de nubes. Las torres (con su aguja) llegan hasta Y≈1855.
 El cubo renderizado tiene 288 bloques de lado, antes de aplicar su rotación.
 
 La altura construible de esta dimensión es de -64 a 1983. El terreno natural
-conserva sus ajustes de ruido de 384 bloques: el espacio superior se usa para el
-monumento, sin extender las montañas hasta esa altura. El Overworld no cambia.
-Al cargar chunks antiguos, Minecraft puede recalcular sus mapas de alturas.
+conserva sus ajustes de ruido de 384 bloques. El Overworld no cambia.
 
 Para visitar la plataforma central:
 
 ```mcfunction
-/execute in smartcraft:smart run tp @s 1280 1273 -1792
+/execute in smartcraft:smart run tp @s 1280 1275 -1792
 ```
 
 Para visitar el tramo oriental del anillo:
 
 ```mcfunction
-/execute in smartcraft:smart run tp @s 2022 1655 -1792
+/execute in smartcraft:smart run tp @s 2000 1660 -1792
 ```
 
-## Imagen, nubes y estructura
+## Diseño
 
-Desde el suelo se dibuja ring_structure.png alrededor del cubo en la posición
-real del monumento. Su perspectiva y tamaño aparente cambian con la cámara.
-smart_vortex_2.png conserva el halo atmosférico detrás del conjunto.
+- **Círculo pixelado** (versión 10): la planta del anillo está hecha de píxeles de 24×24
+  (2×2 bloques gigantes de 12, constante `STEP`), en una retícula centrada en el anillo. Una celda forma parte
+  de la banda si su centro cae dentro de ella. Todas las caras son rectas y alineadas a
+  los ejes, y el contorno avanza escalón a escalón, como un círculo hecho en Minecraft.
+  Dentro de la banda, las posiciones se miden con la distancia (Chebyshev) a ese contorno
+  escalonado, así los muros de 4 bloques, las terrazas de la quilla, las luces y el canal
+  central siguen los escalones. Las juntas, ventanales (uno por salón cada 8 bloques
+  gigantes), almenas, pilares, estalactitas y los tramos rotos se alinean con la misma
+  retícula, y las torres se centran en un bloque gigante. La pendiente de ~9° sigue
+  siendo continua por columna, para que los salones se puedan recorrer.
+- **Cubierta de cubos gigantes**: la cubierta es la cara superior de los bloques gigantes,
+  con las juntas oscuras de la retícula de 12 y la textura de pixel art de cada bloque
+  (leída como (x, z)). Desde arriba el anillo parece un mosaico de cubos enormes. Las
+  terrazas elevadas conservan sus runas, también cruzadas por las juntas.
+- **Materiales** (versión 6): ladrillos antiguos Smart, piedra pulida, pavimento
+  antiguo y pilares Smart. No queda mampostería de pizarra de Minecraft.
+- **Ilusión de bloques gigantes** (pixel art ampliado, versión 8): toda la mampostería de la banda sigue una
+  retícula de 12 bloques (a lo largo del anillo, a lo ancho y en altura), marcada
+  con juntas de 1 bloque de piedra Smart (el mismo morado, más oscuro; método
+  `joint()`). Cada bloque gigante lleva una textura de 12×12 diseñada a mano
+  (`TEXTURES` en `SmartMonumentShape`), con un bloque Smart por píxel, como una
+  textura de Minecraft ampliada:
+  - Liso (6/20), panel en relieve (4/20), ladrillos en dos hiladas (4/20), cuatro
+    losas (3/20), agrietado con brasas de piedra fracturada (2/20; la mitad
+    reflejada) y rúnico con un rombo de ladrillos rúnicos luminosos (1/20).
+  - Paleta por brillo de textura: junta de piedra Smart (32), surcos y argamasa de
+    tierra fracturada (36), piedra pulida (40), ladrillo antiguo (43), pavimento
+    antiguo (46) y pavimento roto (47). El dibujo se hace con los tonos oscuros, que
+    son los que más contrastan en esta paleta morada tan estrecha.
+  - Cada bloque gigante se desplaza un tono más oscuro o más claro, y la base se
+    salpica un tono hacia arriba o hacia abajo, para que los vecinos se distingan.
+  - Fila superior y columna izquierda claras, fila inferior y columna derecha
+    oscuras (bisel). Las caras laterales leen la textura como (arco, altura) y la
+    cara inferior de la quilla como (arco, ancho).
+  - La proyección lejana no puede dibujar píxeles: conserva juntas anchas y un
+    bisel de tres franjas por bloque. Las juntas
+  a lo ancho quedan del lado que mira al centro, así las caras de los escalones de
+  la quilla siempre muestran bloques gigantes. La quilla baja en escalones enteros de 12
+  (-120, -144, -156, -168) y algunos bloques gigantes cuelgan 12 más. De lejos, el
+  anillo parece hecho de pocas decenas de bloques enormes, como en las imágenes de
+  referencia.
+- **Luces con Conducto Smart**: tuberías unidas de varios bloques de ancho, para
+  que no se vean como una línea diminuta a distancia:
+  - Una sola franja gruesa en el medio de ambas caras: una hilada entera de bloques
+    gigantes (-48..-38, 11 de alto), continua alrededor de todo el anillo. Pocas luces
+    pero gruesas, como en el arte conceptual. Las tuberías siempre son continuas:
+    pasan por encima de las juntas de los bloques gigantes, nunca se cortan.
+  - Los ventanales llevan marco de piedra pulida, sin luz.
+  - Canal central de 5 de ancho en la cubierta.
+  - Tres líneas de 3 de ancho bajo la quilla, visibles desde abajo.
+  - Anillos en los pilares de los salones, bordes de las rampas y de la plataforma.
+  - En la proyección lejana, las tuberías se dibujan con la textura neón teñida de
+    rojo brillante, y las caras luminosas se vuelven a dibujar encima del velo de
+    lejanía: las luces atraviesan la niebla, como en el Nether. Como la proyección toma una columna cada 4 bloques, ahí las
+    bandas, franjas y anillos de tubería ocupan todo el grosor del muro o de la
+    torre, para que ninguna muestra se las salte. Las juntas se dibujan como ladrillo
+    sombreado (una celda de 4 bloques no puede mostrar una línea de 1) y el interior
+    visto por los ventanales, oscuro.
+- **Banda hueca de dos pisos**, 96 de ancho, inclinada ~9°
+  (`y = x · 0.16`). Corte, desde la cubierta (0) hacia abajo:
+  - Techo/cubierta de -3 a 0: pavimento antiguo, canal central de tubería, terrazas,
+    montículos y parapetos almenados (+5) en ambos bordes.
+  - **Salón superior** de -43 a -4 (40 de alto).
+  - Piso intermedio de -49 a -44.
+  - **Salón inferior** de -89 a -50 (40 de alto).
+  - Piso de -95 a -90. Muros de 4 bloques de grosor.
+  - Quilla escalonada bajo el piso: -120 junto a los muros y -168 bajo el
+    centro, con estalactitas colgantes de punta brillante.
+  - Alto total: ~125 en los bordes y ~168 en el centro, más estalactitas.
+  - En ambos salones: dos hileras de pilares de 5×5 cada 32 bloques, líneas de
+    luz en piso y techo (sin zonas oscuras para mobs) y una fila de ventanales de
+    14×24 por salón en ambos muros, cada 96 bloques de arco.
+- **4 tramos rotos** (~31°, 113°, 210°, 300°) de 9° con bordes dentados y
+  desmoronados, y 160 bloques flotantes de escombro. Otros 260 cubos flotan
+  alrededor de todo el anillo.
+- **8 sectores y 8 torres** (versión 13): las rampas llegan al centro de cuatro sectores (0°, 90°, 180°,
+  270°) y las torres se levantan en los **límites entre sectores** (22,5° + 45°·k). Los tramos rotos
+  quedan en el centro de los otros cuatro sectores (45°, 135°, 225°, 315°), lejos de las torres.
+  Cada torre es la puerta entre dos sectores: dentro de la banda, un mamparo cierra ambos salones a
+  cada lado de la torre, así que solo se pasa de un sector al otro por sus puertas (7×8 bloques).
+- **Torres** cuadradas de 72×72 (6×6 bloques gigantes, 3×3 píxeles de la planta, centradas en un
+  píxel), de 136 a 160 bloques sobre la cubierta, con el perfil escalonado del arte conceptual:
+  - **Base** de 72 hasta 52 bloques sobre la cubierta: en cada cara un **cuadrado enorme de luz**
+    hundido (marco de 3 bloques de tubería alrededor de un fondo oscuro de 30×30), moldura tallada,
+    cuatro placas con resonador en sus esquinas y dos líneas de luz a cada lado.
+  - **Cornisa** volada (74–76) y **fuste** de 48 con una línea de luz al medio de cada cara; bajo la
+    siguiente cornisa cuelgan estandartes rojos y negros y cadenas.
+  - **Campanario** de 54 (56 de alto) con un **hueco cuadrado enorme** (20×20) que atraviesa cada
+    cara, enmarcado en luz, con moldura y placas de resonador en las esquinas; cuatro torretas en las
+    esquinas (hasta 60 de ancho) con líneas de luz verticales a ambos lados del hueco.
+  - **Corona:** cornisa y parapeto con almenas, cuatro pináculos sobre las torretas con farol
+    luminoso y punta brillante, y una aguja central escalonada (32 a 2 de ancho) con líneas de luz.
+  - Por dentro, una escalera de mano sobre un pilar une ambos salones, la cubierta y el techo (con
+    trampilla al lado de la aguja), con descansos cada 16 bloques.
+  - Bajo la quilla, una cornisa y una aguja colgante escalonada de 132 a 180 bloques, con una línea de
+    luz por cara y una caja luminosa cerca de la punta brillante.
+- **Sector I — Gran Hangar de Despliegue** (versión 14, `SmartMonumentHangar`): el interior de la banda
+  en el sector este (entre las torres de -22,5° y 22,5°, z -240..239 desde el centro), donde llega la
+  rampa de la arena. Las alturas de cada sala siguen la inclinación del anillo, como los salones.
+  - **Salón superior (despliegue)**, a lo largo de z: 01 aduana (barrera con tres puertas escáner,
+    terminales, cabinas de guardia elevadas con escalera, casilleros) | 02 control de vuelo (piso
+    elevado con consolas frente a un ventanal al gran hangar y mesa holográfica; almacén abajo) y
+    03 cuarteles (literas en dos niveles, comedor, puesto de vigilancia) | 04 **gran hangar** de 200 de
+    largo: seis plataformas de 24×24 (dos unidades de despliegue, dos guardianes, una vacía y una
+    destrozada), columnas de 5×5, pasarelas a media altura con escaleras, riel de grúa con dos
+    carros y ganchos, dos pórticos, una **puerta al cielo** de 36×29 en la muralla exterior (encima de la
+    franja roja, que sigue continua) y la **gran escalera** desde la rampa de la arena, 7 de ancho, que
+    baja por una abertura en la cubierta | 05 hangar auxiliar (suelo hundido hacia el salón inferior,
+    tuberías rotas colgando, escalera de mano al borde) y 06 arsenal (cámaras blindadas con
+    soportes, cajas) | 07 **cámara del comandante** (puerta blindada de 17×20 con marco de luz, cuatro
+    estaciones de energía, balcones laterales con escaleras, plataforma de activación; suelo libre).
+  - **Salón inferior (mantenimiento)**: 08 almacenes (estanterías de 25 de alto con cajas, algunas
+    derrumbadas) y 09 zona de carga (muelles, cajas, grúa y un **pozo de elevador** de 11×11 hasta la
+    aduana, con escalera de mano) | 10 cuatro **depósitos de agua Smart** de 13×13 y 26 de alto (dos
+    llenos, uno a medias, uno roto y vacío) unidos por tuberías | 11 talleres (cuadrícula de celdas con
+    mesas de trabajo, hornos, yunques y entrepiso con escalera) y 12 reparación (tres guardianes
+    gigantes colgados de cadenas, uno incompleto, bajo una pasarela) | 13 **núcleo de distribución**
+    (columna de vidrio con agua Smart, dos anillos de pasarela, cuatro condensadores y conductos
+    gruesos con pasos) | 14 tratamiento de residuos (inundado con Darkgocum, dos de profundidad, con
+    pasarelas y sin luces de techo) y 15 cámara de emergencia (estantes de suministros, literas,
+    atriles y una **habitación secreta** detrás de un bloque que se desmorona).
+  - Las salas divididas comparten un pasillo central con techo bajo; puertas de 13×14 entre salas
+    (13×12 abajo). Mobs, botín y mecanismos vendrán después; sus lugares ya están.
+- **4 rampas** de 15 de ancho desde la plataforma hasta la banda, con barandas,
+  línea central brillante y pilones colgantes cada 64 bloques.
+- **Plataforma central: arena de combate** (versión 12, `SmartMonumentArena`), radio 72 a Y=1272,
+  casco cónico y aguja de luz de 90 bloques debajo. Zonas concéntricas (las medidas del encargo,
+  pensadas para radio 48, se escalaron ×1,5):
+  - **Núcleo** (radio 0–7): marca de invocación a ras del suelo: rombo y cuadrado de tubería roja,
+    resonador central (el marcador del núcleo), cuatro puntos cardinales de resonador y un bordillo
+    de losas (medio bloque) abierto hacia las cuatro líneas radiales. Nada se levanta en el centro.
+  - **Arena principal** (8–37): suelo plano sin agujeros ni obstáculos, losetas anulares de pavimento y
+    ladrillo en damero con juntas oscuras, algunas baldosas rotas y 14 grietas fijas (piedra
+    fracturada, pavimento roto y tramos brillantes), solo en la superficie.
+  - **Anillos de energía** en los radios 10, 39 y 63: línea de luz de 1 bloque entre bordes de
+    piedra pulida, resonadores a intervalos (cada 45°, 22,5° y 15°) y algunos cortes por deterioro.
+    Cuatro líneas radiales de tubería, alineadas con las rampas, los cruzan con un resonador.
+  - **Cinturón ceremonial** (40–49): bordes oscuros, línea de luz discontinua y 16 placas de 5×5
+    (marco de luz y resonador central) cada 22,5°.
+  - **Zona exterior** (50–64): pavimento gastado, montones de escombros y ocho ruinas a radio 56,
+    a 22,5° de las rampas: dos arcos ceremoniales con estandartes rojos y cadenas (uno medio
+    derrumbado), cuatro obeliscos con conductos de luz y cadenas (uno partido, con su punta caída)
+    y dos pilares rotos de alturas distintas.
+  - **Perímetro** (65–72): escalón de losas, banco de escaleras y parapeto de 2–3 bloques con
+    almenas y pequeños pilares; torres de puerta con conducto de luz y gran resonador junto a cada
+    rampa (las entradas quedan abiertas y a ras); por fuera, franja de luz discontinua y ocho
+    contrafuertes con conducto vertical, resonador grande arriba y dos estandartes (rojos y negros).
 
-Al aproximarse al monumento por el aire, entre Y=880 e Y=1240 aparecen nubes
-carmesí y niebla localizada. La imagen se desvanece mientras entra una malla
-intermedia simplificada. Cada sección de esa malla cede a los bloques reales
-cuando Minecraft ha cargado y compilado su chunk. La capa es completamente densa entre Y=980 e Y=1120. La transición de imagen
-a geometría ocurre entre Y=1000 e Y=1100, dentro de ese tramo opaco. La vista
-se despeja al salir por Y=1240 y permanece un mar de nubes debajo del observador.
-La capa cubre la dimensión Smart a esa altitud, incluido el ascenso desde el portal;
-el suelo y las alturas superiores quedan despejados.
+## Núcleo (planeta cúbico)
 
-La malla intermedia se conserva como respaldo para las partes fuera de la
-distancia de renderizado. Es una aproximación de la construcción original;
-las modificaciones del jugador se ven en los bloques reales al acercarse.
-El cubo mantiene su giro mediante renderizado propio, sin interior ni colisión
-de bloques giratorios. Con distancias de renderizado muy cortas puede conservar
-su representación lejana para evitar que el plano de recorte lo corte.
+El cubo de 288 bloques no está hecho de bloques, porque Minecraft no puede rotar
+bloques. Es un objeto dibujado con colisión propia (`SmartCore`): una caja
+orientada que comparte la misma rotación que el render, así que lo que se ve es
+exactamente lo que es sólido.
 
-## Generación y partidas existentes
+- Gira alrededor de su eje inclinado (18° en Z, 12° en X) a **0,1625°/tick**,
+  un 25 % más rápido que antes: una vuelta cada ~1 min 51 s.
+- La cara superior (inclinada ~21,6°) es un suelo: se puede caminar y saltar sin
+  resbalar, y el giro arrastra al jugador. Las caras laterales son muros.
+- La física corre en el cliente del jugador (el movimiento de los jugadores lo
+  decide el cliente). El servidor reinicia su detector de vuelo mientras el
+  jugador está apoyado, para que no lo expulse en servidores dedicados.
+- **La invocación de Darkgo lo hace explotar** (ver «Invocación en la arena» en `docs/darkgo.md`). No está
+  durante la pelea, así que no tiene colisión, y se rearma creciendo en 6 s cuando la pelea termina.
+- No se puede picar ni colocar bloques contra él. Mobs, objetos tirados y otras
+  entidades lo atraviesan; solo es sólido para los jugadores.
 
-SmartMonumentShape calcula solo las columnas de cada chunk. El servidor no
-conserva un plano completo de millones de bloques; el cliente utiliza una malla
-mucho más pequeña para la transición. Se genera un chunk por tick y se guarda
-qué tramos están terminados, para no reconstruir los cambios del jugador.
+## Generación
 
-La versión 2 registra la construcción en la ubicación elevada. Los chunks
-generados por la versión anterior se limpian cuando se cargan: se retiran solo
-los bloques que aún coinciden con el plano antiguo, conservando contenedores
-y cambios de material. No se fuerzan todos los chunks del monumento a permanecer
-cargados.
+Los chunks nuevos reciben el anillo durante la generación normal del mundo, con el
+feature `smartcraft:smart_monument` (último paso de decoración de ambos biomas). Un
+chunk siempre llega completo; no depende de cuánto tiempo siga cargado.
+
+Para los mundos existentes, `SmartMonumentGeneration` completa cada chunk la
+primera vez que se carga. Usa una cola sin duplicados y un presupuesto de 4 ms
+por tick. Los chunks de la versión 2 se limpian: solo se retiran los bloques del
+anillo antiguo que siguen intactos y que el diseño nuevo no ocupa. Después de esa
+pasada, los cambios del jugador se conservan. Se respetan los contenedores.
+Los chunks de la versión 13 solo cambian si tocan el sector del hangar (`LegacySmartMonumentV13`).
+Los chunks de la versión 12 solo cambian si tocan una torre (vieja o nueva) o un tramo roto (viejo o
+nuevo); se actualizan desde `LegacySmartMonumentV12` con el mismo cuidado.
+Los chunks de la versión 11 solo cambian si tocan la plataforma central, una torre o un tramo roto: la plataforma
+lisa y las torres anteriores (guardadas como `LegacySmartMonumentV11`) pasan a la arena y a las torres
+nuevas con el mismo cuidado; el resto no se toca.
+Los chunks de la versión 10 (el anillo actual a Y=1136, guardado en `LegacySmartMonumentV10`)
+se limpian donde estaba y se reconstruyen a Y=1536, con el mismo cuidado. Los chunks de la versión 9 (escalones de 12 y cubierta lisa, guardada en
+`LegacySmartMonumentV9`) y los de las versiones 7 y 8 (círculo liso; caras salpicadas en la 7, pixel art en
+la 8, guardado en `LegacySmartMonumentV8`) pasan al círculo pixelado sin deshacer el
+trabajo del jugador: los bloques del diseño anterior se cambian o retiran solo si siguen
+intactos, y los bloques nuevos se colocan solo donde hay aire.
+Los chunks de la versión 6 (el mismo anillo, 400 bloques más arriba) se limpian
+donde estaba el anillo viejo y se construyen a la nueva altura. Los chunks de las versiones 3 (banda maciza), 4 (un solo salón) y 5 (dos salones de
+pizarra) se limpian del mismo modo al pasar a la versión 6; los bloques que el
+diseño nuevo ocupa se reemplazan por los materiales nuevos.
+
+## Renderizado
+
+Desde cualquier altura se ve el anillo en **3D**: una malla simplificada (celdas
+de 4×4×4) generada en segundo plano al entrar en la dimensión. Mientras se prepara
+(unos instantes), se muestra `ring_structure.png` como sustituto.
+
+La malla se divide en baldosas de 32×32. Cada baldosa cede a los bloques reales
+solo cuando sus chunks están cargados, generados y compilados, dentro de la
+distancia de renderizado, del plano lejano y de la zona sin niebla. Así nunca
+queda un hueco donde los bloques reales aún no existen o se perderían en la niebla.
+
+**Tamaño de decoración:** a más de 1.500 bloques del centro (`DECOR_DISTANCE`), la
+proyección conserva el tamaño aparente que tiene a esa distancia: no se encoge al
+alejarse, como una decoración fija en el cielo. Más cerca sigue la perspectiva real y
+crece al acercarse. En ese rango nunca hay bloques reales (la distancia supera el
+radio más la máxima distancia de renderizado), así que no se nota el cambio.
+
+**Material lejano único:** la proyección no usa las texturas de los bloques. Usa
+`smart_ring_far_stone.png` (piedra morada suave, repetible, sin detalle fino, con el
+color medio de la mampostería real) y `smart_ring_far_light.png` (luz casi blanca,
+teñida de neón para tuberías y de rojo para resonadores). Cada celda conserva un
+leve tono según su material, así los bloques gigantes siguen leyéndose. Es igual en
+todos los biomas.
+
+**Perspectiva atmosférica:** sobre la proyección se pinta un velo de color fijo
+(carmesí malva, `HAZE_COLOUR`, igual en todos los biomas), que crece con la distancia (desde 100 bloques hasta un 80 % a 900;
+constantes `HAZE_*` en `SmartMonumentRenderer`). Aplana el detalle y tiñe el anillo
+como el aire a lo lejos. Sobre las nubes se reduce a una cuarta parte, porque ahí el
+anillo se explora de cerca.
+
+**Velo por bioma (reemplaza al velo carmesí fijo y a la niebla del 90 %):** una capa plana
+del color del cielo que rodea al anillo en cada bioma (`FOREST_SKY` rojo oscuro, `FRACTURED_SKY`
+rosa), sin los colores de vértice de la malla, para que no copie el dibujo del anillo. Es
+semitransparente para que la estructura se siga apreciando: 35 % en el bosque y 55 % en Tierras
+Fracturadas (`FOREST_VEIL`, `FRACTURED_VEIL`), con mezcla gradual entre biomas y a una cuarta
+parte sobre las nubes. El planeta (núcleo) recibe solo el 30 % de ese velo (`CORE_VEIL`).
+En Tierras Fracturadas se suma la nube `ring_niebla.png`, de cara al observador y con bordes
+difuminados, dibujada en modo aditivo: su cuerpo oscuro no suma nada y solo brillan sus vetas
+rojas (`MIST_CLOUD_OPACITY`).
+
+El resplandor carmesí detrás del planeta, antes exclusivo de Tierras Fracturadas,
+ahora se ve en toda la dimensión (fuerza 0,85, constante `PLANET_GLOW` en
+`SmartDimensionSky`); en Tierras Fracturadas sigue a fuerza completa.
+
+Por debajo de las nubes se mantiene la bruma del bioma. Al atravesar la capa densa
+(Y 980–1120; nubes de Y 880 a 1240), la niebla se despeja hasta el plano lejano para explorar el anillo.
 
 ## Verificación
 
-El GameTest verifica la altura ampliada, la escala, los límites de la niebla,
-la generación por chunk, los materiales, los contenedores y la persistencia.
-La apariencia de las nubes y de la transición necesita revisión en el cliente;
-la compatibilidad con shaders externos no se ha verificado.
+`MonumentRenderDump` (GameTest) dibuja imágenes ortográficas del anillo, con bloques
+reales y con la proyección, usando las texturas del mod. Solo actúa si existe la
+variable de entorno `SMARTCRAFT_RENDER_DIR`, que indica dónde guardarlas.
+
+El GameTest verifica la altura, la escala, el ancho de la banda, los límites de la
+niebla y las nubes, la generación por chunk, los contenedores y la persistencia.
+La apariencia en el cliente necesita revisión visual; la compatibilidad con
+shaders externos no se ha verificado.

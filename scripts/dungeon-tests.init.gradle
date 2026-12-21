@@ -1,0 +1,8 @@
+allprojects {
+    afterEvaluate {
+        minecraft.runs.gameTestServer {
+            property 'forge.enabledGameTestNamespaces', project.findProperty('dungeonOnly') == 'true' ? 'smartcraft_dungeon' : 'smartcraft_dungeon,smartcraft_decoration'
+            workingDirectory project.file('build/verification/procedural-dungeon-world')
+        }
+    }
+}

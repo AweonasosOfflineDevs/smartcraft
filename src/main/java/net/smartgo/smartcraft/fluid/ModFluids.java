@@ -33,6 +33,23 @@ public final class ModFluids {
     public static final RegistryObject<FlowingFluid> FLOWING_SMART_WATER = FLUIDS.register("flowing_smart_water",
             () -> new ForgeFlowingFluid.Flowing(properties()));
 
+    public static final RegistryObject<FluidType> DARKGOCUM_TYPE = TYPES.register("darkgocum", () ->
+            new DarkgocumType(FluidType.Properties.create().descriptionId("fluid.smartcraft.darkgocum")
+                    .density(1200).viscosity(1400).temperature(300).canSwim(true).canDrown(true)
+                    .canExtinguish(false).canHydrate(false).supportsBoating(false).fallDistanceModifier(0)
+                    .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+                    .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
+    public static final RegistryObject<FlowingFluid> DARKGOCUM = FLUIDS.register("darkgocum",
+            () -> new ForgeFlowingFluid.Source(darkgocumProperties()));
+    public static final RegistryObject<FlowingFluid> FLOWING_DARKGOCUM = FLUIDS.register("flowing_darkgocum",
+            () -> new ForgeFlowingFluid.Flowing(darkgocumProperties()));
+
+    private static ForgeFlowingFluid.Properties darkgocumProperties() {
+        return new ForgeFlowingFluid.Properties(DARKGOCUM_TYPE, DARKGOCUM, FLOWING_DARKGOCUM)
+                .block(ModBlocks.DARKGOCUM).bucket(ModItems.DARKGOCUM_BUCKET)
+                .slopeFindDistance(4).levelDecreasePerBlock(1).tickRate(5).explosionResistance(100);
+    }
+
     private static ForgeFlowingFluid.Properties properties() {
         return new ForgeFlowingFluid.Properties(SMART_WATER_TYPE, SMART_WATER, FLOWING_SMART_WATER)
                 .block(ModBlocks.SMART_WATER).bucket(ModItems.SMART_WATER_BUCKET)

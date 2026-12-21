@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": [],
+  "base": {
+    "item": "smartcraft:aweonaso_leggings"
+  },
+  "addition": {
+    "item": "minecraft:writable_book"
+  },
+  "result": {
+    "item": "smartcraft:matiasmanco_pants"
+  }
+}

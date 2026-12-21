@@ -13,5 +13,6 @@ public class ModRecipes {
         @Override public String toString() { return "smartcraft:smartizador"; }
     });
     public static final RegistryObject<RecipeSerializer<SmartizadorRecipe>> SMARTIZADOR_SERIALIZER = SERIALIZERS.register("smartizador", SmartizadorRecipe.Serializer::new);
+    public static final RegistryObject<RecipeSerializer<AweonasoUpgradeRecipe>> AWEONASO_UPGRADE_SERIALIZER = SERIALIZERS.register("aweonaso_upgrade", AweonasoUpgradeRecipe.Serializer::new);
     public static void register(IEventBus bus) { TYPES.register(bus); SERIALIZERS.register(bus); }
 }

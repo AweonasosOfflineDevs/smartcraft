@@ -27,6 +27,9 @@ public class ModBlocks {
             () -> new LiquidBlock(net.smartgo.smartcraft.fluid.ModFluids.SMART_WATER,
                     BlockBehaviour.Properties.copy(Blocks.WATER)
                             .lightLevel(state -> net.smartgo.smartcraft.fluid.ModFluids.waterLightLevel()).noLootTable()));
+    public static final RegistryObject<LiquidBlock> DARKGOCUM = BLOCKS.register("darkgocum",
+            () -> new LiquidBlock(net.smartgo.smartcraft.fluid.ModFluids.DARKGOCUM,
+                    BlockBehaviour.Properties.copy(Blocks.WATER).noLootTable()));
 
     public static final RegistryObject<Block> DARKGO = registerBlock("darkgo", () -> new RotateBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
     public static final RegistryObject<Block> GLINK_SMART = registerBlock("glink_smart", () -> new RotateBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
@@ -67,6 +70,15 @@ public class ModBlocks {
 
     public static final RegistryObject<Block> SMARTGORITA_ORE = registerBlock("smartgorita_ore",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_ORE)));
+    public static final RegistryObject<Block> AWEONANIUM_ORE = registerBlock("aweonanium_ore",
+            () -> new DropExperienceBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_DIAMOND_ORE),
+                    net.minecraft.util.valueproviders.UniformInt.of(3, 7)));
+    public static final RegistryObject<Block> AWEONANIUM_BLOCK = registerBlock("aweonanium_block",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.DIAMOND_BLOCK)));
+    public static final RegistryObject<Block> DARKGONITA_ORE = registerBlock("darkgonita_ore",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_IRON_ORE)));
+    public static final RegistryObject<Block> DARKGONITA_BLOCK = registerBlock("darkgonita_block",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
     public static final RegistryObject<Block> SMARTGORITA_BLOCK = registerBlock("smartgorita_block",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)));
     public static final RegistryObject<Block> SMART_PORTAL = BLOCKS.register("smart_portal",
@@ -77,11 +89,15 @@ public class ModBlocks {
     public static final RegistryObject<Block> SMART_FRACTURED_SOIL = registerBlock("smart_fractured_soil",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.BLACKSTONE).strength(1.8F, 6)));
     public static final RegistryObject<Block> SMART_FLOATING_STONE = registerBlock("smart_floating_stone",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.BLACKSTONE).strength(2.2F, 6)));
+            () -> new net.smartgo.smartcraft.block.custom.SmartReliefBlock(BlockBehaviour.Properties.copy(Blocks.BLACKSTONE).strength(2.2F, 6)));
+    public static final RegistryObject<Block> SMART_FLOATING_STONE_SLAB = registerBlock("smart_floating_stone_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(Blocks.BLACKSTONE_SLAB).strength(2.2F, 6)));
     public static final RegistryObject<Block> SMART_ANCIENT_PAVEMENT = registerBlock("smart_ancient_pavement",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE).strength(2.0F, 6)));
     public static final RegistryObject<Block> SMART_BROKEN_PAVEMENT = registerBlock("smart_broken_pavement",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS).strength(1.6F, 6)));
+    public static final RegistryObject<Block> SMART_RUINED_METAL = registerBlock("smart_ruined_metal",
+            () -> new Block(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(1.8F, 6)));
     public static final RegistryObject<Block> SMART_ANCIENT_BRICKS = registerBlock("smart_ancient_bricks",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS)));
     public static final RegistryObject<Block> SMART_ANCIENT_STAIRS = registerBlock("smart_ancient_stairs",
@@ -92,11 +108,25 @@ public class ModBlocks {
     public static final RegistryObject<Block> SMART_ANCIENT_WALL = registerBlock("smart_ancient_wall",
             () -> new net.minecraft.world.level.block.WallBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE_BRICK_WALL)));
     public static final RegistryObject<Block> SMART_RUNE_BRICKS = registerBlock("smart_rune_bricks",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.CHISELED_POLISHED_BLACKSTONE).lightLevel(state -> 9)));
+            () -> new net.smartgo.smartcraft.block.custom.SmartReliefBlock(BlockBehaviour.Properties.copy(Blocks.CHISELED_POLISHED_BLACKSTONE).lightLevel(state -> 9)));
     public static final RegistryObject<Block> SMART_POLISHED_STONE = registerBlock("smart_polished_stone",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE)));
+    public static final RegistryObject<Block> SMART_POLISHED_STONE_STAIRS = registerBlock("smart_polished_stone_stairs",
+            () -> new StairBlock(() -> SMART_POLISHED_STONE.get().defaultBlockState(),
+                    BlockBehaviour.Properties.copy(SMART_POLISHED_STONE.get())));
+    public static final RegistryObject<Block> SMART_POLISHED_STONE_SLAB = registerBlock("smart_polished_stone_slab",
+            () -> new SlabBlock(BlockBehaviour.Properties.copy(SMART_POLISHED_STONE.get())));
     public static final RegistryObject<Block> SMART_CRIMSON_SPROUTS = registerBlock("smart_crimson_sprouts",
             net.smartgo.smartcraft.block.custom.SmartCrimsonSproutsBlock::new);
+    public static final RegistryObject<Block> SMART_CRIMSON_MOSS = registerBlock("smart_crimson_moss",
+            net.smartgo.smartcraft.block.custom.SmartCrimsonMossBlock::new);
+    public static final RegistryObject<Block> SMART_CRIMSON_VINES = registerBlock("smart_crimson_vines",
+            net.smartgo.smartcraft.block.custom.SmartCrimsonVinesBlock::new);
+    /** Piso 4 traps: flat silk that catches whoever steps on it, and the floor stone that burns them. */
+    public static final RegistryObject<Block> SAPOFUERTE_SNARE = registerBlock("sapofuerte_snare",
+            () -> new net.smartgo.smartcraft.block.custom.SapofuerteSnareBlock(BlockBehaviour.Properties.copy(Blocks.COBWEB).noCollission().noOcclusion().strength(0.3F).noLootTable()));
+    public static final RegistryObject<Block> SAPOFUERTE_EMBER = registerBlock("sapofuerte_ember",
+            () -> new net.smartgo.smartcraft.block.custom.SapofuerteEmberBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BLACKSTONE).noLootTable()));
     public static final RegistryObject<Block> SMART_ASH = registerBlock("smart_ash",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.SOUL_SOIL).strength(0.8F).speedFactor(0.92F)));
     public static final RegistryObject<Block> SMART_CRUST = registerBlock("smart_crust",
@@ -104,13 +134,23 @@ public class ModBlocks {
     public static final RegistryObject<Block> SMART_FRACTURED_STONE = registerBlock("smart_fractured_stone",
             () -> new Block(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE).lightLevel(state -> 7)));
     public static final RegistryObject<Block> SMART_RESONATOR = registerBlock("smart_resonator",
-            () -> new Block(BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).lightLevel(state -> 15)));
+            () -> new net.smartgo.smartcraft.block.custom.SmartReliefBlock(BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).lightLevel(state -> 15)));
+    // Ambient light 10 is what it casts around; the water inside is drawn full-bright by its model regardless.
+    public static final RegistryObject<Block> SMART_PIPE = registerBlock("smart_pipe",
+            () -> new net.smartgo.smartcraft.block.custom.SmartPipeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(2.5F, 6.0F)
+                    .sound(net.minecraft.world.level.block.SoundType.DEEPSLATE_BRICKS).requiresCorrectToolForDrops()
+                    .noOcclusion().lightLevel(state -> 10)
+                    .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)));
     public static final RegistryObject<Block> SMART_ENERGY_EMITTER = registerBlock("smart_energy_emitter",
             () -> new net.smartgo.smartcraft.block.custom.SmartEnergyEmitterBlock(
                     BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).lightLevel(state -> 12)));
     public static final RegistryObject<Block> SMART_PILLAR = registerBlock("smart_pillar",
             () -> new net.minecraft.world.level.block.RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.POLISHED_BASALT)));
     public static final RegistryObject<Block> SMART_CRYSTAL = registerBlock("smart_crystal",
+            net.smartgo.smartcraft.block.custom.SmartCrystalBlock::new);
+    public static final RegistryObject<Block> SMART_FRACTURED_CRYSTAL = registerBlock("smart_fractured_crystal",
             net.smartgo.smartcraft.block.custom.SmartCrystalBlock::new);
 
     public static final RegistryObject<Block> STRIPPED_SMART_CRIMSON_LOG = registerBlock("stripped_smart_crimson_log",

@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "smartcraft:smart_fractured_lands",
+  "features": "smartcraft:darkgonita_ore",
+  "step": "underground_ores"
+}

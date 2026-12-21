@@ -1,15 +1,14 @@
 package net.smartgo.smartcraft.worldgen;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.smartgo.smartcraft.block.ModBlocks;
 
-/** Sparse, clustered crystals and low red growth; the rocky biome never receives forest trees. */
+/** Dry mountain surfaces carry crystals, crimson sprouts and low luminous moss patches. */
 public final class SmartFracturedDecoration extends Feature<NoneFeatureConfiguration> {
     public SmartFracturedDecoration() { super(NoneFeatureConfiguration.CODEC); }
 
@@ -17,43 +16,49 @@ public final class SmartFracturedDecoration extends Feature<NoneFeatureConfigura
         var level = context.level();
         int minX = context.origin().getX() & ~15, minZ = context.origin().getZ() & ~15;
         boolean placed = SmartFracturedRuins.place(level, context.origin());
-        for (int gx = Math.floorDiv(minX - 8, 32); gx <= Math.floorDiv(minX + 23, 32); gx++) {
-            for (int gz = Math.floorDiv(minZ - 8, 32); gz <= Math.floorDiv(minZ + 23, 32); gz++) {
-                RandomSource random = RandomSource.create(level.getSeed() ^ gx * 918273647L ^ gz * 347873132L ^ 0x4352595354L);
-                if (random.nextFloat() > 0.28F) { continue; }
-                int cx = gx * 32 + 16 + random.nextInt(13) - 6, cz = gz * 32 + 16 + random.nextInt(13) - 6;
-                int count = 6 + random.nextInt(5);
-                for (int i = 0; i < count; i++) {
-                    int x = cx + random.nextInt(9) - 4, z = cz + random.nextInt(9) - 4;
-                    int rockHeight = i < 2 ? 2 + random.nextInt(2) : random.nextInt(2);
-                    if (x < minX || x >= minX + 16 || z < minZ || z >= minZ + 16) { continue; }
-                    BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z);
-                    if (!level.getBiome(pos).is(SmartFracturedTerrain.BIOME)
-                            || !SmartFracturedTerrain.natural(level.getBlockState(pos.below()))
-                            || !level.isEmptyBlock(pos) || !SmartWaterwaysFeature.crystalSiteAllowed(level, pos)) { continue; }
-                    boolean clear = true;
-                    for (int y = 0; y <= rockHeight; y++) { clear &= level.isEmptyBlock(pos.above(y)); }
-                    if (!clear) { continue; }
-                    var pedestal = level.getBlockState(pos.below()).is(ModBlocks.SMART_FLOATING_STONE.get())
-                            ? ModBlocks.SMART_FLOATING_STONE.get() : ModBlocks.SMART_BROKEN_PAVEMENT.get();
-                    for (int y = 0; y < rockHeight; y++) { level.setBlock(pos.above(y), pedestal.defaultBlockState(), 2); }
-                    BlockPos tip = pos.above(rockHeight);
-                    BlockState crystal = ModBlocks.SMART_CRYSTAL.get().defaultBlockState();
-                    if (crystal.canSurvive(level, tip)) { level.setBlock(tip, crystal, 2); placed = true; }
-                }
-            }
-        }
+        placed |= SmartFracturedBridges.place(level, context.origin());
         for (int x = minX; x < minX + 16; x++) {
             for (int z = minZ; z < minZ + 16; z++) {
-                if (SmartFracturedTerrain.noise(level.getSeed() + 43, x, z, 23) < 0.1
-                        || SmartFracturedTerrain.unit(level.getSeed() + 44, x, z) > 0.035) { continue; }
-                BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z), z);
-                var plant = ModBlocks.SMART_CRIMSON_SPROUTS.get().defaultBlockState();
-                if (level.getBiome(pos).is(SmartFracturedTerrain.BIOME) && level.isEmptyBlock(pos) && plant.canSurvive(level, pos)) {
-                    level.setBlock(pos, plant, 2); placed = true;
-                }
+                if (!level.getBiome(new BlockPos(x, 64, z)).is(SmartFracturedTerrain.BIOME)) { continue; }
+                BlockPos pos = drySurface(level, x, z);
+                if (pos != null) { placed |= decorateSurface(level, pos, level.getSeed()); }
             }
         }
         return placed;
+    }
+
+    /** Read shaped ground directly: an island above it must not hide the mountain's surface. */
+    public static BlockPos drySurface(WorldGenLevel level, int x, int z) {
+        var ground = new BlockPos.MutableBlockPos();
+        for (int y = Math.min(125, level.getMaxBuildHeight() - 2); y > SmartFracturedTerrain.DARKGOCUM_LEVEL; y--) {
+            ground.set(x, y, z);
+            var state = level.getBlockState(ground);
+            if (state.isAir()) { continue; }
+            if (!SmartFracturedTerrain.natural(state) || !state.isFaceSturdy(level, ground, net.minecraft.core.Direction.UP)) { return null; }
+            return level.isEmptyBlock(ground.above()) ? ground.above() : null;
+        }
+        return null;
+    }
+
+    public static boolean decorateSurface(WorldGenLevel level, BlockPos pos, long seed) {
+        // The saved entrance contains natural Smart stone too; never grow surface plants inside it.
+        if (SmartDungeonGeneration.conflictsWithEntrance(level, java.util.List.of(pos))) { return false; }
+        if(SmartFracturedRuins.containsPlanned(level,pos)||SmartDesolateVillages.containsPlanned(level,pos))return false;
+        if (!level.isEmptyBlock(pos) || !SmartFracturedTerrain.natural(level.getBlockState(pos.below()))
+                || !level.getFluidState(pos.below()).isEmpty()) { return false; }
+        double roll = SmartFracturedTerrain.unit(seed + 44, pos.getX(), pos.getZ());
+        double patch = SmartFracturedTerrain.noise(seed + 43, pos.getX(), pos.getZ(), 13);
+        BlockState growth;
+        double crystalChance = patch > 0 ? 0.0384 : 0.0224;
+        // Sparse crystals and sprouts leave most dry ground exposed between moss patches.
+        if (roll < crystalChance) {
+            growth = ModBlocks.SMART_FRACTURED_CRYSTAL.get().defaultBlockState();
+        } else if (roll < crystalChance + 0.0288) {
+            growth = ModBlocks.SMART_CRIMSON_SPROUTS.get().defaultBlockState();
+        } else if (patch > -0.22 && roll < crystalChance + 0.0288 + 0.05376) {
+            growth = ModBlocks.SMART_CRIMSON_MOSS.get().defaultBlockState();
+        } else { return false; }
+        if (!growth.canSurvive(level, pos)) { return false; }
+        return level.setBlock(pos, growth, 2);
     }
 }

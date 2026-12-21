@@ -1,0 +1,11 @@
+allprojects {
+    afterEvaluate {
+        minecraft.runs.gameTestServer {
+            property 'forge.enabledGameTestNamespaces', 'smartcraft_decoration'
+            property 'smartcraft.worldgenBenchmarkLabel', project.findProperty('worldgenBenchmarkLabel') ?: 'check'
+            property 'smartcraft.worldgenBenchmarkDir', project.file('build/verification').absolutePath
+            property 'smartcraft.forestBenchmarkLabel', project.findProperty('forestBenchmarkLabel') ?: 'check'
+            workingDirectory project.file('build/verification/decoration-world')
+        }
+    }
+}

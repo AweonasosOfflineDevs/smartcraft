@@ -7,7 +7,7 @@
       "type": "minecraft:multi_noise",
       "biomes": [
         {
-          "biome": "smartcraft:smart_forest",
+          "biome": "smartcraft:aweonaso_groove",
           "parameters": {
             "temperature": [
               -1,

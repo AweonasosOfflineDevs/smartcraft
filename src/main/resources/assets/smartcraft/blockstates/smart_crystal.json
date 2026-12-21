@@ -27,33 +27,6 @@
         "model": "smartcraft:block/smart_crystal_tall",
         "weight": 2,
         "y": 90
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "weight": 2,
-        "y": 90
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "weight": 2,
-        "y": 90
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "weight": 1
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "weight": 1,
-        "y": 90
       }
     ],
     "facing=down": [
@@ -89,39 +62,6 @@
         "x": 180,
         "weight": 2,
         "y": 90
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "x": 180,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "x": 180,
-        "weight": 2,
-        "y": 90
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "x": 180,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "x": 180,
-        "weight": 2,
-        "y": 90
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "x": 180,
-        "weight": 1
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "x": 180,
-        "weight": 1,
-        "y": 90
       }
     ],
     "facing=north": [
@@ -139,21 +79,6 @@
         "model": "smartcraft:block/smart_crystal_tall",
         "x": 90,
         "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "x": 90,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "x": 90,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "x": 90,
-        "weight": 1
       }
     ],
     "facing=south": [
@@ -174,24 +99,6 @@
         "x": 90,
         "y": 180,
         "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "x": 90,
-        "y": 180,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "x": 90,
-        "y": 180,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "x": 90,
-        "y": 180,
-        "weight": 1
       }
     ],
     "facing=east": [
@@ -212,24 +119,6 @@
         "x": 90,
         "y": 90,
         "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "x": 90,
-        "y": 90,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "x": 90,
-        "y": 90,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "x": 90,
-        "y": 90,
-        "weight": 1
       }
     ],
     "facing=west": [
@@ -250,24 +139,6 @@
         "x": 90,
         "y": 270,
         "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_wide",
-        "x": 90,
-        "y": 270,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_slim",
-        "x": 90,
-        "y": 270,
-        "weight": 2
-      },
-      {
-        "model": "smartcraft:block/smart_crystal_lean",
-        "x": 90,
-        "y": 270,
-        "weight": 1
       }
     ]
   }

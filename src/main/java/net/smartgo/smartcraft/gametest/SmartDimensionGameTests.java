@@ -201,7 +201,7 @@ public class SmartDimensionGameTests {
             helper.assertTrue(SmartArrivalData.load(saved).origin().equals(hub), "Arrival location must survive saving");
             helper.assertTrue(SmartArrivalData.load(saved).groundPrepared(), "Prepared terrain must be persisted so it is not cleared on every visit");
             String biome = dimension.getBiome(first.blockPosition()).unwrapKey().orElseThrow().location().getPath();
-            helper.assertTrue(biome.equals("smart_forest") || biome.equals("smart_fractured_lands"),
+            helper.assertTrue(biome.equals("aweonaso_groove") || biome.equals("smart_fractured_lands"),
                     "Custom terrain must use one of the two Smart biomes");
             helper.assertTrue(!first.isInWall() && !second.isInWall(), "Arrival must have room for players");
             BlockPos protectedHead = SmartRingLayout.at(hub, Direction.NORTH, 0, 9, -1);

@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "armed=true": { "model": "smartcraft:block/sapofuerte_snare" },
+    "armed=false": { "model": "smartcraft:block/sapofuerte_snare" }
+  }
+}

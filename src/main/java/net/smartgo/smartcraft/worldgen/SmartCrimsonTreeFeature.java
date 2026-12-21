@@ -19,6 +19,7 @@ import net.smartgo.smartcraft.block.ModBlocks;
 /** One species with procedural, asymmetric crowns and connected, harvestable branches. */
 public final class SmartCrimsonTreeFeature extends Feature<NoneFeatureConfiguration> {
     public static final int VARIANTS = 5;
+    private static final Direction[] LEAF_NEIGHBORS = Direction.values();
 
     public SmartCrimsonTreeFeature() { super(NoneFeatureConfiguration.CODEC); }
 
@@ -106,7 +107,7 @@ public final class SmartCrimsonTreeFeature extends Feature<NoneFeatureConfigurat
         Map<BlockPos, Integer> distances = new HashMap<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         for (BlockPos wood : logs.keySet()) {
-            for (Direction direction : Direction.values()) {
+            for (Direction direction : LEAF_NEIGHBORS) {
                 BlockPos neighbor = wood.relative(direction);
                 if (leaves.containsKey(neighbor) && distances.putIfAbsent(neighbor, 1) == null) { queue.add(neighbor); }
             }
@@ -115,7 +116,7 @@ public final class SmartCrimsonTreeFeature extends Feature<NoneFeatureConfigurat
             BlockPos pos = queue.removeFirst();
             int distance = distances.get(pos);
             if (distance >= 6) { continue; }
-            for (Direction direction : Direction.values()) {
+            for (Direction direction : LEAF_NEIGHBORS) {
                 BlockPos neighbor = pos.relative(direction);
                 if (leaves.containsKey(neighbor) && distances.putIfAbsent(neighbor, distance + 1) == null) { queue.add(neighbor); }
             }

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "smartcraft:smart_polished_stone"
+  },
+  "result": "smartcraft:smart_polished_stone_slab",
+  "count": 2
+}

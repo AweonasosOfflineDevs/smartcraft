@@ -1,0 +1,166 @@
+// Rebuild a mob's geometry, texture and animations from its Blockbench project (same conversion as convert-darkgo.cjs).
+// Run from the repository root:
+//   node tools/convert-mob.cjs <file.bbmodel> <JavaPrefix> <texture.png> [--humanoid]
+// e.g. node tools/convert-mob.cjs src/main/resources/assets/smartcraft/textures/models/Tenksit.bbmodel Tenksit src/main/resources/assets/smartcraft/textures/mobs/tenksit.png
+//
+// The .bbmodel is never modified. Outputs (client package):
+//  - <JavaPrefix>Geometry.java    the model with the project's own bones; BONES lists their paths from the root.
+//                                  --humanoid adds empty vanilla humanoid parts (head, body, arms, legs) so the model can
+//                                  be a HumanoidModel (held items, vanilla poses copied onto the bones).
+//  - <JavaPrefix>Animations.java  every animation as a vanilla AnimationDefinition (only when the project has any).
+//  - the texture (the project's first texture).
+// Blockbench -> ModelPart: X=-X, Y=24-Y, Z=Z; rotations (and animated rotations) = (-X, -Y, Z); animated positions =
+// (-X, -Y, Z) pixels; scales are offsets from 1. Interpolations: linear, catmullrom and step (held until the next key).
+const fs = require('fs');
+const [source, prefix, png] = process.argv.slice(2);
+const humanoid = process.argv.includes('--humanoid');
+if (!source || !prefix || !png) throw Error('usage: node tools/convert-mob.cjs <file.bbmodel> <JavaPrefix> <texture.png> [--humanoid]');
+const CLIENT = 'src/main/java/net/smartgo/smartcraft/client/';
+const model = JSON.parse(fs.readFileSync(source, 'utf8'));
+if (model.meta.model_format !== 'modded_entity') throw Error('Expected a modded entity project');
+const tool = 'tools/convert-mob.cjs', from = source.replace(/^.*textures\//, 'textures/');
+
+fs.writeFileSync(png, Buffer.from(model.textures[0].source.split(',')[1], 'base64'));
+
+// ---------------------------------------------------------------- geometry
+const f = n => `${Math.abs(n) < 1e-8 ? 0 : Number(n.toFixed(7))}F`;
+const floats = a => a.map(f).join(', ');
+const convertPoint = v => [-v[0], 24 - v[1], v[2]];
+const subtract = (a, b) => a.map((v, i) => v - b[i]);
+const radians = a => [-(a?.[0] || 0), -(a?.[1] || 0), a?.[2] || 0].map(v => v * Math.PI / 180);
+const groups = new Map(model.groups.map(g => [g.uuid, g])), cubes = new Map(model.elements.map(e => [e.uuid, e]));
+const bones = [], paths = {}, lines = [];
+let counter = 0, cubeCount = 0;
+function visit(node, parent, path) {
+    const group = groups.get(node.uuid);
+    if (!group || group.export === false) return;
+    if (bones.includes(group.name)) throw Error('Two bones named ' + group.name);
+    const parentGroup = path ? groups.get(path.uuid) : null;
+    bones.push(group.name);
+    paths[group.name] = path ? paths[parentGroup.name] + '/' + group.name : group.name;
+    const parentOrigin = parentGroup ? convertPoint(parentGroup.origin) : [0, 0, 0];
+    const v = 'bone' + counter++;
+    lines.push(`        var ${v} = ${parent}.addOrReplaceChild(${JSON.stringify(group.name)}, CubeListBuilder.create(), PartPose.offsetAndRotation(${floats(subtract(convertPoint(group.origin), parentOrigin))}, ${floats(radians(group.rotation))}));`);
+    for (const child of node.children || []) {
+        if (typeof child !== 'string') { visit(child, v, node); continue; }
+        const cube = cubes.get(child);
+        if (!cube || cube.export === false) continue;
+        if (cube.type !== 'cube' || !cube.box_uv) throw Error('Unsupported cube ' + cube?.name);
+        const uv = cube.uv_offset || [0, 0];
+        if (!uv.every(Number.isInteger)) throw Error('Fractional UV origin: ' + cube.name);
+        const origin = cube.rotation?.some(x => x !== 0) ? cube.origin : group.origin;
+        const position = [origin[0] - cube.to[0], origin[1] - cube.to[1], cube.from[2] - origin[2]];
+        const size = subtract(cube.to, cube.from);
+        const offset = subtract(convertPoint(origin), convertPoint(group.origin));
+        lines.push(`        ${v}.addOrReplaceChild("cube${cubeCount++}", CubeListBuilder.create().texOffs(${uv.join(', ')}).mirror(${!!cube.mirror_uv})`);
+        lines.push(`                .addBox(${floats(position)}, ${floats(size)}, new CubeDeformation(${f(cube.inflate || 0)})),`);
+        lines.push(`                PartPose.offsetAndRotation(${floats(offset)}, ${floats(radians(cube.rotation))}));`);
+    }
+}
+for (const node of model.outliner) {
+    if (typeof node === 'string') throw Error('Cube outside every bone: ' + cubes.get(node)?.name);
+    visit(node, 'root', null);
+}
+const expected = model.elements.filter(e => e.export !== false).length;
+if (cubeCount !== expected) throw Error(`Unassigned geometry: ${cubeCount} of ${expected} cubes`);
+fs.writeFileSync(CLIENT + prefix + 'Geometry.java', `package net.smartgo.smartcraft.client;
+
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.*;
+
+/**
+ * Generated by ${tool} from ${from}: the model with the project's own bones
+ * (${bones.join(', ')}). Blockbench to ModelPart: X=-X, Y=24-Y, Z=Z; rotations=(-X,-Y,Z). Do not edit: regenerate.
+ */
+public final class ${prefix}Geometry {
+    private ${prefix}Geometry() {}
+    /** Every bone, as its path from the model root. */
+    public static final String[] BONES = {${bones.map(b => JSON.stringify(paths[b])).join(', ')}};
+    public static LayerDefinition body() {
+        MeshDefinition mesh = new MeshDefinition();
+        var root = mesh.getRoot();${humanoid ? `
+        // Empty vanilla humanoid parts: the renderer's model is a HumanoidModel (held items, poses), drawn through the bones below.
+        for (String part : new String[]{"head", "hat", "body", "right_arm", "left_arm", "right_leg", "left_leg"})
+            root.addOrReplaceChild(part, CubeListBuilder.create(), PartPose.ZERO);` : ''}
+${lines.join('\n')}
+        return LayerDefinition.create(mesh, ${model.resolution.width}, ${model.resolution.height});
+    }
+}
+`);
+
+// ---------------------------------------------------------------- animations
+const lower = prefix.toLowerCase();
+const constant = name => name.replace(new RegExp('^animation\\.' + lower + '\\.'), '').replace(new RegExp('^' + lower + '_'), '')
+    .toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+const num = x => { const n = Number(x); if (!Number.isFinite(n)) throw Error('Molang is not supported: ' + x); return n; };
+const anims = [];
+for (const a of model.animations || []) {
+    const channels = [];
+    for (const animator of Object.values(a.animators || {})) {
+        if (animator.type !== 'bone' || !animator.keyframes?.length) continue;
+        if (!bones.includes(animator.name)) throw Error(`Animation ${a.name} moves unknown bone ${animator.name}`);
+        const byChannel = {};
+        for (const k of animator.keyframes) (byChannel[k.channel] ||= []).push(k);
+        for (const [channel, keys] of Object.entries(byChannel)) {
+            if (!['rotation', 'position', 'scale'].includes(channel)) throw Error('Unsupported channel ' + channel);
+            keys.sort((p, q) => p.time - q.time);
+            const rest = channel === 'scale' ? 1 : 0;
+            const values = keys.map(k => { const d = k.data_points[0]; return [num(d.x), num(d.y), num(d.z)]; });
+            if (values.every(v => v.every(x => Math.abs(x - rest) < 1e-6))) continue;
+            for (const k of keys) if (!['linear', 'catmullrom', 'step'].includes(k.interpolation || 'linear')) throw Error('Unsupported interpolation ' + k.interpolation);
+            // Step keys hold their value until the next key: a linear key with that value just before the next one.
+            const timed = [];
+            keys.forEach((k, i) => {
+                timed.push([k.time, values[i], k.interpolation === 'catmullrom' ? 'C' : 'L']);
+                if (k.interpolation === 'step' && i + 1 < keys.length && keys[i + 1].time - k.time > 0.002)
+                    timed.push([keys[i + 1].time - 0.001, values[i], 'L']);
+            });
+            const data = timed.map(([t, v, c]) => `${Number(t.toFixed(4))}:${v.map(x => Number(x.toFixed(4))).join(',')}${c}`).join(';');
+            channels.push([animator.name, channel[0].toUpperCase(), data]);
+        }
+    }
+    anims.push({name: a.name, id: constant(a.name), length: a.length, loop: a.loop === 'loop', channels});
+}
+if (anims.length) fs.writeFileSync(CLIENT + prefix + 'Animations.java', `package net.smartgo.smartcraft.client;
+
+import java.util.ArrayList;
+import net.minecraft.client.animation.AnimationChannel;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.Keyframe;
+import org.joml.Vector3f;
+
+/**
+ * Generated by ${tool} from ${from}: the project's animations as vanilla AnimationDefinitions for
+ * ${prefix}Geometry's bones. Keys: "time:x,y,z" + C (catmullrom) or L (linear), in Blockbench units, converted here
+ * (rotation degrees -> radians (-X,-Y,Z), position pixels -> (-X,-Y,Z), scale -> offset from 1). Do not edit: regenerate.
+ */
+public final class ${prefix}Animations {
+    private ${prefix}Animations() {}
+${anims.map(a => `    /** ${a.name}: ${a.length} s${a.loop ? ', loops' : ''}. */
+    public static final AnimationDefinition ${a.id} = ${a.id.toLowerCase()}();`).join('\n')}
+    private static void channel(AnimationDefinition.Builder b, String bone, char channel, String data) {
+        var keys = new ArrayList<Keyframe>();
+        for (String key : data.split(";")) {
+            int colon = key.indexOf(':');
+            float time = Float.parseFloat(key.substring(0, colon));
+            char interpolation = key.charAt(key.length() - 1);
+            String[] v = key.substring(colon + 1, key.length() - 1).split(",");
+            float x = Float.parseFloat(v[0]), y = Float.parseFloat(v[1]), z = Float.parseFloat(v[2]);
+            Vector3f value = switch (channel) {
+                case 'R' -> new Vector3f((float)Math.toRadians(-x), (float)Math.toRadians(-y), (float)Math.toRadians(z));
+                case 'P' -> new Vector3f(-x, -y, z);
+                default -> new Vector3f(x - 1, y - 1, z - 1);
+            };
+            keys.add(new Keyframe(time, value, interpolation == 'C' ? AnimationChannel.Interpolations.CATMULLROM : AnimationChannel.Interpolations.LINEAR));
+        }
+        var target = channel == 'R' ? AnimationChannel.Targets.ROTATION : channel == 'P' ? AnimationChannel.Targets.POSITION : AnimationChannel.Targets.SCALE;
+        b.addAnimation(bone, new AnimationChannel(target, keys.toArray(new Keyframe[0])));
+    }
+${anims.map(a => `    private static AnimationDefinition ${a.id.toLowerCase()}() {
+        var b = AnimationDefinition.Builder.withLength(${f(a.length)});${a.loop ? '\n        b.looping();' : ''}
+${a.channels.map(([bone, c, data]) => `        channel(b, ${JSON.stringify(bone)}, '${c}', ${JSON.stringify(data)});`).join('\n')}
+        return b.build();
+    }`).join('\n')}
+}
+`);
+console.log(`${prefix}: ${cubeCount} cubes, ${bones.length} bones, ${anims.length} animations (${anims.map(a => a.id).join(', ')})`);

@@ -1,4 +1,4 @@
-# Tierras Fracturadas Smart
+# Offline Banned Lands
 
 Se desarrolla el bioma existente `smartcraft:smart_fractured_lands`. La dimensión conserva sus dos biomas y no registra `smart_core_ruins`.
 
@@ -73,3 +73,15 @@ El cielo del bioma utiliza `textures/sky/smart_sky_ruins.png`, con transición e
 4. Volver al Bosque carmesí y comprobar sus árboles y cursos de agua.
 
 Las pruebas de servidor cubren el perfil de terreno, los cimientos de las ruinas, la generación de suelo en un chunk real de la dimensión y la ausencia de modificaciones al aplicar la etapa de relieve sobre un chunk de bosque. La apariencia final requiere revisión en el cliente de Minecraft.
+
+El nivel de generacion del fluido superficial Darkgocum sube cuatro bloques: de Y=63 a Y=67. Las comprobaciones de terreno seco para vegetacion y estructuras usan este mismo nivel. El cambio afecta chunks nuevos.
+
+La niebla ambiental de Tierras Fracturadas toma el violeta del cielo (#2B1B36), con alcance maximo de 96 bloques y entrada gradual al cambiar de bioma. La niebla de inmersion en fluidos y las nubes del monumento conservan sus efectos propios. El musgo superficial reduce otro 30% su probabilidad: de 7,68% a 5,376% en zonas aptas; cristales y brotes mantienen su frecuencia.
+
+Ajuste visual posterior: niebla desde cerca del jugador hasta 64 bloques (antes 96). Se agrega un resplandor solar difuso ambar en direccion al monumento, dibujado detras del anillo y de las siluetas PNG, sin disco solar vanilla. Es un efecto de cielo; no cambia la luz de bloques. Pendiente de revision visual en cliente.
+
+Refinamiento de atmosfera: niebla mas suave, desde unos 3 bloques hasta 88, conservando presencia cercana. El resplandor detras del anillo ahora es rojo. Las particulas ambientales se sustituyen por polvo tenue gris violaceo de escala 0,2 y probabilidad 0,006, para crear motas diminutas suspendidas en el aire.
+
+Curva de niebla personalizada: 1 bloque=10%, 10=15%, 25=31%, 44=59%, 64=85%, 88=100%. Interpolacion continua por tramos entre puntos. Se integra mediante assets/minecraft/shaders/include/fog.glsl, activada unicamente por el marcador de niebla del bioma; el resto conserva el calculo vanilla. Los shaders externos que reemplacen ese include pueden ignorar la curva. Valores y monotonia verificados; pendiente inspeccion en Minecraft.
+
+Curva vigente: 1 bloque=20%, 10=30%, 25=40%, 44=59%, 64=75%, 88=90%. Sustituye la tabla anterior; a partir de 88 bloques permanece al 90%. Interpolacion continua por tramos. Valores y monotonia verificados.

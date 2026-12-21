@@ -25,6 +25,14 @@ Genera una isla compacta cerca del jugador, por encima de la superficie. Rechaza
 - Entre 8 y 11 fragmentos de roca de 0,45–0,85 bloques de tamaño, con inclinación permanente y giro, órbita y balanceo suaves. Se concentran a 0,7–1 bloque del eje y en los primeros ocho bloques bajo la isla. Se dibujan como cubos texturizados, sin entidades, físicas ni bloques de colisión.
 - La base tiene un realce luminoso visual localizado en un radio de 4,8 bloques desde el nacimiento del haz. Redibuja las texturas expuestas con material emisivo y luz empaquetada máxima, con intensidad que disminuye hacia el borde. No aumenta la luz global ni cambia la iluminación del servidor o la aparición de criaturas. La selección se guarda diez ticks, solo consulta chunks cargados y se limita a 64 bloques por emisor cercano.
 
+## Dónde termina el rayo
+
+El rayo ya no atraviesa todo: se detiene en el **primer bloque que toca y entra un bloque más** en él. Cuentan los
+bloques sólidos (con colisión) y los fluidos (agua, Darkgocum, Aguabendita); la hierba, las flores, las telarañas y
+las lianas no lo paran. Si no hay nada debajo, conserva su longitud normal (48–120). El cliente lo recalcula cada
+segundo (`SmartIslandEnergy.reach`), así que poner o quitar un bloque bajo un rayo lo acorta o lo alarga. La
+longitud guardada en el emisor no cambia.
+
 ## Generación natural
 
 Todas las islas compactas de Tierras Fracturadas generan un emisor y un solo haz bajo su centro. Las longitudes habituales son de 48–90 bloques y excepcionalmente alcanzan 120. El tamaño y la distribución horizontal se conservan; la altura de las islas nuevas se ha reducido para acercarlas al terreno suavizado. Las islas guardadas conservan su altura.

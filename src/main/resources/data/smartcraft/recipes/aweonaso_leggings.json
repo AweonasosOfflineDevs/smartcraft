@@ -1,0 +1,23 @@
+{
+  "type": "smartcraft:aweonaso_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "ADA",
+    "DND",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "smartcraft:aweonanium"
+    },
+    "D": {
+      "item": "smartcraft:darkgonita_lingote"
+    },
+    "N": {
+      "item": "minecraft:netherite_leggings"
+    }
+  },
+  "result": {
+    "item": "smartcraft:aweonaso_leggings"
+  }
+}

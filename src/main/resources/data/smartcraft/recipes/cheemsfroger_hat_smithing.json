@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": [],
+  "base": {
+    "item": "smartcraft:aweonaso_helmet"
+  },
+  "addition": {
+    "item": "smartcraft:malla_frog"
+  },
+  "result": {
+    "item": "smartcraft:cheemsfroger_hat"
+  }
+}

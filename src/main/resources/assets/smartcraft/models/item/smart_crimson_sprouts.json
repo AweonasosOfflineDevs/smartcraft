@@ -1,3 +1,6 @@
 {
-  "parent": "smartcraft:block/smart_crimson_sprouts"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "smartcraft:item/smart_crimson_sprouts"
+  }
 }

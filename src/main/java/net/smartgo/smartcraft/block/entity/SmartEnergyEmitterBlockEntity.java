@@ -54,7 +54,7 @@ public final class SmartEnergyEmitterBlockEntity extends BlockEntity {
             var data = tag.getCompound("IslandEnergy");
             island = new SmartFracturedIslands.Island(worldPosition.offset(Mth.clamp(data.getInt("X"), -16, 16),
                     Mth.clamp(data.getInt("Y"), -16, 16), Mth.clamp(data.getInt("Z"), -16, 16)),
-                    Mth.clamp(data.getInt("Radius"), 6, 14), Mth.clamp(data.getInt("Thickness"), 5, 12),
+                    Mth.clamp(data.getInt("Radius"), 6, 20), Mth.clamp(data.getInt("Thickness"), 5, 15),
                     Math.floorMod(data.getInt("Rotation"), 4), Mth.clamp(data.getInt("Sides"), 5, 8),
                     data.getBoolean("Ruins"), data.getBoolean("Energy"), data.getLong("Seed"));
             test = data.getBoolean("Test");

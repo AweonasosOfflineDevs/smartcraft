@@ -101,7 +101,7 @@ public final class SmartWaterGameTests {
             level.setBlock(center, Blocks.LAVA.defaultBlockState(), 2);
         }
         level.setBlock(falling, Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 8), 2);
-        var feature = net.smartgo.smartcraft.worldgen.ModWorldFeatures.FOREST_WATER.get();
+        var feature = net.smartgo.smartcraft.worldgen.ModWorldFeatures.GROOVE_WATER.get();
         var generator = level.getChunkSource().getGenerator();
         feature.place(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.INSTANCE,
                 level, generator, net.minecraft.util.RandomSource.create(42), forest);
@@ -113,7 +113,7 @@ public final class SmartWaterGameTests {
                         && level.getBlockState(falling).getValue(LiquidBlock.LEVEL) == 8,
                 "Converting lava falls must preserve their falling state");
         helper.assertTrue(level.getBlockState(fractured).is(Blocks.LAVA),
-                "Do not replace lava outside the Smart forest");
+                "Do not replace lava outside the Aweonaso Groove");
         helper.succeed();
     }
 
@@ -124,8 +124,8 @@ public final class SmartWaterGameTests {
             for (int z = -4; z <= 4; z++) {
                 BlockPos pos = new BlockPos(6088 + x * 512, 352, 6088 + z * 512);
                 if (source.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2, sampler)
-                        .is(net.smartgo.smartcraft.worldgen.SmartForestWaterFeature.FOREST) == forest
-                        && level.getBiome(pos).is(net.smartgo.smartcraft.worldgen.SmartForestWaterFeature.FOREST) == forest) { return pos; }
+                        .is(net.smartgo.smartcraft.worldgen.AweonasoGrooveWaterFeature.GROOVE) == forest
+                        && level.getBiome(pos).is(net.smartgo.smartcraft.worldgen.AweonasoGrooveWaterFeature.GROOVE) == forest) { return pos; }
             }
         }
         throw new IllegalStateException("Expected both Smart biomes in the test seed");

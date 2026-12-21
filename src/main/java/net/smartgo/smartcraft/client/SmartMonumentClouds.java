@@ -22,6 +22,15 @@ import net.smartgo.smartcraft.worldgen.SmartMonument;
 /** Localized high-altitude cloud passage masks the image/proxy/real-block transition. */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID, value = Dist.CLIENT)
 public final class SmartMonumentClouds {
+    private static float fracturedStrength(float partialTick) {
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || !minecraft.level.dimension().equals(SmartDimensionTravel.SMART)
+                || minecraft.gameRenderer.getMainCamera().getFluidInCamera() != FogType.NONE
+                || (minecraft.gameRenderer.getMainCamera().getEntity() != null
+                    && minecraft.gameRenderer.getMainCamera().getEntity().getEyeInFluidType() != net.minecraftforge.common.ForgeMod.EMPTY_TYPE.get())
+                || !(minecraft.level.effects() instanceof SmartDimensionSky sky)) { return -1; }
+        return sky.ruinsBlend(minecraft.level, partialTick);
+    }
     private static final ResourceLocation CLOUDS = ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "textures/sky/nubes_smartcraft.png");
     private static float strength() {
         var minecraft = Minecraft.getInstance();
@@ -30,12 +39,51 @@ public final class SmartMonumentClouds {
         return SmartMonument.cloudStrength(minecraft.gameRenderer.getMainCamera().getPosition());
     }
     @SubscribeEvent public static void color(ViewportEvent.ComputeFogColor event) {
+        float fractured = Math.max(0, fracturedStrength((float) event.getPartialTick()));
+        // Match the fractured biome's violet sky palette, rather than the Nether's cyan fog.
+        event.setRed(Mth.lerp(fractured, event.getRed(), 43 / 255F));
+        event.setGreen(Mth.lerp(fractured, event.getGreen(), 27 / 255F));
+        event.setBlue(Mth.lerp(fractured, event.getBlue(), 54 / 255F));
+        // Above the clouds the fog takes the haze colour of the sky around the ring, as the projection's veil does.
+        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        float high = Minecraft.getInstance().level != null && Minecraft.getInstance().level.dimension().equals(SmartDimensionTravel.SMART)
+                && camera.getFluidInCamera() == FogType.NONE ? SmartMonument.highAltitude(camera.getPosition()) : 0;
+        if (high > 0) {
+            float[] haze = SmartMonumentRenderer.hazeColour(Math.max(0, fractured));
+            event.setRed(Mth.lerp(high, event.getRed(), haze[0]));
+            event.setGreen(Mth.lerp(high, event.getGreen(), haze[1]));
+            event.setBlue(Mth.lerp(high, event.getBlue(), haze[2]));
+        }
         float blend = strength();
         event.setRed(Mth.lerp(blend, event.getRed(), 0.36F));
         event.setGreen(Mth.lerp(blend, event.getGreen(), 0.24F));
         event.setBlue(Mth.lerp(blend, event.getBlue(), 0.29F));
     }
     @SubscribeEvent public static void fog(ViewportEvent.RenderFog event) {
+        float fractured = fracturedStrength((float) event.getPartialTick());
+        if (fractured >= 0 && event.getMode() == FogRenderer.FogMode.FOG_TERRAIN) {
+            // Forest haze stays gentle; blend smoothly into the closer fractured mist.
+            float far = Math.min(event.getFarPlaneDistance(), Mth.lerp(fractured, 160, 88));
+            // A negative start gives nearby blocks a light veil instead of a completely clear zone.
+            float near = Math.min(event.getNearPlaneDistance(), Mth.lerp(fractured, 12, -12));
+            // Encode the biome blend for our fog include. Preserve shorter visibility effects
+            // and the separate high-altitude cloud fog without using the custom curve.
+            float high = SmartMonument.highAltitude(event.getCamera().getPosition());
+            if (fractured > 0 && strength() == 0 && high == 0 && event.getFarPlaneDistance() >= 88
+                    && event.getNearPlaneDistance() >= 0) {
+                near = -1000F - fractured;
+            }
+            if (high > 0) {
+                // Above the cloud sea, on the ring, distance haze as in the fractured lands: real blocks fade into the
+                // haze colour over the same distances the projection's veil uses (SmartMonumentRenderer.highVeil), so
+                // near and far parts of the ring read at their true depth.
+                far = Mth.lerp(high, far, SmartMonumentRenderer.highFogEnd(Math.max(0, fractured)));
+                near = Mth.lerp(high, Math.max(near, 0), SmartMonumentRenderer.HIGH_FOG_NEAR);
+            }
+            event.setNearPlaneDistance(near);
+            event.setFarPlaneDistance(far);
+            event.setCanceled(true);
+        }
         float strength = strength();
         if (strength < 0.001F || event.getMode() != FogRenderer.FogMode.FOG_TERRAIN) { return; }
         event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(), 0));
@@ -102,6 +150,11 @@ public final class SmartMonumentClouds {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || minecraft.level == null
                 || !minecraft.level.dimension().equals(SmartDimensionTravel.SMART)
                 || event.getCamera().getFluidInCamera() != FogType.NONE) { return; }
+        // Only while passing through the cloud layer. Above or below it no real terrain is ever
+        // close enough (vertically) to need hiding, and this world-space layer would otherwise
+        // paint over the monument projection at steep viewing angles. The sky-pass sea stays.
+        double y = event.getCamera().getPosition().y;
+        if (y < SmartMonument.CLOUD_BOTTOM || y > SmartMonument.CLOUD_TOP) { return; }
         RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.disableCull();
         RenderSystem.enableDepthTest(); RenderSystem.depthMask(false); RenderSystem.setShaderColor(1,1,1,1);
         try { renderSea(event.getPoseStack(), event.getCamera(), minecraft.level.getGameTime() + event.getPartialTick(), false); }

@@ -1,0 +1,56 @@
+{
+  "exio_song_1": {
+    "sounds": [
+      {
+        "name": "smartcraft:exio/exio_song_1",
+        "stream": true
+      }
+    ]
+  },
+  "exio_song_2": {
+    "sounds": [
+      {
+        "name": "smartcraft:exio/exio_song_2",
+        "stream": true
+      }
+    ]
+  },
+  "exio_song_3": {
+    "sounds": [
+      {
+        "name": "smartcraft:exio/exio_song_3",
+        "stream": true
+      }
+    ]
+  },
+  "exio_song_4": {
+    "sounds": [
+      {
+        "name": "smartcraft:exio/exio_song_4",
+        "stream": true
+      }
+    ]
+  },
+  "exio_song_5": {
+    "sounds": [
+      {
+        "name": "smartcraft:exio/exio_song_5",
+        "stream": true
+      }
+    ]
+  },
+  "m16_shot": {
+    "subtitle": "subtitles.smartcraft.m16_shot",
+    "sounds": [
+      {
+        "name": "minecraft:fireworks/blast1",
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:fireworks/blast_far1",
+        "pitch": 1.5,
+        "volume": 1
+      }
+    ]
+  }
+}

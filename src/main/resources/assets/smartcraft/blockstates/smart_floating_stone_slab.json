@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "smartcraft:block/smart_floating_stone_slab"
+    },
+    "type=top": {
+      "model": "smartcraft:block/smart_floating_stone_slab_top"
+    },
+    "type=double": {
+      "model": "smartcraft:block/smart_floating_stone"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "smartcraft:cooked_cuy" },
+    [ { "item": "minecraft:potato" }, { "item": "minecraft:baked_potato" } ]
+  ],
+  "result": { "item": "smartcraft:cuy_chactado" }
+}

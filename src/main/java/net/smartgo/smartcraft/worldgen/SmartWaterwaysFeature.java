@@ -2,9 +2,6 @@ package net.smartgo.smartcraft.worldgen;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -23,8 +20,19 @@ import net.smartgo.smartcraft.fluid.ModFluids;
 public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguration> {
     public static final int SPACING = 72;
     private static final int REACH = 160;
-    private static final Map<ServerLevel, ConcurrentHashMap<Long, List<Course>>> CACHE = new WeakHashMap<>();
-    private static final Map<ServerLevel, ConcurrentHashMap<Long, Column[]>> TILES = new WeakHashMap<>();
+    // Lake centers: [14,58] relative to the cell; endpoints add at most 72.
+    // Curve displacement <=22, tributary <=12, rounding <=1 and bank <=5.5.
+    // [-28,172] conservatively encloses every possible layout, before sampling any heights.
+    private static final int MIN_COURSE_OFFSET = -28;
+    private static final int MAX_COURSE_OFFSET = 172;
+    private static final com.google.common.cache.Cache<ServerLevel, com.google.common.cache.Cache<Long, List<Course>>> CACHE =
+            com.google.common.cache.CacheBuilder.newBuilder().weakKeys().build();
+    private static final com.google.common.cache.Cache<ServerLevel, com.google.common.cache.Cache<Long, Column[]>> TILES =
+            com.google.common.cache.CacheBuilder.newBuilder().weakKeys().build();
+    private static final com.google.common.cache.Cache<ServerLevel, com.google.common.cache.Cache<Long, Integer>> HEIGHTS =
+            com.google.common.cache.CacheBuilder.newBuilder().weakKeys().build();
+    private record Bounds(int minX, int maxX, int minZ, int maxZ) {}
+    private static final com.google.common.cache.Cache<Course, Bounds> BOUNDS = SmartWorldgenCache.bounded(2048);
     public record Course(List<BlockPos> points, double lakeRadius, long shapeSeed, boolean brook) {
         public Course(List<BlockPos> points, double lakeRadius, long shapeSeed) { this(points, lakeRadius, shapeSeed, false); }
     }
@@ -128,6 +136,8 @@ public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguratio
     }
 
     public static Column column(Course course, int x, int z) {
+        Bounds bounds = bounds(course);
+        if (x < bounds.minX() || x > bounds.maxX() || z < bounds.minZ() || z > bounds.maxZ()) { return null; }
         BlockPos lake = course.points().get(course.points().size() - 1);
         double dx = x - lake.getX(), dz = z - lake.getZ();
         double angle = Math.atan2(dz, dx);
@@ -140,6 +150,9 @@ public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguratio
         double closest = Double.MAX_VALUE;
         for (int i = 1; i < course.points().size(); i++) {
             BlockPos a = course.points().get(i - 1), b = course.points().get(i);
+            // Widest possible river plus its bank is 5.5 blocks; this only skips impossible hits.
+            if (x < Math.min(a.getX(), b.getX()) - 6 || x > Math.max(a.getX(), b.getX()) + 6
+                    || z < Math.min(a.getZ(), b.getZ()) - 6 || z > Math.max(a.getZ(), b.getZ()) + 6) { continue; }
             double sx = b.getX() - a.getX(), sz = b.getZ() - a.getZ();
             double t = Mth.clamp(((x - a.getX()) * sx + (z - a.getZ()) * sz) / Math.max(1, sx * sx + sz * sz), 0, 1);
             double px = a.getX() + sx * t, pz = a.getZ() + sz * t;
@@ -160,15 +173,27 @@ public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguratio
         return result;
     }
 
+    private static Bounds bounds(Course course) {
+        return SmartWorldgenCache.get(BOUNDS, course, () -> {
+            int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+            // Lake edge modulation <=1.15 and distance cutoff 1.14: 1.32 is conservative.
+            int margin = Math.max(6, (int) Math.ceil(course.lakeRadius() * 1.32) + 1);
+            for (var point : course.points()) {
+                minX = Math.min(minX, point.getX() - margin); maxX = Math.max(maxX, point.getX() + margin);
+                minZ = Math.min(minZ, point.getZ() - margin); maxZ = Math.max(maxZ, point.getZ() + margin);
+            }
+            return new Bounds(minX, maxX, minZ, maxZ);
+        });
+    }
+
     private static List<Course> courses(WorldGenLevel level, int gx, int gz) {
         ServerLevel server = level.getLevel();
-        ConcurrentHashMap<Long, List<Course>> cache;
-        synchronized (CACHE) { cache = CACHE.computeIfAbsent(server, ignored -> new ConcurrentHashMap<>()); }
-        if (cache.size() > 512) { cache.clear(); }
+        var cache = SmartWorldgenCache.get(CACHE, server, () -> SmartWorldgenCache.bounded(1024));
+        var heights = SmartWorldgenCache.get(HEIGHTS, server, () -> SmartWorldgenCache.bounded(32768));
         long key = net.minecraft.world.level.ChunkPos.asLong(gx, gz);
-        return cache.computeIfAbsent(key, ignored -> layout(level.getSeed(), gx, gz, (x, z) ->
-                server.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
-                        level, server.getChunkSource().randomState())));
+        return SmartWorldgenCache.get(cache, key, () -> layout(level.getSeed(), gx, gz, (x, z) ->
+                SmartWorldgenCache.get(heights, net.minecraft.world.level.ChunkPos.asLong(x, z), () ->
+                        SmartNoiseHeightSampler.height(level, x, z))));
     }
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
@@ -186,21 +211,21 @@ public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguratio
     }
 
     private static Column[] plannedChunk(WorldGenLevel level, int chunkX, int chunkZ) {
-        ConcurrentHashMap<Long, Column[]> cache;
-        synchronized (TILES) { cache = TILES.computeIfAbsent(level.getLevel(), ignored -> new ConcurrentHashMap<>()); }
-        if (cache.size() > 512) { cache.clear(); }
-        return cache.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ),
-                ignored -> planChunk(level, chunkX << 4, chunkZ << 4));
+        var cache = SmartWorldgenCache.get(TILES, level.getLevel(), () -> SmartWorldgenCache.bounded(1024));
+        return SmartWorldgenCache.get(cache, net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ),
+                () -> planChunk(level, chunkX << 4, chunkZ << 4));
     }
 
     private static Column[] planChunk(WorldGenLevel level, int minX, int minZ) {
         Column[] planned = new Column[256];
         for (int gx = Math.floorDiv(minX - REACH, SPACING); gx <= Math.floorDiv(minX + 15 + REACH, SPACING); gx++) {
             for (int gz = Math.floorDiv(minZ - REACH, SPACING); gz <= Math.floorDiv(minZ + 15 + REACH, SPACING); gz++) {
+                if (!cellCanReachChunk(gx, gz, minX, minZ)) { continue; }
                 List<Course> candidates = courses(level, gx, gz);
-                for (int x = minX; x < minX + 16; x++) {
-                    for (int z = minZ; z < minZ + 16; z++) {
-                        for (Course candidate : candidates) {
+                for (Course candidate : candidates) {
+                    Bounds bounds = bounds(candidate);
+                    for (int x = Math.max(minX, bounds.minX()); x <= Math.min(minX + 15, bounds.maxX()); x++) {
+                        for (int z = Math.max(minZ, bounds.minZ()); z <= Math.min(minZ + 15, bounds.maxZ()); z++) {
                             Column column = column(candidate, x, z);
                             if (column != null) { planned[(x - minX) + (z - minZ) * 16] = merge(planned[(x - minX) + (z - minZ) * 16], column); }
                         }
@@ -209,6 +234,12 @@ public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguratio
             }
         }
         return planned;
+    }
+
+    public static boolean cellCanReachChunk(int gx, int gz, int minX, int minZ) {
+        long x = (long) gx * SPACING, z = (long) gz * SPACING;
+        return x + MIN_COURSE_OFFSET <= (long) minX + 15 && x + MAX_COURSE_OFFSET >= minX
+                && z + MIN_COURSE_OFFSET <= (long) minZ + 15 && z + MAX_COURSE_OFFSET >= minZ;
     }
 
     private static Column merge(Column a, Column b) {
@@ -232,7 +263,7 @@ public final class SmartWaterwaysFeature extends Feature<NoneFeatureConfiguratio
 
     public static boolean reservedForWater(WorldGenLevel level, BlockPos pos, int headroom) {
         if (!level.getLevel().dimension().equals(net.smartgo.smartcraft.dimension.SmartDimensionTravel.SMART)
-                || !level.getBiome(pos).is(SmartForestWaterFeature.FOREST)) { return false; }
+                || !level.getBiome(pos).is(AweonasoGrooveWaterFeature.GROOVE)) { return false; }
         Column column = plannedChunk(level, pos.getX() >> 4, pos.getZ() >> 4)[(pos.getX() & 15) + (pos.getZ() & 15) * 16];
         return column != null && pos.getY() >= column.waterY() - column.depth()
                 && pos.getY() <= column.waterY() + headroom;

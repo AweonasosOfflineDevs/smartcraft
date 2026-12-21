@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": [],
+  "base": {
+    "item": "smartcraft:aweonaso_helmet"
+  },
+  "addition": {
+    "item": "smartcraft:queso_blindado"
+  },
+  "result": {
+    "item": "smartcraft:kannodi_head"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": {
+    "item": "smartcraft:aweonanium_ore"
+  },
+  "result": "smartcraft:aweonanium",
+  "experience": 1,
+  "cookingtime": 100
+}

@@ -36,6 +36,15 @@ public class SmartCraft
         net.smartgo.smartcraft.fluid.ModFluids.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
+        net.smartgo.smartcraft.sound.ModSounds.register(modEventBus);
+        net.smartgo.smartcraft.ability.ModAbilityEffects.register(modEventBus);
+        net.smartgo.smartcraft.entity.AlanreyesEggs.register(modEventBus);
+        net.smartgo.smartcraft.network.AbilityNetwork.register();
+        net.smartgo.smartcraft.ability.matias.MatiasNetwork.register();
+        net.smartgo.smartcraft.network.DarkgoSummonNetwork.register();
+        net.smartgo.smartcraft.network.AlanreyesKingNetwork.register();
+        net.smartgo.smartcraft.entity.Darkgo.raiseHealthCap();
+        net.smartgo.smartcraft.worldgen.SapofuerteTracker.register();
         net.smartgo.smartcraft.entity.ModEntities.TYPES.register(modEventBus);
         ModCreativeModeTabs.register(modEventBus);
         ModBlockEntities.register(modEventBus);
@@ -50,6 +59,16 @@ public class SmartCraft
 
         // Register ourselves for server and other game events we are interested in
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.PlayerTickEvent event) -> {
+            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && !event.player.level().isClientSide
+                    && (event.player.isEyeInFluidType(net.smartgo.smartcraft.fluid.ModFluids.DARKGOCUM_TYPE.get())
+                        || event.player.isInFluidType(net.smartgo.smartcraft.fluid.ModFluids.DARKGOCUM_TYPE.get()))) {
+                // Inside the Sapofuerte (its trap pits) Darkgocum is stronger: Wither II.
+                int amplifier = net.smartgo.smartcraft.worldgen.SapofuerteTracker.of(event.player).isPresent() ? 1 : 0;
+                event.player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.WITHER, 80, amplifier, true, true));
+            }
+        });
 
 
 
@@ -81,6 +100,10 @@ public class SmartCraft
     public static class ClientModEvents
     {
         @SubscribeEvent
+        public static void registerGeometryLoaders(net.minecraftforge.client.event.ModelEvent.RegisterGeometryLoaders event) {
+            event.register("smart_pipe", net.smartgo.smartcraft.client.SmartPipeModel.Loader.INSTANCE);
+        }
+        @SubscribeEvent
         public static void registerDimensionEffects(net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
             event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MOD_ID, "smart"),
                     new net.smartgo.smartcraft.client.SmartDimensionSky());
@@ -89,6 +112,21 @@ public class SmartCraft
         public static void registerEntityLayers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {
             event.registerLayerDefinition(net.smartgo.smartcraft.client.CownnodiRenderer.LAYER,
                     net.smartgo.smartcraft.client.CownnodiRenderer::createBodyLayer);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.EsocristianRenderer.LAYER,
+                    net.smartgo.smartcraft.client.EsocristianRenderer::createBodyLayer);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.DarkgoRenderer.LAYER, net.smartgo.smartcraft.client.DarkgoGeometry::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.CuyRenderer.LAYER, net.smartgo.smartcraft.client.CuyGeometry::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.DavidSleepoRenderer.LAYER, net.smartgo.smartcraft.client.DavidSleepoGeometry::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.M16Model.LAYER, net.smartgo.smartcraft.client.M16Model::create);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.TenksitRenderer.LAYER, net.smartgo.smartcraft.client.TenksitGeometry::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.GuneitorRenderer.LAYER, net.smartgo.smartcraft.client.GuneitorGeometry::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.AngelwdRenderer.LAYER, net.smartgo.smartcraft.client.AngelwdGeometry::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.AlanreyesRenderer.LAYER, net.smartgo.smartcraft.client.AlanreyesGeometry::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.AlanreyesRenderer.STINGER, net.smartgo.smartcraft.client.AlanreyesRenderer::stinger);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.HeadCrawlerRenderer.LAYER, net.smartgo.smartcraft.client.HeadCrawlerRenderer::layer);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.HeadCrawlerRenderer.LEGS, net.smartgo.smartcraft.client.HeadCrawlerRenderer::legs);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.EsocheemsRenderer.LAYER,
+                    net.smartgo.smartcraft.client.EsocheemsRenderer::createBodyLayer);
         }
         @SubscribeEvent
         public static void reloadMonument(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
@@ -104,17 +142,33 @@ public class SmartCraft
             event.registerBlockEntityRenderer(ModBlockEntities.SMARTIZADOR.get(), net.smartgo.smartcraft.client.SmartizadorRenderer::new);
             event.registerBlockEntityRenderer(ModBlockEntities.SMART_ENERGY_EMITTER.get(), net.smartgo.smartcraft.client.SmartIslandEnergyRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.COWNNODI.get(), net.smartgo.smartcraft.client.CownnodiRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.ESOCRISTIAN.get(), net.smartgo.smartcraft.client.EsocristianRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.ESOCHEEMS.get(), net.smartgo.smartcraft.client.EsocheemsRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_ZOMBIE.get(), net.smartgo.smartcraft.client.GuneitorRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_SKELETON.get(), net.smartgo.smartcraft.client.DavidSleepoRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.TENKSIT.get(), net.smartgo.smartcraft.client.TenksitRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_CREEPER.get(), net.smartgo.smartcraft.client.AngelwdRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.ANGELWD_BOMB.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.DARKGO.get(), net.smartgo.smartcraft.client.DarkgoRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.DARKGO_GHOST.get(), net.smartgo.smartcraft.client.DarkgoGhostRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.CUY.get(), net.smartgo.smartcraft.client.CuyRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.ALANREYES.get(), net.smartgo.smartcraft.client.AlanreyesRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.ALANREYES_KING.get(), net.smartgo.smartcraft.client.AlanreyesKingRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.HEAD_CRAWLER.get(), net.smartgo.smartcraft.client.HeadCrawlerRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SILK_COCOON.get(), net.smartgo.smartcraft.client.SilkCocoonRenderer::new);
         }
 
         @SubscribeEvent
         public static void registerBlockColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) {
             event.register((state, level, pos, tint) -> 0xFF2020, ModBlocks.SMART_PORTAL.get());
             event.register((state, level, pos, tint) -> 0x9B3048, ModBlocks.SMART_CRIMSON_LEAVES.get());
+            event.register((state, level, pos, tint) -> 0xFF2448, ModBlocks.SMART_CRIMSON_VINES.get());
         }
 
         @SubscribeEvent
         public static void registerItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
             event.register((stack, tint) -> tint == 0 ? 0x9B3048 : -1, ModBlocks.SMART_CRIMSON_LEAVES.get());
+            event.register((stack, tint) -> 0xFF2448, ModBlocks.SMART_CRIMSON_VINES.get());
             // Tint the existing sprite each frame, preserving the replaceable texture.
             event.register((stack, tint) -> {
                 double phase = (net.minecraft.Util.getMillis() % 1400L) * (Math.PI * 2 / 1400.0);
@@ -132,6 +186,11 @@ public class SmartCraft
                         net.smartgo.smartcraft.fluid.ModFluids.SMART_WATER.get(), net.minecraft.client.renderer.RenderType.translucent());
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                         net.smartgo.smartcraft.fluid.ModFluids.FLOWING_SMART_WATER.get(), net.minecraft.client.renderer.RenderType.translucent());
+                // Blend Darkgocum's surface alpha when viewed above or below the liquid.
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                        net.smartgo.smartcraft.fluid.ModFluids.DARKGOCUM.get(), net.minecraft.client.renderer.RenderType.translucent());
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                        net.smartgo.smartcraft.fluid.ModFluids.FLOWING_DARKGOCUM.get(), net.minecraft.client.renderer.RenderType.translucent());
             });
             // Some client setup code
             LOGGER.info("HELLO FROM CLIENT SETUP");

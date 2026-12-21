@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "smartcraft:malla_frog" },
+        { "type": "minecraft:item", "name": "smartcraft:queso_blindado" },
+        { "type": "minecraft:item", "name": "smartcraft:pelota_100fps" },
+        { "type": "minecraft:item", "name": "smartcraft:nota_perfecta" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "smartcraft:aweonanium",
+          "functions": [
+            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 4 } },
+            { "function": "minecraft:looting_enchant", "count": { "type": "minecraft:uniform", "min": 0, "max": 1 } }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        { "condition": "minecraft:killed_by_player" },
+        { "condition": "minecraft:random_chance_with_looting", "chance": 0.3, "looting_multiplier": 0.05 }
+      ],
+      "entries": [ { "type": "minecraft:item", "name": "minecraft:totem_of_undying" } ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        { "condition": "minecraft:killed_by_player" },
+        { "condition": "minecraft:random_chance_with_looting", "chance": 0.2, "looting_multiplier": 0.05 }
+      ],
+      "entries": [ { "type": "minecraft:item", "name": "minecraft:enchanted_golden_apple" } ]
+    }
+  ]
+}

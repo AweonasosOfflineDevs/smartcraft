@@ -98,7 +98,7 @@ public class Cownnodi extends Cow {
 
     @Override public Cow getBreedOffspring(ServerLevel level, AgeableMob partner) { return ModEntities.COWNNODI.get().create(level); }
 
-    public static boolean canSpawn(EntityType<Cownnodi> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+    public static <T extends net.minecraft.world.entity.Entity> boolean canSpawn(EntityType<T> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
         var ground = level.getBlockState(pos.below());
         return (ground.is(ModBlocks.SMART_CRUST.get()) || ground.is(ModBlocks.SMART_ASH.get())
                 || ground.is(ModBlocks.SMART_STONE.get()) || ground.is(ModBlocks.SMART_FRACTURED_STONE.get()))

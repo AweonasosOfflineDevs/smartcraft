@@ -149,6 +149,9 @@ public class SmartRitualGameTests {
     @GameTest(template = "test/ritual_empty", timeoutTicks = 40)
     public static void interruptedRitualRestoresHeadsAndRefundsOnce(GameTestHelper helper) {
         SmartizadorBlockEntity machine = setup(helper, Direction.EAST);
+        // Earlier ritual tests may have left refunded cores at this grid spot: count only this abort.
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(machine.getBlockPos()).inflate(3),
+                entity -> entity.getItem().is(ModItems.UNSTABLE_SMARTCORE.get())).forEach(net.minecraft.world.entity.Entity::discard);
         Player player = player(helper);
         helper.assertTrue(machine.startRitual(player, InteractionHand.MAIN_HAND), "East-facing ritual must start");
         BlockPos origin = SmartRingLayout.originFromMachine(machine.getBlockPos(), Direction.EAST);

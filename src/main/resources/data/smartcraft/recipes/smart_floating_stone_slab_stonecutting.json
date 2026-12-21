@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "smartcraft:smart_floating_stone"
+  },
+  "result": "smartcraft:smart_floating_stone_slab",
+  "count": 2
+}

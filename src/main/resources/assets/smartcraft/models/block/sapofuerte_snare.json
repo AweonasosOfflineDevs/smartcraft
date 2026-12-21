@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "smartcraft:block/sapofuerte_snare",
+    "web": "smartcraft:block/sapofuerte_snare"
+  },
+  "elements": [
+    {
+      "from": [0, 0.1, 0],
+      "to": [16, 0.1, 16],
+      "shade": false,
+      "faces": {
+        "up": { "uv": [0, 0, 16, 16], "texture": "#web" },
+        "down": { "uv": [0, 16, 16, 0], "texture": "#web" }
+      }
+    }
+  ]
+}

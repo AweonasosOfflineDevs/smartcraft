@@ -1,0 +1,9 @@
+{
+  "type": "forge:add_features",
+  "biomes": [
+    "smartcraft:aweonaso_groove",
+    "smartcraft:smart_fractured_lands"
+  ],
+  "features": "smartcraft:aweonanium_ore",
+  "step": "underground_ores"
+}

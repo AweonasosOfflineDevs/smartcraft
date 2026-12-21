@@ -66,8 +66,10 @@ public final class SmartIslandEnergyRetrofit {
             BlockPos top = center.offset(sample[0], column.top(), sample[1]);
             BlockPos bottom = center.offset(sample[0], column.bottom(), sample[1]);
             if (level.getChunkSource().getChunkNow(top.getX() >> 4, top.getZ() >> 4) == null
-                    || !(SmartFracturedTerrain.isSurface(level.getBlockState(top)) || level.getBlockState(top).is(ModBlocks.SMART_FLOATING_STONE.get()))
-                    || !SmartFracturedTerrain.natural(level.getBlockState(bottom))) { return false; }
+                    || !(SmartFracturedTerrain.isSurface(level.getBlockState(top)) || level.getBlockState(top).is(ModBlocks.SMART_FLOATING_STONE.get())
+                        || SmartFracturedIslands.isUpperSurface(level.getBlockState(top)))
+                    || !(SmartFracturedTerrain.natural(level.getBlockState(bottom))
+                        || level.getBlockState(bottom).is(ModBlocks.SMART_FLOATING_STONE_SLAB.get()))) { return false; }
         }
         level.setBlock(emitter, ModBlocks.SMART_ENERGY_EMITTER.get().defaultBlockState(), 3);
         if (level.getBlockEntity(emitter) instanceof SmartEnergyEmitterBlockEntity controller) {

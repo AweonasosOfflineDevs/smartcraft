@@ -11,8 +11,14 @@ public final class SmartFloatingIslands {
     private static final int REACH = 48;
 
     private record Island(BlockPos center, int radius, int depth, double outline, double folds, long terrainSeed) {}
+    private record Cell(long seed, int x, int z) {}
+    private static final com.google.common.cache.Cache<Cell, Island> ISLANDS = SmartWorldgenCache.bounded(512);
 
     private static Island island(long seed, int gridX, int gridZ) {
+        return SmartWorldgenCache.get(ISLANDS, new Cell(seed, gridX, gridZ), () -> createIsland(seed, gridX, gridZ));
+    }
+
+    private static Island createIsland(long seed, int gridX, int gridZ) {
         RandomSource random = RandomSource.create(seed ^ ((long) gridX * 341873128712L)
                 ^ ((long) gridZ * 132897987541L) ^ 0x534D415254L);
         BlockPos center = new BlockPos(gridX * SPACING + 32 + random.nextInt(17) - 8,
@@ -50,15 +56,20 @@ public final class SmartFloatingIslands {
 
     public static boolean place(WorldGenLevel level, BlockPos origin) {
         int minX = origin.getX() & ~15, minZ = origin.getZ() & ~15;
+        boolean[] fractured = new boolean[256];
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+            fractured[x + z * 16] = level.getBiome(cursor.set(minX + x, 64, minZ + z)).is(SmartFracturedTerrain.BIOME);
+        }
         boolean placed = false;
         for (int gx = Math.floorDiv(minX - REACH, SPACING); gx <= Math.floorDiv(minX + 15 + REACH, SPACING); gx++) {
             for (int gz = Math.floorDiv(minZ - REACH, SPACING); gz <= Math.floorDiv(minZ + 15 + REACH, SPACING); gz++) {
                 Island island = island(level.getSeed(), gx, gz);
                 if (island.center().getY() + 17 >= level.getMaxBuildHeight()) { continue; }
-                for (int x = minX; x < minX + 16; x++) {
-                    for (int z = minZ; z < minZ + 16; z++) {
+                for (int x = Math.max(minX, island.center().getX() - island.radius()); x <= Math.min(minX + 15, island.center().getX() + island.radius()); x++) {
+                    for (int z = Math.max(minZ, island.center().getZ() - island.radius()); z <= Math.min(minZ + 15, island.center().getZ() + island.radius()); z++) {
                         // Fractured lands use compact, separated fragments instead of the forest's broad islands.
-                        if (level.getBiome(new BlockPos(x, 64, z)).is(SmartFracturedTerrain.BIOME)) { continue; }
+                        if (fractured[(x - minX) + (z - minZ) * 16]) { continue; }
                         int dx = x - island.center().getX(), dz = z - island.center().getZ();
                         if (Math.abs(dx) > island.radius() || Math.abs(dz) > island.radius()) { continue; }
                         double angle = Math.atan2(dz, dx);
@@ -78,7 +89,7 @@ public final class SmartFloatingIslands {
                         // Preserve terrain and structures when a floating fragment meets a mountain.
                         boolean clear = true;
                         for (int dy = lowest; dy <= top + 1; dy++) {
-                            if (!level.isEmptyBlock(island.center().offset(dx, dy, dz))) { clear = false; break; }
+                            if (!level.isEmptyBlock(cursor.set(x, island.center().getY() + dy, z))) { clear = false; break; }
                         }
                         if (!clear) { continue; }
                         for (int dy = bottom; dy <= top; dy++) {

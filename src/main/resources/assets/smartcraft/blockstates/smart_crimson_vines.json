@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "tip=false": {
+      "model": "smartcraft:block/smart_crimson_vines"
+    },
+    "tip=true": {
+      "model": "smartcraft:block/smart_crimson_vines_tip"
+    }
+  }
+}

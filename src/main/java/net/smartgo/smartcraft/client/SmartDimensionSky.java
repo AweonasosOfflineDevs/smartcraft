@@ -31,6 +31,8 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
     private static final ResourceLocation DISTANT_LANDSCAPE = texture("estructuras.png");
     private static final ResourceLocation STARS = texture("red_stars.png");
     private static final ResourceLocation VORTEX = texture("smart_vortex_2.png");
+    /** Strength of the glow behind the planet outside the fractured lands (there it is 1). */
+    private static final float PLANET_GLOW = 0.85F;
     private ClientLevel atmosphereLevel;
     private long atmosphereTick = Long.MIN_VALUE;
     private float previousRuinsBlend, currentRuinsBlend;
@@ -54,7 +56,7 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
                 colors.z + (1 - colors.z) * lift);
     }
 
-    private float ruinsBlend(ClientLevel level, float partialTick) {
+    public float ruinsBlend(ClientLevel level, float partialTick) {
         if (level == null) { return 0; }
         long tick = level.getGameTime();
         if (level != atmosphereLevel || tick != atmosphereTick) {
@@ -114,7 +116,9 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
             if (ruins > 0) { dome(pose, RUINS_PANORAMA, 0, ruins, false); }
             RenderSystem.setShaderColor(1, 1, 1, 1);
             dome(pose, STARS, 0.13, 0.12F + 0.025F * (float) Math.sin(time * 0.008), false);
-            SmartMonumentRenderer.renderDistant(level, pose, camera, time, partialTick, projection);
+            // The planet's crimson glow (first seen from the fractured lands) now shines over the whole
+            // dimension; the fractured lands still brighten it to full strength.
+            solarGlow(pose, camera, Math.max(ruins, PLANET_GLOW));
             // Surround the observer, including the horizon; disappear inside the ascent fog.
             float ascent = Mth.clamp((float) ((camera.getPosition().y - SmartMonument.CLOUD_BOTTOM)
                     / (SmartMonument.CLOUD_DENSE_BOTTOM - SmartMonument.CLOUD_BOTTOM)), 0, 1);
@@ -130,6 +134,9 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
                 dome(pose, DISTANT_LANDSCAPE, 0, 0.35F * (1 - skyTransition), false);
             }
+            // The monument projection goes last: no cloud dome or cloud sea may veil it, from any altitude.
+            // (Above the clouds the whole ring lies above the sea, so this order is also geometrically right.)
+            SmartMonumentRenderer.renderDistant(level, pose, camera, time, partialTick, projection);
         } finally {
             pose.popPose();
             RenderSystem.setShaderColor(1, 1, 1, 1);
@@ -144,6 +151,48 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
     // Our separate cloud bank stays at a fixed world altitude.
     @Override public boolean renderClouds(ClientLevel level, int ticks, float partialTick, PoseStack pose,
                                            double camX, double camY, double camZ, Matrix4f projection) { return true; }
+
+    /** Soft sunlight behind the monument and foreground PNGs, without a visible sun disk. */
+    private static void solarGlow(PoseStack pose, Camera camera, float strength) {
+        if (strength < 0.001F) { return; }
+        Vec3 direction = Vec3.atCenterOf(SmartMonument.CENTER).subtract(camera.getPosition());
+        if (direction.lengthSqr() < 1) { return; }
+        direction = direction.normalize();
+        Vec3 reference = Math.abs(direction.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 right = direction.cross(reference).normalize(), up = right.cross(direction).normalize();
+        Vec3 center = direction.scale(100);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+        try {
+            BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f matrix = pose.last().pose();
+            for (int ring = 0; ring < 24; ring++) {
+                float inner = ring / 24F, outer = (ring + 1) / 24F;
+                for (int segment = 0; segment < 64; segment++) {
+                    double a = segment * Math.PI * 2 / 64, b = (segment + 1) * Math.PI * 2 / 64;
+                    sunlightVertex(buffer, matrix, center, right, up, inner, a, strength);
+                    sunlightVertex(buffer, matrix, center, right, up, outer, a, strength);
+                    sunlightVertex(buffer, matrix, center, right, up, outer, b, strength);
+                    sunlightVertex(buffer, matrix, center, right, up, inner, b, strength);
+                }
+            }
+            Tesselator.getInstance().end();
+        } finally {
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        }
+    }
+
+    private static void sunlightVertex(BufferBuilder buffer, Matrix4f matrix, Vec3 center, Vec3 right,
+            Vec3 up, float radius, double angle, float strength) {
+        Vec3 point = center.add(right.scale(Math.cos(angle) * radius * 65))
+                .add(up.scale(Math.sin(angle) * radius * 65));
+        float fade = (float) Math.exp(-radius * radius * 6) * (1 - radius * radius);
+        buffer.vertex(matrix, (float) point.x, (float) point.y, (float) point.z)
+                .color(1F, 0.22F, 0.48F, strength * fade * 0.6F).endVertex();
+    }
 
     private static void dome(PoseStack pose, ResourceLocation texture, double scroll, float opacity, boolean clouds) {
         RenderSystem.setShaderTexture(0, texture);

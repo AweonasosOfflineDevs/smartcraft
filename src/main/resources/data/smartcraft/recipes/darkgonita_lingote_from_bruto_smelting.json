@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "smartcraft:darkgonita_bruto"
+  },
+  "result": "smartcraft:darkgonita_lingote",
+  "experience": 0.7,
+  "cookingtime": 200
+}

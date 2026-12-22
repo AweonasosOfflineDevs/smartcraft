@@ -74,6 +74,22 @@ description='''${mod_description}'''
     ordering="NONE"
     side="CLIENT"
 
+# Fixed load order phantasm > piratetoken > aquamirae > smartcraft > shieldexp: these mods add synced data to Player,
+# and if client and server load them in a different order the field ids do not match and player sync fails.
+[[dependencies.${mod_id}]]
+    modId="aquamirae"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="shieldexp"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="BEFORE"
+    side="BOTH"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.

@@ -26,7 +26,7 @@ import net.smartgo.smartcraft.SmartCraft;
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID, value = Dist.CLIENT)
 public final class MatiasBookHeld {
     private MatiasBookHeld() {}
-    private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/enchanting_table_book.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.tryParse("textures/entity/enchanting_table_book.png");
     private static final int OPENING = 8, CLOSING = 6, AWAY = 6;
     /** Entity id -> client time it opened (positive) or closed (as {@code -time - 1}). */
     private static final Map<Integer, Long> STATE = new HashMap<>();

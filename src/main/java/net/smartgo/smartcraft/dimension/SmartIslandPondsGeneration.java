@@ -60,6 +60,7 @@ public final class SmartIslandPondsGeneration {
             var pos = pending.queue.poll();
             if (pos == null) { return; }
             pending.queued.remove(pos.toLong());
+            if (Math.floorMod(pos.x * 734287L + pos.z * 912931L + level.getSeed(), 4) != 0) { continue; }
             if (data.attempted.contains(pos.toLong())) { continue; }
             boolean ready = true;
             for (int x = -1; x <= 1; x++) {
@@ -69,10 +70,9 @@ public final class SmartIslandPondsGeneration {
             }
             // A later neighboring load queues this location again; never request those chunks here.
             if (!ready) { continue; }
-            data.attempted.add(pos.toLong()); data.setDirty();
-            if (Math.floorMod(pos.x * 734287L + pos.z * 912931L + level.getSeed(), 4) != 0
-                    || !level.getBiome(pos.getMiddleBlockPosition(128)).is(AweonasoGrooveWaterFeature.GROOVE)) { continue; }
+            if (!level.getBiome(pos.getMiddleBlockPosition(128)).is(AweonasoGrooveWaterFeature.GROOVE)) { continue; }
             if (hasUpperPond(level, pos)) { continue; }
+            if (data.attempted.add(pos.toLong())) { data.setDirty(); }
             ModWorldFeatures.ISLAND_PONDS.get().place(
                     net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.INSTANCE,
                     level, level.getChunkSource().getGenerator(), RandomSource.create(level.getSeed() ^ pos.toLong()), pos.getWorldPosition());

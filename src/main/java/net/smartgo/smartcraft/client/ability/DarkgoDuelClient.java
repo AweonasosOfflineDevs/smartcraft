@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
@@ -28,6 +29,13 @@ public final class DarkgoDuelClient {
     private DarkgoDuelClient() {}
     /** Entity id -> {start, end} game time of its block. */
     private static final Map<Integer, long[]> BLOCKS = new HashMap<>();
+
+    @SubscribeEvent
+    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        BLOCKS.clear();
+        lookAt = -1;
+        lookUntil = 0;
+    }
 
     public static void open(AbilityNetwork.DarkgoDuel m) {
         String[] words = m.words().isBlank() ? new String[0] : m.words().split(" ");

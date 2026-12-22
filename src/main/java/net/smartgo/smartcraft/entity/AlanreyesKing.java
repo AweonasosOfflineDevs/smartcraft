@@ -50,6 +50,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -381,7 +383,7 @@ public class AlanreyesKing extends Monster {
             getLookControl().setLookAt(target, 30, 30);
             Vec3 d = target.position().subtract(position()).multiply(1, 0, 1);
             if (d.lengthSqr() > 1.0E-4) chargeDir = d.normalize();
-            setYRot((float)(Mth.atan2(chargeDir.z, chargeDir.x) * Mth.RAD_TO_DEG) - 90); setYBodyRot(getYRot());
+            if (chargeDir != null) { setYRot((float)(Mth.atan2(chargeDir.z, chargeDir.x) * Mth.RAD_TO_DEG) - 90); setYBodyRot(getYRot()); }
         }
         if (timer % 4 == 0) server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SLIME_BLOCK.defaultBlockState()), getX(), getY() + 0.1, getZ(), 10, 1, 0, 1, 0.1);
         if (timer >= CHARGE_PREP) {
@@ -785,9 +787,14 @@ public class AlanreyesKing extends Monster {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void vitalRaw(LivingHurtEvent event) {
+        if (event.isCanceled()) return;
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide || !exposed(player)) return;
         if (event.getSource().getEntity() instanceof Mob) VITAL_RAW.put(player.getUUID(), event.getAmount());
     }
+    @SubscribeEvent
+    public static void serverStopped(ServerStoppedEvent event) { VITALS.clear(); VITAL_RAW.clear(); LIVE.clear(); }
+    @SubscribeEvent
+    public static void vitalLogout(PlayerEvent.PlayerLoggedOutEvent event) { VITALS.remove(event.getEntity().getUUID()); VITAL_RAW.remove(event.getEntity().getUUID()); }
     /** An exposed player hit by a mob: on top of what gets through, a share of the raw hit as true damage. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void vitalTrue(LivingDamageEvent event) {

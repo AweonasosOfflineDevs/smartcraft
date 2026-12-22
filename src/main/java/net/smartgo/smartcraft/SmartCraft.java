@@ -1,8 +1,13 @@
 package net.smartgo.smartcraft;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.BlockSource;
+import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.smartgo.smartcraft.client.SmartizadorScreen;
 import net.smartgo.smartcraft.block.entity.ModBlockEntities;
 import net.smartgo.smartcraft.menu.ModMenus;
@@ -12,14 +17,12 @@ import net.smartgo.smartcraft.block.ModBlocks;
 import net.smartgo.smartcraft.item.ModItems;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/mods.toml file
 @Mod(SmartCraft.MOD_ID)
@@ -27,8 +30,6 @@ public class SmartCraft
 {
     // Define mod id in a common place for everything to reference
     public static final String MOD_ID = "smartcraft";
-    // Directly reference a slf4j logger
-    private static final Logger LOGGER = LogUtils.getLogger();
 
     public SmartCraft(FMLJavaModLoadingContext context)
     {
@@ -57,8 +58,6 @@ public class SmartCraft
         modEventBus.addListener(this::commonSetup);
 
 
-        // Register ourselves for server and other game events we are interested in
-        MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.PlayerTickEvent event) -> {
             if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && !event.player.level().isClientSide
                     && (event.player.isEyeInFluidType(net.smartgo.smartcraft.fluid.ModFluids.DARKGOCUM_TYPE.get())
@@ -83,16 +82,17 @@ public class SmartCraft
                         net.smartgo.smartcraft.fluid.ModFluids.SMART_WATER_TYPE.get(),
                         state -> state.isSource() ? net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState()
                                 : net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState())));
-    }
-
-
-
-    // You can use SubscribeEvent and let the Event Bus discover methods to call
-    @SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event)
-    {
-        // Do something when the server starts
-        LOGGER.info("HELLO from server starting");
+        event.enqueueWork(() -> {
+            DispenserBlock.registerBehavior(ModItems.DARKGOCUM_BUCKET.get(), net.minecraftforge.fluids.DispenseFluidContainer.getInstance());
+            // Forge gives subclasses of BucketItem no fluid handler, so DispenseFluidContainer would just drop this one.
+            DispenserBlock.registerBehavior(ModItems.SMART_WATER_BUCKET.get(), new DefaultDispenseItemBehavior() {
+                @Override protected ItemStack execute(BlockSource source, ItemStack stack) {
+                    var pos = source.getPos().relative(source.getBlockState().getValue(DispenserBlock.FACING));
+                    return ((BucketItem) stack.getItem()).emptyContents(null, source.getLevel(), pos, null, stack)
+                            ? new ItemStack(Items.BUCKET) : super.execute(source, stack);
+                }
+            });
+        });
     }
 
     // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
@@ -192,9 +192,6 @@ public class SmartCraft
                 net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                         net.smartgo.smartcraft.fluid.ModFluids.FLOWING_DARKGOCUM.get(), net.minecraft.client.renderer.RenderType.translucent());
             });
-            // Some client setup code
-            LOGGER.info("HELLO FROM CLIENT SETUP");
-            LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
         }
     }
 }

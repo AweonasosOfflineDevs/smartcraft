@@ -12,6 +12,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -67,6 +68,12 @@ public final class ExioGameTests {
         p.discard();
     }
 
+    private static void faceZone(LivingEntity target, ServerPlayer player, int mask) {
+        int zone = Integer.numberOfTrailingZeros(mask);
+        float yawToPlayer = (float) Math.toDegrees(Math.atan2(-(player.getX() - target.getX()), player.getZ() - target.getZ()));
+        float offset = switch (zone) { case ExioUltimate.BACK -> 180F; case ExioUltimate.LEFT -> 90F; case ExioUltimate.RIGHT -> -90F; default -> 0F; };
+        target.yBodyRot = yawToPlayer + offset;
+    }
     // 1. Helmet alone: one point per enemy; the crit is the blow x1.5 + true damage, no heal; then 7 s without a point.
     @GameTest(template = TEMPLATE, batch = BATCH + "_1", timeoutTicks = 40)
     public static void helmetGivesOnePoint(GameTestHelper helper) {
@@ -79,6 +86,7 @@ public final class ExioGameTests {
         helper.assertTrue(mask != null && Integer.bitCount(mask) == 1, "Helmet: one vital point, got " + mask);
         helper.assertTrue(ExioUltimate.mode(p) == ExioUltimate.Mode.HELMET, "Mode helmet");
         p.setHealth(10);
+        faceZone(z, p, mask);
         float before = z.getHealth();
         helper.assertTrue(ExioUltimate.strike(p, z.getId()), "Strike on the point lands");
         float blow = (float)p.getAttributeValue(Attributes.ATTACK_DAMAGE) * ExioBalance.HELMET_MULTIPLIER;
@@ -129,6 +137,7 @@ public final class ExioGameTests {
             helper.assertTrue(allyRegen != null && allyRegen.getAmplifier() == ExioBalance.BLESSING_AMPLIFIER, "The ally within 4 has Regeneration III");
             helper.assertTrue(!stranger.hasEffect(MobEffects.REGENERATION), "A player who is not an ally gets nothing");
             // Next crit: 1.5 s later the enemy has a new point.
+            faceZone(a, p, mask);
             helper.assertTrue(ExioUltimate.strike(p, a.getId()), "Strike in one-point mode");
             ExioUltimate.scanNow(p);
             helper.assertTrue(!ExioUltimate.points(p).containsKey(a.getUUID()), "Short cooldown running");

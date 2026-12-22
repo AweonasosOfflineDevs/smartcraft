@@ -182,10 +182,15 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
     }
+
+    // Source/preview assets stay in the repo but do not ship in the mod JAR.
+    exclude '**/*.bbmodel', '**/*.webp', '**/*.gif', '**/*.mjs', '**/textures/**/README.md'
 }
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    exclude 'net/smartgo/smartcraft/gametest/**'
+    exclude 'data/smartcraft_*/**'
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,

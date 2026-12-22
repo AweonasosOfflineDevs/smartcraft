@@ -62,7 +62,8 @@ public class SmartizadorRenderer implements BlockEntityRenderer<SmartizadorBlock
     private static void renderSkyLight(SmartizadorBlockEntity machine, PoseStack pose, MultiBufferSource buffers,
                                        float ticks, double machineHeight) {
         float opening = Mth.clamp(ticks / SmartRitual.HEAD_LIFT_END, 0, 1);
-        float cloudHeight = net.minecraft.client.Minecraft.getInstance().level.effects().getCloudHeight();
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        float cloudHeight = level != null ? level.effects().getCloudHeight() : Float.NaN;
         double sky = Math.max(machineHeight + 64, Float.isNaN(cloudHeight) ? 128 : cloudHeight - 2 - machine.getBlockPos().getY());
         VertexConsumer vertices = buffers.getBuffer(RenderType.lightning());
         pose.pushPose();

@@ -80,10 +80,12 @@ public final class ExioUltimate {
         /** Enemy -> game time it may get points again; enemy -> last single zone (so the next one differs). */
         final Map<UUID, Long> cooldowns = new HashMap<>();
         final Map<UUID, Integer> lastZone = new HashMap<>();
-        boolean dirty; long lastSwing = Long.MIN_VALUE / 2;
+        boolean dirty; long lastSwing = Long.MIN_VALUE / 2, lastStrike = Long.MIN_VALUE / 2;
         Vision(ServerPlayer player) { this.player = player; }
     }
     private static final Map<UUID, Vision> VISIONS = new HashMap<>();
+    /** Fewest ticks between two strikes of a player; leaves 1 tick of latency margin under the 6-tick client lunge gap. */
+    private static final int STRIKE_MIN_GAP_TICKS = 5;
     /** Arrow crits run after the arrow's own damage this tick (otherwise its invulnerability window would eat one). */
     private static final List<Runnable> LATER = new ArrayList<>();
     private ExioUltimate() {}
@@ -311,25 +313,32 @@ public final class ExioUltimate {
      * Melee strike requested by the client, which already checked its aim on the profile and started the lunge. Once
      * the lunge is committed the hit is consumed: the server does not re-check the exact profile (the enemy's position
      * and body rotation here differ from what the client saw by the latency, and the lunge itself moves Exio), only that
-     * the enemy has a point, is in reach, is in front of the player and is not behind a wall.
+     * the enemy has a point on the side the player aims at or stands on, is in reach, is in front of the player and is
+     * not behind a wall.
      */
     public static boolean strike(ServerPlayer player, int entityId) {
         Vision v = VISIONS.get(player.getUUID());
         Mode mode = mode(player);
         if (v == null || mode == Mode.NONE || v.mode != mode || !player.isAlive() || player.isSpectator()) return false;
+        long now = CharacterAbilities.now(player);
+        if (now - v.lastStrike < STRIKE_MIN_GAP_TICKS) return false;
         if (!(player.level().getEntity(entityId) instanceof LivingEntity target)) return false;
         Integer mask = v.points.get(target.getUUID());
         if (mask == null || mask == 0 || gap(player, target) > ExioBalance.LUNGE_RANGE + ExioBalance.STRIKE_REACH_MARGIN) return false;
         Vec3 eye = player.getEyePosition(), end = eye.add(player.getViewVector(1).scale(ExioBalance.LUNGE_RANGE + 4));
         var box = target.getBoundingBox().inflate(ExioBalance.STRIKE_AIM_INFLATE);
         if (!box.contains(eye) && box.clip(eye, end).isEmpty()) return false;
-        // Which point and where the FX go: the profile the aim still enters here, else the one facing Exio.
+        // Which point and where the FX go: the profile the aim still enters here, else the one Exio stands in front of.
         Vec3[] entry = new Vec3[1];
         int zone = zoneHit(mask, eye, end, target, .1, ExioBalance.SERVER_PROFILE_MARGIN, entry);
-        if (zone < 0) zone = facingZone(mask, target, player.position());
+        if (zone < 0) {
+            zone = facingZone(mask, target, player.position());
+            if (!onProfile(player.position(), target.position(), target.yBodyRot, zone, ExioBalance.SERVER_PROFILE_MARGIN)) return false;
+        }
         Vec3 centre = entry[0] != null ? entry[0] : point(target, zone);
         // No hitting through walls: the enemy must be visible from the eye (its profile or its centre).
         if (!visible(player, eye, centre) && !visible(player, eye, target.getBoundingBox().getCenter())) return false;
+        v.lastStrike = now;
         // Hit 1: the player's own blow (hand or weapon + enchantments) times NORMAL_MULTIPLIER; armor applies.
         // Always as a fully charged blow: a crit is limited by the per-enemy cooldown, and any normal swing just before
         // it (e.g. one that missed the point) would otherwise leave the vanilla attack charge near 0 (20 % damage).

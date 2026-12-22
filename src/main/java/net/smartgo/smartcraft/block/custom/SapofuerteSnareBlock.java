@@ -26,12 +26,17 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.smartgo.smartcraft.SmartCraft;
 
 /**
  * Piso 4's web snare: silk drawn flat on the floor, like a stain more than a cobweb. Whoever steps on it is caught
  * (they can barely move or jump) until they break it, which is quick. A broken snare is only dormant: an invisible,
  * empty state that weaves itself back after a while.
  */
+@Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public class SapofuerteSnareBlock extends Block {
     public static final BooleanProperty ARMED = BooleanProperty.create("armed");
     private static final VoxelShape FLAT = Block.box(0, 0, 0, 16, 1, 16);
@@ -40,6 +45,7 @@ public class SapofuerteSnareBlock extends Block {
     /** How much of their movement is left while caught. */
     public static final Vec3 HOLD = new Vec3(0.04, 0.02, 0.04);
     private static final Map<UUID, Long> WARNED = new ConcurrentHashMap<>();
+    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { WARNED.clear(); }
 
     public SapofuerteSnareBlock(Properties properties) {
         super(properties);
@@ -68,6 +74,7 @@ public class SapofuerteSnareBlock extends Block {
             player.displayClientMessage(Component.literal("¡La seda te atrapó! Rómpela para soltarte").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
         }
         WARNED.put(player.getUUID(), now);
+        if (WARNED.size() > 64) WARNED.values().removeIf(t -> now - t > 40);
     }
 
     /** Breaking it in survival only puts it to sleep; it weaves itself back later. */

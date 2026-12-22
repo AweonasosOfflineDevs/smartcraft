@@ -37,7 +37,8 @@ public final class SmartCrimsonVinesBlock extends Block {
         if (direction == Direction.UP && !state.canSurvive(level, pos)) { return Blocks.AIR.defaultBlockState(); }
         return state.setValue(TIP, !level.getBlockState(pos.below()).is(this));
     }
+    private static final VoxelShape SHAPE_TIP = box(3, 3, 3, 13, 16, 13), SHAPE_BODY = box(3, 0, 3, 13, 16, 13);
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return box(3, state.getValue(TIP) ? 3 : 0, 3, 13, 16, 13);
+        return state.getValue(TIP) ? SHAPE_TIP : SHAPE_BODY;
     }
 }

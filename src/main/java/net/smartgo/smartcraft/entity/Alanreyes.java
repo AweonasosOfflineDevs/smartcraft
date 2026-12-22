@@ -1096,7 +1096,7 @@ public class Alanreyes extends Monster {
             var origin = alan.blockPosition(); int r = AlanreyesBalance.CHEST_RADIUS;
             BlockPos best = null; double bestDistance = Double.MAX_VALUE;
             for (var pos : BlockPos.betweenClosed(origin.offset(-r, -2, -r), origin.offset(r, 2, r))) {
-                if (visited.contains(pos) || !(alan.level().getBlockState(pos).getBlock() instanceof ChestBlock)) continue;
+                if (!alan.level().isLoaded(pos) || visited.contains(pos) || !(alan.level().getBlockState(pos).getBlock() instanceof ChestBlock)) continue;
                 double d = pos.distSqr(origin);
                 if (d < bestDistance) { bestDistance = d; best = pos.immutable(); }
             }

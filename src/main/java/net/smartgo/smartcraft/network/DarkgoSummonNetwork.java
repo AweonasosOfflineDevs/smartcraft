@@ -1,10 +1,12 @@
 package net.smartgo.smartcraft.network;
 
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -24,10 +26,11 @@ public final class DarkgoSummonNetwork {
         CHANNEL.registerMessage(0, State.class, (m, b) -> { b.writeVarInt(m.phase); b.writeLong(m.start); },
                 b -> new State(b.readVarInt(), b.readLong()),
                 (m, c) -> {
-                    c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                            net.smartgo.smartcraft.client.DarkgoSummonClient.receive(DarkgoSummoning.Phase.values()[m.phase], m.start)));
+                    var phases = DarkgoSummoning.Phase.values();
+                    if (m.phase >= 0 && m.phase < phases.length) c.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                            net.smartgo.smartcraft.client.DarkgoSummonClient.receive(phases[m.phase], m.start)));
                     c.get().setPacketHandled(true);
-                });
+                }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void broadcast(ServerLevel level, DarkgoSummoning.Phase phase, long start) {

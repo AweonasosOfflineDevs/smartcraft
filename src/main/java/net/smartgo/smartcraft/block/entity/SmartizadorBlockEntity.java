@@ -202,7 +202,7 @@ public class SmartizadorBlockEntity extends BlockEntity implements MenuProvider 
         if (charge != oldCharge || core.getDamageValue() != oldDamage || core.getCount() != oldCount) { setChanged(); }
     }
     public boolean consume() {
-        if (level == null || level.isClientSide || charge <= 0 || inventory.getStackInSlot(0).isEmpty()) { return false; }
+        if (level == null || level.isClientSide || isRitualActive() || charge <= 0 || inventory.getStackInSlot(0).isEmpty()) { return false; }
         inventory.extractItem(0, 1, false); charge--; refill(); setChanged(); return true;
     }
     @Override protected void saveAdditional(CompoundTag tag) {

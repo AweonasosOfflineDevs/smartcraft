@@ -60,7 +60,13 @@ public final class SmartDimensionTravel {
                 requested = target.getSharedSpawnPos();
             }
             landing = safeNear(target, requested, 8);
-            if (landing == null) { landing = surfaceLanding(target, target.getSharedSpawnPos()); }
+            if (landing == null) {
+                landing = surfaceLanding(target, target.dimensionType().hasCeiling() ? requested : target.getSharedSpawnPos());
+            }
+            if (landing == null && target.dimensionType().hasCeiling()) {
+                target = source.getServer().overworld();
+                landing = surfaceLanding(target, target.getSharedSpawnPos());
+            }
             yaw = tag.contains("ReturnYaw") ? tag.getFloat("ReturnYaw") : 0;
         } else {
             target = source.getServer().getLevel(SMART);
@@ -156,13 +162,23 @@ public final class SmartDimensionTravel {
     }
 
     private static Vec3 surfaceLanding(ServerLevel level, BlockPos around) {
+        boolean hasCeiling = level.dimensionType().hasCeiling();
+        int top = Math.min(level.getLogicalHeight(), level.getMaxBuildHeight()) - 2;
+        int bottom = level.getMinBuildHeight() + 2;
         for (int r = 0; r <= 16; r++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) { continue; }
                     int x = around.getX() + dx, z = around.getZ() + dz;
-                    BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-                    if (safe(level, pos)) { return new Vec3(x + 0.5, pos.getY(), z + 0.5); }
+                    if (hasCeiling) {
+                        for (int y = top; y >= bottom; y--) {
+                            BlockPos pos = new BlockPos(x, y, z);
+                            if (safe(level, pos)) { return new Vec3(x + 0.5, pos.getY(), z + 0.5); }
+                        }
+                    } else {
+                        BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                        if (safe(level, pos)) { return new Vec3(x + 0.5, pos.getY(), z + 0.5); }
+                    }
                 }
             }
         }

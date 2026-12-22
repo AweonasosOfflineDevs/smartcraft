@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.CombatRules;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -235,13 +236,14 @@ public final class LactoblastAbility {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
-    // ---------------------------------------------------------------- invulnerability: every damage entry point
+    // ---------------------------------------------------------------- invulnerability: every damage entry point (but /kill and the void)
+    private static boolean blocks(LivingEvent event, DamageSource source) { return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && active(event.getEntity()); }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void attack(LivingAttackEvent event) { if (active(event.getEntity())) event.setCanceled(true); }
+    public static void attack(LivingAttackEvent event) { if (blocks(event, event.getSource())) event.setCanceled(true); }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void hurt(LivingHurtEvent event) { if (active(event.getEntity())) event.setCanceled(true); }
+    public static void hurt(LivingHurtEvent event) { if (blocks(event, event.getSource())) event.setCanceled(true); }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void damage(LivingDamageEvent event) { if (active(event.getEntity())) event.setCanceled(true); }
+    public static void damage(LivingDamageEvent event) { if (blocks(event, event.getSource())) event.setCanceled(true); }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void knockback(LivingKnockBackEvent event) {
         if (event.getEntity() == applying || active(event.getEntity())) event.setCanceled(true);

@@ -1,7 +1,9 @@
 package net.smartgo.smartcraft.ability;
 
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -9,6 +11,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.*;
@@ -65,11 +68,14 @@ public final class CheemsFrogerAbilities {
     @SubscribeEvent public static void equipment(LivingEquipmentChangeEvent event) {
         if (!event.getEntity().level().isClientSide) updateSpeed(event.getEntity());
     }
+    /** Only SmartCraft's own keys: the compound is shared, and other mods write theirs into the new player too. */
     @SubscribeEvent public static void clone(PlayerEvent.Clone event) {
-        var original = event.getOriginal().getPersistentData();
-        if (original.contains(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG))
-            event.getEntity().getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG,
-                    original.getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).copy());
+        CompoundTag from = event.getOriginal().getPersistentData().getCompound(Player.PERSISTED_NBT_TAG), root = event.getEntity().getPersistentData();
+        if (!root.contains(Player.PERSISTED_NBT_TAG)) root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
+        CompoundTag to = root.getCompound(Player.PERSISTED_NBT_TAG);
+        // Every key of ours starts with "smartcraft_", except the older one of SmartDimensionTravel.
+        for (String key : List.copyOf(from.getAllKeys()))
+            if (key.startsWith("smartcraft_") || key.equals("SmartDimensionTravel")) to.put(key, from.get(key).copy());
     }
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) AbilityNetwork.syncPlayer(player);

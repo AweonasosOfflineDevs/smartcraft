@@ -39,12 +39,13 @@ public final class CharacterArmorProtection {
         return stack.getItem() instanceof CharacterArmorItem
                 || stack.getItem() instanceof net.minecraft.world.item.ArmorItem armor && armor.getMaterial() == AweonasoArmor.MATERIAL;
     }
+    private static final net.minecraft.world.entity.EquipmentSlot[] ARMOR_SLOTS = {
+            net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+            net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
     /** Times better than full Netherite: the four pieces' defense / 20 when every armor slot is top tier, else 0. */
     public static double setFactor(LivingEntity entity) {
         int total = 0;
-        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
-                net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
-                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET}) {
+        for (net.minecraft.world.entity.EquipmentSlot slot : ARMOR_SLOTS) {
             var stack = entity.getItemBySlot(slot);
             if (!isTopTier(stack)) return 0;
             total += ((net.minecraft.world.item.ArmorItem)stack.getItem()).getDefense();

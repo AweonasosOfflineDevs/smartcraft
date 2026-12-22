@@ -56,9 +56,14 @@ public final class MatiasCopies {
 
     /** Pieces ("character:slot") copied by each player, per side (the client only knows its own). */
     private static final Map<UUID, Set<String>> SERVER_PIECES = new ConcurrentHashMap<>(), CLIENT_PIECES = new ConcurrentHashMap<>();
-    /** Attribute keys ("attr#op") each player has modifiers of ours on, and who got flight from a copy. */
+    /** Attribute keys ("attr#op") each player has modifiers of ours on. */
     private static final Map<UUID, Set<String>> APPLIED = new HashMap<>();
-    private static final Set<UUID> FLIGHT = new HashSet<>();
+    /** Flag saved with the player: a copy gave them flight. Vanilla saves mayfly too, so memory alone would forget to take it back. */
+    private static final String COPY_FLIGHT = "copyFlight";
+    /** Kits read from a specimen by creature id (null: cannot be made), least recently used out first; building a modded boss is slow. */
+    private static final Map<String, CompoundTag> CREATURE_KITS = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, CompoundTag> eldest) { return size() > 256; }
+    };
 
     /** Hook of CharacterAbilities.wears: a copied piece counts as worn for its passive. */
     public static boolean copiedPiece(LivingEntity entity, EquipmentSlot slot, String character) {
@@ -170,13 +175,21 @@ public final class MatiasCopies {
      * Null for an id that is not a creature, or one that cannot be made.
      */
     @Nullable public static CompoundTag creatureKit(String id, ServerPlayer into, long end) {
-        var key = net.minecraft.resources.ResourceLocation.tryParse(id);
+        if (!CREATURE_KITS.containsKey(id)) CREATURE_KITS.put(id, readCreature(id, into));
+        var cached = CREATURE_KITS.get(id);
+        if (cached == null) return null;
+        var kit = cached.copy();
+        kit.putLong("end", end);
+        return kit;
+    }
+    @Nullable private static CompoundTag readCreature(String id, ServerPlayer into) {
+        var key = ResourceLocation.tryParse(id);
         var type = key == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(key);
         if (type == null || !ForgeRegistries.ENTITY_TYPES.containsKey(key)) return null;
         try {
             if (!(type.create(into.level()) instanceof LivingEntity specimen)) return null;
             // Never added to the world, so never removed either (a boss's remove() tidies up his real fight).
-            return read(specimen, into, false, end);
+            return read(specimen, into, false, 0);
         } catch (RuntimeException e) {
             return null;
         }
@@ -223,11 +236,17 @@ public final class MatiasCopies {
         if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
         // Flight given by a copy (never touches creative or spectator flight).
         boolean fly = flags.contains(FLY);
-        if (fly && !player.getAbilities().mayfly) { player.getAbilities().mayfly = true; FLIGHT.add(player.getUUID()); player.onUpdateAbilities(); }
-        else if (!fly && FLIGHT.remove(player.getUUID()) && !player.isCreative() && !player.isSpectator()) {
-            player.getAbilities().mayfly = false; player.getAbilities().flying = false; player.onUpdateAbilities();
-        }
+        if (fly && !player.getAbilities().mayfly) { player.getAbilities().mayfly = true; MatiasData.root(player).putBoolean(COPY_FLIGHT, true); player.onUpdateAbilities(); }
+        else if (!fly) revokeFlight(player);
         STATE.put(player.getUUID(), new Live(flags, immune, hits));
+    }
+    /** Takes back the flight a copy gave, if it did (creative and spectator keep their own). */
+    private static void revokeFlight(ServerPlayer player) {
+        var root = MatiasData.root(player);
+        if (!root.getBoolean(COPY_FLIGHT)) return;
+        root.remove(COPY_FLIGHT);
+        if (player.isCreative() || player.isSpectator()) return;
+        player.getAbilities().mayfly = false; player.getAbilities().flying = false; player.onUpdateAbilities();
     }
     private record Live(Set<String> flags, Set<String> immune, Set<String> hits) {}
     private static final Map<UUID, Live> STATE = new HashMap<>();
@@ -235,7 +254,8 @@ public final class MatiasCopies {
 
     private static void modifier(ServerPlayer player, String key, double amount, boolean add) {
         int hash = key.lastIndexOf('#');
-        var attribute = ForgeRegistries.ATTRIBUTES.getValue(new ResourceLocation(key.substring(0, hash)));
+        var name = ResourceLocation.tryParse(key.substring(0, hash));
+        var attribute = name == null ? null : ForgeRegistries.ATTRIBUTES.getValue(name);
         if (attribute == null) return;
         var instance = player.getAttribute(attribute);
         if (instance == null) return;
@@ -253,7 +273,7 @@ public final class MatiasCopies {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         var kits = MatiasData.kits(player);
         if (kits.isEmpty()) {
-            if (STATE.containsKey(player.getUUID()) || APPLIED.containsKey(player.getUUID()) || FLIGHT.contains(player.getUUID())) { apply(player); STATE.remove(player.getUUID()); }
+            if (STATE.containsKey(player.getUUID()) || APPLIED.containsKey(player.getUUID()) || MatiasData.root(player).getBoolean(COPY_FLIGHT)) { apply(player); STATE.remove(player.getUUID()); }
             return;
         }
         long now = CharacterAbilities.now(player);
@@ -273,7 +293,8 @@ public final class MatiasCopies {
         if (live.flags.contains(NO_FREEZE)) player.setTicksFrozen(0);
         if (live.flags.contains(NO_FALL) || live.flags.contains(FLY)) player.fallDistance = 0;
         for (String id : live.immune) {
-            var effect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(id));
+            var name = ResourceLocation.tryParse(id);
+            var effect = name == null ? null : ForgeRegistries.MOB_EFFECTS.getValue(name);
             if (effect != null && player.hasEffect(effect)) player.removeEffect(effect);
         }
     }
@@ -317,7 +338,13 @@ public final class MatiasCopies {
     }
     @SubscribeEvent
     public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        // Before the player is saved; a copy still running gives it back at login.
+        if (event.getEntity() instanceof ServerPlayer p) revokeFlight(p);
         var id = event.getEntity().getUUID();
-        SERVER_PIECES.remove(id); APPLIED.remove(id); FLIGHT.remove(id); STATE.remove(id);
+        SERVER_PIECES.remove(id); APPLIED.remove(id); STATE.remove(id);
+    }
+    @SubscribeEvent
+    public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        SERVER_PIECES.clear(); CLIENT_PIECES.clear(); APPLIED.clear(); STATE.clear(); CREATURE_KITS.clear();
     }
 }

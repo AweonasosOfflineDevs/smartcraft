@@ -128,6 +128,7 @@ public final class AdministrativeEffects {
                 target.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,duration,0),caster);
                 target.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE,duration,0),caster);
             }
+            AdministratorShield.update(target);
             mark(target,permission.label,permission.color);
             touch(target).putBoolean("self_admin",target==caster);
         } else {
@@ -140,7 +141,7 @@ public final class AdministrativeEffects {
             if(permission==AdministrativePermission.TIMEOUT) {
                 if(boss(target))slow(target);
                 else {
-                    if(!already){s.putDouble("anchor_x",target.getX());s.putDouble("anchor_y",target.getY());s.putDouble("anchor_z",target.getZ());}
+                    if(!already){s.putDouble("anchor_x",target.getX());s.putDouble("anchor_y",target.getY());s.putDouble("anchor_z",target.getZ());s.putString("anchor_dim",dimension(target));}
                     freeze(target,s);
                 }
             }
@@ -172,6 +173,7 @@ public final class AdministrativeEffects {
         if(speed!=null){speed.removeModifier(SLOW_ID);speed.addTransientModifier(new AttributeModifier(SLOW_ID,
                 "Administrative boss slow",-AbilityBalance.BOSS_SLOW,AttributeModifier.Operation.MULTIPLY_TOTAL));}
     }
+    private static String dimension(LivingEntity e) { return e.level().dimension().location().toString(); }
     private static void freeze(LivingEntity e,CompoundTag s) {
         if(!(e instanceof Player) && !s.getBoolean("frozen")) {
             s.putBoolean("frozen",true);s.putBoolean("old_update",e.canUpdate());e.canUpdate(false);
@@ -209,6 +211,8 @@ public final class AdministrativeEffects {
             if(permission==AdministrativePermission.TIMEOUT){var speed=e.getAttribute(Attributes.MOVEMENT_SPEED);if(speed!=null)speed.removeModifier(SLOW_ID);}
         }
         if(e instanceof Mob mob && CharacterAbilities.now(e)%10==0 && brawling(e))brawl(mob);
+        // The anchor means nothing in another dimension: moved there (portal, command), he is free.
+        if(frozen(e) && !s.getString("anchor_dim").equals(dimension(e))){s.remove(AdministrativePermission.TIMEOUT.name());AbilityNetwork.syncEntity(e);}
         if(frozen(e)) {
             Vec3 anchor=new Vec3(s.getDouble("anchor_x"),s.getDouble("anchor_y"),s.getDouble("anchor_z"));
             e.setDeltaMovement(Vec3.ZERO);

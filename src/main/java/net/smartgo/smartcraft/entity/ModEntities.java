@@ -84,7 +84,7 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<MilkMissile>> MILK_MISSILE = TYPES.register("milk_missile",
             () -> EntityType.Builder.<MilkMissile>of(MilkMissile::new, MobCategory.MISC).sized(0.35F, 0.35F)
                     .clientTrackingRange(8).updateInterval(1).setShouldReceiveVelocityUpdates(true).build(SmartCraft.MOD_ID + ":milk_missile"));
-    /** Matiasmanco's thrown book (El secreto del offliner). */
+    /** Matiasmanco's thrown book (A Offliner's Secret). */
     public static final RegistryObject<EntityType<MatiasBook>> MATIAS_BOOK = TYPES.register("matias_book",
             () -> EntityType.Builder.<MatiasBook>of(MatiasBook::new, MobCategory.MISC).sized(0.5F, 0.5F)
                     .clientTrackingRange(8).updateInterval(1).setShouldReceiveVelocityUpdates(true).build(SmartCraft.MOD_ID + ":matias_book"));

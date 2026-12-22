@@ -29,7 +29,7 @@ import net.smartgo.smartcraft.entity.ModEntities;
 
 /**
  * Everything Matiasmanco asks the server to do, checked here. J tap: throw the book (8 damage, no recharge; touching
- * the owner of an observed ability steals it). J held 2 s: open the book with the chosen stolen ability for 5 minutes
+ * the owner of an observed ability steals it). J held 2 s: open the book with the chosen stolen ability for 3 minutes
  * (J tap then uses it; holding again closes it early); while it is open his hands hold the book: no tools or items.
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
@@ -46,6 +46,8 @@ public final class MatiasActions {
 
     public static void handle(ServerPlayer p, MatiasNetwork.Action a) {
         long now = CharacterAbilities.now(p);
+        // During the opening film he only turns pages.
+        if (a.kind() != MatiasNetwork.Kind.SELECT && MatiasOpening.active(p)) return;
         switch (a.kind()) {
             case DASH -> dash(p, now);
             case SELECT -> {
@@ -133,13 +135,15 @@ public final class MatiasActions {
         MatiasCopies.clear(p, MatiasCopies.INTEGRATION);
         load(p, ability, now + MatiasBalance.ULT_TICKS);
         MatiasNetwork.book(p, true);
+        MatiasOpening.begin(p, now);
+        MatiasNetwork.ultPose(p);
         var level = (ServerLevel) p.level();
         level.sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getY(1.2), p.getZ(), 80, .6, .8, .6, 1);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY(0.5), p.getZ(), 40, .5, .8, .5, .05);
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 1.5F, 0.8F);
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.5F, 0.6F);
         p.displayClientMessage(Component.literal("Libro abierto: ").withStyle(ChatFormatting.DARK_PURPLE).append(ability.name().copy().withStyle(ChatFormatting.LIGHT_PURPLE))
-                .append(Component.literal(" · 5:00 · J para usarla").withStyle(ChatFormatting.DARK_PURPLE)), true);
+                .append(Component.literal(" · " + MatiasBalance.ULT_TICKS / 1200 + ":00 · J para usarla").withStyle(ChatFormatting.DARK_PURPLE)), true);
         MatiasNetwork.sync(p);
     }
     /**
@@ -156,7 +160,7 @@ public final class MatiasActions {
                 : MatiasCopies.creatureKit(id, p, end);
         if (kit != null) MatiasCopies.give(p, MatiasCopies.ULTIMATE, kit, null);
     }
-    /** Another ability while the book is open (the 5 minutes go on). Not while a borrowed character ultimate runs. */
+    /** Another ability while the book is open (the 3 minutes go on). Not while a borrowed character ultimate runs. */
     private static void turnTo(ServerPlayer p, String id, long now) {
         if (net.smartgo.smartcraft.ability.ExioUltimate.active(p) || net.smartgo.smartcraft.ability.PulgaAbility.active(p)
                 || net.smartgo.smartcraft.ability.LactoblastAbility.active(p) || net.smartgo.smartcraft.ability.AbilityCasting.isCasting(p)) {
@@ -174,12 +178,20 @@ public final class MatiasActions {
     }
     public static void close(ServerPlayer p, long now, boolean early) {
         if (!MatiasData.bookOpen(p)) return;
+        MatiasOpening.end(p);
         MatiasData.closeUlt(p, now + MatiasBalance.ULT_COOLDOWN);
         MatiasData.root(p).remove("ultMeta");
         MatiasCopies.clear(p, MatiasCopies.ULTIMATE);
         MatiasNetwork.book(p, false);
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BOOK_PUT, SoundSource.PLAYERS, 1.2F, 0.8F);
         say(p, early ? "Cerraste el libro" : "El libro se cerró", ChatFormatting.GRAY);
+        MatiasNetwork.sync(p);
+    }
+    /** /smartability reset: the ultimate can open again, and every ability in the open book is ready. */
+    public static void resetRecharges(ServerPlayer p) {
+        if (!MatiasData.has(p)) return;
+        MatiasData.root(p).remove("ultReady");
+        MatiasData.root(p).remove("recharge");
         MatiasNetwork.sync(p);
     }
     private static void use(ServerPlayer p, long now) {
@@ -212,10 +224,10 @@ public final class MatiasActions {
     public static void noMining(PlayerInteractEvent.LeftClickBlock event) { if (handsBusy(event.getEntity())) event.setCanceled(true); }
     @SubscribeEvent
     public static void noBreaking(BlockEvent.BreakEvent event) { if (handsBusy(event.getPlayer())) event.setCanceled(true); }
-    /** He can still punch with an empty hand; a held weapon or tool cannot be used. */
+    /** He can still punch with an empty hand (not during the opening film); a held weapon or tool cannot be used. */
     @SubscribeEvent
     public static void noWeapon(AttackEntityEvent event) {
-        if (handsBusy(event.getEntity()) && !event.getEntity().getMainHandItem().isEmpty()) event.setCanceled(true);
+        if (MatiasOpening.active(event.getEntity()) || handsBusy(event.getEntity()) && !event.getEntity().getMainHandItem().isEmpty()) event.setCanceled(true);
     }
 
     // ---------------------------------------------------------------- upkeep
@@ -244,6 +256,8 @@ public final class MatiasActions {
             }
         }
         MatiasNetwork.sync(p);
+        // The ultimate outlives a relog: put the open book back in his hands (others get it from StartTracking).
+        if (MatiasData.has(p) && MatiasData.bookOpen(p)) MatiasNetwork.book(p, true);
     }
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
@@ -253,7 +267,7 @@ public final class MatiasActions {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) { LAST_DASH.remove(event.getEntity().getUUID()); FLYING.remove(event.getEntity().getUUID()); }
     @SubscribeEvent
     public static void seen(PlayerEvent.StartTracking event) {
-        if (event.getEntity() instanceof ServerPlayer watcher && event.getTarget() instanceof ServerPlayer p && MatiasData.has(p) && MatiasData.bookOpen(p))
+        if (event.getEntity() instanceof ServerPlayer watcher && event.getTarget() instanceof ServerPlayer p && MatiasData.has(p))
             MatiasNetwork.bookTo(watcher, p);
     }
 }

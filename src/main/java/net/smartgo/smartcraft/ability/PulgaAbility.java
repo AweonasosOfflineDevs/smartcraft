@@ -260,7 +260,7 @@ public final class PulgaAbility {
         p.setDeltaMovement(new Vec3(0, Math.min(0, p.getDeltaMovement().y), 0)); p.setSprinting(false);
         if (p.isPassenger()) p.stopRiding();
         if (Math.abs(p.getX() - s.anchor.x) + Math.abs(p.getZ() - s.anchor.z) > 1.0E-3)
-            p.connection.teleport(s.anchor.x, p.getY(), s.anchor.z, 0, 0, EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
+            p.connection.teleport(s.anchor.x, p.getY(), s.anchor.z, p.getYRot(), p.getXRot(), EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
     }
     /** Where the ball is set before the kick (in front of the feet), never inside a wall. */
     public static Vec3 ballSpot(LivingEntity player) {

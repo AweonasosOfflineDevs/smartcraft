@@ -39,15 +39,18 @@ durabilidad máxima, el desgaste se copia tal cual y la pieza nueva nunca queda 
 
 La armadura de Aweonaso es armadura normal, **sin pasivas**.
 
-| | Netherita | Aweonaso | Personaje (base) | Kannodi |
-|---|---|---|---|---|
-| Casco / pechera / grebas / botas | 3/8/6/3 (20) | 7/12/10/7 (36) | 9/14/12/9 (44) | 10/15/13/10 (48) |
-| Protección con las 4 piezas | 1× | 1,8× | 2,2× | 2,4× |
-| Durabilidad (multiplicador) | 37 | 40 | 40 | 50 |
-| Dureza | 3 | 3 | 3,5 | 5 |
-| Resistencia al retroceso (por pieza) | 0,1 | 0,1 | 0,15 | 0,25 |
+| | Casco / pechera / grebas / botas | Protección con las 4 piezas | Dureza | Retroceso (por pieza) | Durabilidad |
+|---|---|---|---|---|---|
+| Netherita | 3/8/6/3 (20) | 1× | 3 | 0,1 | 37 |
+| Aweonaso | 7/12/10/7 (36) | 1,8× | 3 | 0,1 | 40 |
+| 1. Kannodi (tanque) | 13/20/16/12 (61) | 3,05× | 5 | 0,25 | 50 (+20 de vida) |
+| 2. Exio (duelista) | 11/17/14/10 (52) | 2,6× | 4,5 | 0,2 | 45 |
+| 3. Matiasmanco (ladrón) | 10/16/13/10 (49) | 2,45× | 4 | 0,15 | 40 |
+| 4. Franco (asesino) | 9/15/13/10 (47) | 2,35× | 3,5 | 0,1 | 40 |
+| 5. CheemsFroger (mago) | 9/14/12/9 (44) | 2,2× | 3,5 | 0,1 | 40 |
 
-- Aweonaso = netherita **+4 por pieza**. Personaje = Aweonaso **+2 por pieza** (Kannodi, el tanque, +1 más).
+- Aweonaso = netherita **+4 por pieza**. Toda armadura de personaje = Aweonaso **+2 por pieza como mínimo**
+  (CheemsFroger, la más débil, se queda justo en el mínimo). Ranking decidido el 2026-12-21.
 - Minecraft deja de contar la armadura a partir de 20 puntos. Por eso, con las 4 ranuras ocupadas por piezas de
   Aweonaso o de personaje (se pueden mezclar), el mod cuenta todos los puntos: deja pasar el daño de la netherita
   dividido entre la defensa total / 20. Con piezas sueltas o mezcladas con otra armadura se usa el cálculo normal.

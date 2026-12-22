@@ -612,8 +612,11 @@ defensa total de las 4 piezas / 20. Desde el 2026-12-19 cada punto cuenta (antes
 | Set | Defensa | Protección |
 |---|---|---|
 | Aweonaso | 36 | 1,8× la netherite |
-| CheemsFroger, Franco, Exio | 44 | 2,2× |
-| Kannodi (tanque) | 48 | 2,4× |
+| CheemsFroger | 44 | 2,2× |
+| Franco | 47 | 2,35× |
+| Matiasmanco | 49 | 2,45× |
+| Exio | 52 | 2,6× |
+| Kannodi (tanque) | 61 | 3,05× |
 
 Los encantamientos de Protección, Resistencia y la absorción se aplican encima, como siempre. El daño que ignora la
 armadura no cambia. Con un set incompleto, cuentan los puntos de armadura de cada pieza como antes. Se hizo así porque

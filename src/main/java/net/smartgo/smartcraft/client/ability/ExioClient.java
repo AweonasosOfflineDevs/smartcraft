@@ -121,6 +121,7 @@ public final class ExioClient {
         mc.getSoundManager().play(music);
     }
     private static void stopMusic(int fadeTicks) { if (music != null) { music.fade(fadeTicks); music = null; } }
+    public static boolean musicPlaying() { return music != null && !music.isStopped(); }
     private static void openChallenge() {
         var mc = Minecraft.getInstance();
         if (song < 0 || mc.player == null) return;

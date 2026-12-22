@@ -9,6 +9,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.ForgeHooksClient;
@@ -17,6 +18,7 @@ import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
+import net.smartgo.smartcraft.client.matias.MatiasBookArm;
 
 /** Matiasmanco's Blockbench armor (geometry from {@link MatiasArmorGeometry}): one baked model per slot, posed like the player. */
 public final class MatiasArmorClient {
@@ -38,6 +40,12 @@ public final class MatiasArmorClient {
         return model;
     }
 
+    /** The coat's sleeve, for an arm drawn bent by {@link MatiasBookArm}; null if the coat was never worn. */
+    public static ModelPart sleeve(HumanoidArm arm) {
+        Model coat = CACHE.get(EquipmentSlot.CHEST);
+        return coat == null ? null : arm == HumanoidArm.RIGHT ? coat.rightArm : coat.leftArm;
+    }
+
     static final class Model extends HumanoidModel<LivingEntity> {
         private final EquipmentSlot slot;
         Model(ModelPart root, EquipmentSlot slot) { super(root); this.slot = slot; }
@@ -46,7 +54,11 @@ public final class MatiasArmorClient {
             setAllVisible(false);
             switch (slot) {
                 case HEAD -> head.visible = true;                                         // hood and hair
-                case CHEST -> body.visible = rightArm.visible = leftArm.visible = true;   // coat and sleeves
+                case CHEST -> {                                                           // coat and sleeves
+                    body.visible = true;
+                    rightArm.visible = !MatiasBookArm.bends(HumanoidArm.RIGHT);
+                    leftArm.visible = !MatiasBookArm.bends(HumanoidArm.LEFT);
+                }
                 case LEGS -> body.visible = rightLeg.visible = leftLeg.visible = true;    // waist and trouser legs
                 case FEET -> rightLeg.visible = leftLeg.visible = true;                   // boots
                 default -> { }

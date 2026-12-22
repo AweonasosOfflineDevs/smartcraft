@@ -18,8 +18,8 @@ import net.smartgo.smartcraft.ability.CharacterAbilities;
  * Protection of SmartCraft's top armor (Aweonaso and character pieces) relative to Netherite. The vanilla armor
  * attribute stops counting at 20 points, so with all four slots holding such pieces (mixing is fine) the armor step
  * of a hit lets through what a full Netherite set (20 armor, 12 toughness) would let through, divided by
- * {@link #setFactor}: the four pieces' defense over Netherite's 20. Aweonaso 36 -> 1.8x, CheemsFroger, Franco and
- * Exio 44 -> 2.2x, Kannodi 48 -> 2.4x. Only the armor step is replaced: Protection enchantments, Resistance and
+ * {@link #setFactor}: the four pieces' defense over Netherite's 20. Aweonaso 36 -> 1.8x, CheemsFroger 44 -> 2.2x,
+ * Franco 47 -> 2.35x, Matiasmanco 49 -> 2.45x, Exio 52 -> 2.6x, Kannodi 61 -> 3.05x. Only the armor step is replaced: Protection enchantments, Resistance and
  * absorption still apply on top, and damage that ignores armor stays as is. Partial sets use vanilla armor math.
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)

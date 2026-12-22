@@ -118,13 +118,19 @@ public class ArmorForgingGameTests {
             int aw = AweonasoArmor.MATERIAL.getDefenseForType(type);
             helper.assertTrue(aw == netherite[type.ordinal()] + 4, "Aweonaso " + type + " = Netherite + 4");
             helper.assertTrue(AweonasoArmor.MATERIAL.getDurabilityForType(type) > net.minecraft.world.item.ArmorMaterials.NETHERITE.getDurabilityForType(type), "Aweonaso lasts longer: " + type);
-            for (var profile : List.of(CharacterArmorProfile.CHEEMSFROGER, CharacterArmorProfile.FRANCO, CharacterArmorProfile.EXIO))
-                helper.assertTrue(profile.material().getDefenseForType(type) == aw + 2, profile.character() + " " + type + " = Aweonaso + 2");
-            helper.assertTrue(CharacterArmorProfile.KANNODI.material().getDefenseForType(type) == aw + 3, "Kannodi keeps +1 over the others");
+            helper.assertTrue(CharacterArmorProfile.CHEEMSFROGER.material().getDefenseForType(type) == aw + 2, "CheemsFroger " + type + " = Aweonaso + 2");
+            for (var profile : CharacterArmorProfile.all())
+                helper.assertTrue(profile.material().getDefenseForType(type) >= aw + 2, profile.character() + " " + type + " >= Aweonaso + 2");
             for (var profile : CharacterArmorProfile.all())
                 helper.assertTrue(profile.material().getDurabilityForType(type) >= AweonasoArmor.MATERIAL.getDurabilityForType(type),
                         profile.character() + " durability never below Aweonaso (wear carries over)");
         }
+        // Ranking, strongest first.
+        var ranking = List.of(CharacterArmorProfile.KANNODI, CharacterArmorProfile.EXIO, CharacterArmorProfile.MATIASMANCO,
+                CharacterArmorProfile.FRANCO, CharacterArmorProfile.CHEEMSFROGER);
+        for (int i = 1; i < ranking.size(); i++)
+            helper.assertTrue(ranking.get(i - 1).totalDefense() > ranking.get(i).totalDefense(),
+                    ranking.get(i - 1).character() + " out-defends " + ranking.get(i).character());
         helper.succeed();
     }
 

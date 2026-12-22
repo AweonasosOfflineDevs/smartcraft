@@ -70,8 +70,9 @@ public final class SmartFracturedIslands {
         return List.copyOf(result);
     }
 
+    /** The highest terrain under the island, or the Darkgocum over it: an island above a lake floats over its surface. */
     private static int highestGround(long seed, int x, int z, int radius) {
-        int highest = Integer.MIN_VALUE;
+        int highest = SmartFracturedTerrain.DARKGOCUM_LEVEL;
         for (int dx = -radius - 2; dx <= radius + 2; dx += 4) {
             for (int dz = -radius - 2; dz <= radius + 2; dz += 4) {
                 highest = Math.max(highest, SmartFracturedTerrain.profile(seed, x + dx, z + dz).height());

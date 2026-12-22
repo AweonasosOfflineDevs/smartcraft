@@ -66,7 +66,9 @@ public final class ModerationCinematic {
         var mc=Minecraft.getInstance();
         if(!active)savedCamera=mc.options.getCameraType();
         active=true;shot=s;framing=f;owner=who;startYaw=mc.player.getYRot();
-        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        // Front camera on purpose: camera mods such as Better Third Person take over THIRD_PERSON_BACK, copy the
+        // (temporarily turned) player rotation and write it back when the shot ends, leaving the view turned ~156°.
+        mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
     }
     /** Cast cancelled during the pose. */
     static void stop(int caster) {
@@ -75,6 +77,8 @@ public final class ModerationCinematic {
     }
     static void clear(){POSES.clear();end();}
     static boolean active(){return active;}
+    /** The running shot was started by {@code who}. */
+    static boolean filming(Object who){return active&&owner==who;}
     private static void end() {
         restoreView();
         if(active&&savedCamera!=null)Minecraft.getInstance().options.setCameraType(savedCamera);
@@ -97,9 +101,10 @@ public final class ModerationCinematic {
         if(t>=1){end();return;}
         // Almost straight at the face, slightly towards the casting hand so the arm reads in profile.
         float side=player.getMainArm()==HumanoidArm.RIGHT?-1:1;
-        float yaw=startYaw+side*(180-framing.angle()-framing.drift()*smooth(t));
+        // THIRD_PERSON_FRONT already adds 180° to the yaw and flips the pitch.
+        float yaw=startYaw-side*(framing.angle()+framing.drift()*smooth(t));
         savedYRot=player.getYRot();savedYRotO=player.yRotO;savedXRot=player.getXRot();savedXRotO=player.xRotO;rotated=true;
-        player.setYRot(yaw);player.yRotO=yaw;player.setXRot(framing.pitch());player.xRotO=framing.pitch();
+        player.setYRot(yaw);player.yRotO=yaw;player.setXRot(-framing.pitch());player.xRotO=-framing.pitch();
     }
     /** Fired right after Camera.setup: put the player's real view back before anything else reads it. */
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void camera(ViewportEvent.ComputeCameraAngles event){restoreView();}

@@ -45,7 +45,9 @@ public final class MatiasBalance {
     /** Holding J this long opens the book with the chosen stolen ability (or closes it early). */
     public static final int ULT_HOLD = 40;
     /** The open book lasts this long: tapping J uses the ability (its own recharge); no tools meanwhile. */
-    public static final int ULT_TICKS = 5 * 60 * 20;
+    public static final int ULT_TICKS = 3 * 60 * 20;
+    /** The opening film (6.5 s, part of those 3 minutes): he cannot move or act, and nothing hurts him. */
+    public static final int ULT_FILM_TICKS = 130;
     /** After it ends (or is cancelled), before it can be opened again. */
     public static final int ULT_COOLDOWN = 30 * 20;
 

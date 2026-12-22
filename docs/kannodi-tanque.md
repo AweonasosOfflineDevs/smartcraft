@@ -6,18 +6,17 @@ Habilidad principal (J, conjunto completo): Lactosil (6 tarros de leche telediri
 ## Base común de armaduras (`item/custom/CharacterArmorProfile.java`)
 
 Todas las armaduras de personaje salen de un perfil compartido. Se forjan desde la armadura de Aweonaso
-(netherita +4 por pieza, ver `docs/armadura-aweonaso.md`) y dan +2 de defensa por pieza sobre ella:
+(netherita +4 por pieza, ver `docs/armadura-aweonaso.md`) y dan como mínimo +2 de defensa por pieza sobre ella.
+Kannodi es la más fuerte del ranking (tabla completa en `docs/armadura-aweonaso.md`):
 
-| | Netherite | Aweonaso | Base Smartcraft | Kannodi |
-|---|---|---|---|---|
-| Defensa casco/pecho/piernas/botas | 3/8/6/3 (20) | 7/12/10/7 (36) | 9/14/12/9 (44) | 10/15/13/10 (48) |
-| Protección con el set completo | 1× | 1,8× | 2,2× | 2,4× |
-| Dureza | 3 | 3 | 3,5 | 5 |
-| Resistencia al retroceso (por pieza) | 0,1 | 0,1 | 0,15 | 0,25 (inmune con las 4) |
-| Durabilidad (multiplicador) | 37 | 40 | 40 | 50 |
-| Encantabilidad | 15 | 15 | 18 | 18 |
-
-Perfiles: CheemsFroger, Franco y Exio usan la base; Kannodi tiene +1 por pieza.
+| | Netherite | Aweonaso | Kannodi |
+|---|---|---|---|
+| Defensa casco/pecho/piernas/botas | 3/8/6/3 (20) | 7/12/10/7 (36) | 13/20/16/12 (61) |
+| Protección con el set completo | 1× | 1,8× | 3,05× |
+| Dureza | 3 | 3 | 5 |
+| Resistencia al retroceso (por pieza) | 0,1 | 0,1 | 0,25 (inmune con las 4) |
+| Durabilidad (multiplicador) | 37 | 40 | 50 |
+| Encantabilidad | 15 | 15 | 18 |
 Cada perfil puede añadir atributos extra por pieza (`extra(...)`), que vanilla aplica y quita con el objeto
 (UUID fijo por personaje y pieza: nunca se duplican).
 

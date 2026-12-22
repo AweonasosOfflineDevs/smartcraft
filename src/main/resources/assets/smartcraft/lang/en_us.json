@@ -235,6 +235,7 @@
   "message.smartcraft.david_sleepo.follow": "DavidSleepo te sigue",
   "jei.smartcraft.info.cuy_chactado": "Un plato de cuy chactado con papas: no se come de una. Cada porción te recupera la mitad del hambre, y tiene 6 porciones.",
   "jei.smartcraft.info.david_sleepo_taming": "Dropped by DavidSleepo, rarely, when a player kills him (the cap 8 %, the bone 5 %; more with Looting). Wear the cap and give a DavidSleepo the Hueso Sleepo: he is tamed and keeps your cap. He has 100 health, follows and defends you; if he dies he drops the cap. Right click: he sits (and calms down) or follows you.",
+  "subtitles.smartcraft.offliners_secret": "A Offliner's Secret plays",
   "subtitles.smartcraft.m16_shot": "DavidSleepo dispara su M16",
   "block.smartcraft.sapofuerte_snare": "Seda trampa",
   "block.smartcraft.sapofuerte_ember": "Baldosa ardiente",
@@ -246,7 +247,7 @@
   "ability.smartcraft.matiasmanco.chestplate": "Integración: quien te alcanza con un ataque te presta sus características 1 minuto (pasivas de armadura, defensa, inmunidades)",
   "ability.smartcraft.matiasmanco.leggings": "Archivo viviente: cada criatura nueva que ves queda registrada. N abre la pestaña Criaturas de la enciclopedia",
   "ability.smartcraft.matiasmanco.boots": "Paso fantasma: Shift + S + Espacio para un salto acrobático de ~4 bloques hacia atrás",
-  "ability.smartcraft.matiasmanco.full_set": "Conjunto completo: toca J para lanzar el libro (8 de daño, sin recarga; si golpea al dueño de una habilidad observada, se la robas). Mantén J 2 s: el libro se abre con la habilidad elegida 5 minutos (J la usa, mantén J para cerrarlo; mientras está abierto no puedes usar objetos). Recarga 30 s",
+  "ability.smartcraft.matiasmanco.full_set": "Conjunto completo: toca J para lanzar el libro (8 de daño, sin recarga; si golpea al dueño de una habilidad observada, se la robas). Mantén J 2 s: el libro se abre con la habilidad elegida 3 minutos (J la usa, mantén J para cerrarlo; mientras está abierto no puedes usar objetos). Recarga 30 s",
   "ability.smartcraft.matias.essence": "Esencia de %s",
   "entity.smartcraft.matias_book": "Libro de Matiasmanco",
   "message.smartcraft.david_sleepo.died": "Your DavidSleepo died... he left his cap"

@@ -16,8 +16,8 @@ import net.smartgo.smartcraft.ability.KannodiBalance;
  * Shared stat base for every SmartCraft character armor (one place, no per-item numbers).
  *
  * Character pieces are forged in the smithing table from Aweonaso pieces ({@link AweonasoArmor}: Netherite +4 per
- * piece), so the shared base is Aweonaso +{@link #BONUS_OVER_AWEONASO} defense per piece (9/14/12/9). Toughness,
- * knockback resistance and durability stay above Netherite too. Each character starts from the base and only states
+ * piece), so the shared base (the weakest set, CheemsFroger) is Aweonaso +{@link #BONUS_OVER_AWEONASO} defense per piece (9/14/12/9). Toughness
+ * and durability stay above Netherite too (knockback resistance at least equal). Each character starts from the base and only states
  * what its class changes; extra attribute modifiers per piece (e.g. Kannodi's +20 max health) live here too, so
  * vanilla applies and removes them with the item (no duplication on re-equip, death, respawn or relog).
  *
@@ -60,18 +60,20 @@ public record CharacterArmorProfile(String character, String role, EnumMap<Armor
     }
 
     // ------------------------------------------------------------------ the characters
-    /** Offensive support mage: the shared base (44 defense: 2.2x Netherite). */
-    public static final CharacterArmorProfile CHEEMSFROGER = base("cheemsfroger", "Mago de soporte ofensivo");
-    /** Fast assassin: the shared base. */
-    public static final CharacterArmorProfile FRANCO = base("franco", "Asesino veloz");
-    /** Tank bruiser: the strongest defensive set (+1 defense per piece over the base: 48, 2.4x Netherite; more toughness, full knockback immunity with 4 pieces). */
-    public static final CharacterArmorProfile KANNODI = base("kannodi", "Tanque bruiser").defense(BASE_HELMET + 1, BASE_CHEST + 1, BASE_LEGS + 1, BASE_BOOTS + 1)
+    // Ranking, strongest first: Kannodi > Exio > Matiasmanco > Franco > CheemsFroger. Every piece stays at least
+    // Aweonaso +2 (the shared base, CheemsFroger's set). Defense per piece: helmet / chest / legs / boots.
+    /** 1. Tank bruiser: 13/20/16/12 = 61 (3.05x Netherite); most toughness, +20 max health, full knockback immunity with 4 pieces. */
+    public static final CharacterArmorProfile KANNODI = base("kannodi", "Tanque bruiser").defense(13, 20, 16, 12)
             .with(5F, .25F, 50)
             .extra(ArmorItem.Type.CHESTPLATE, Attributes.MAX_HEALTH, "Vitalidad de Kannodi", KannodiBalance.CHEST_BONUS_HEALTH, AttributeModifier.Operation.ADDITION);
-    /** Duelist: the shared base. */
-    public static final CharacterArmorProfile EXIO = base("exio", "Duelista");
-    /** Ability thief: the shared base. */
-    public static final CharacterArmorProfile MATIASMANCO = base("matiasmanco", "Ladrón de habilidades");
+    /** 2. Duelist: 11/17/14/10 = 52 (2.6x). */
+    public static final CharacterArmorProfile EXIO = base("exio", "Duelista").defense(11, 17, 14, 10).with(4.5F, .2F, 45);
+    /** 3. Ability thief: 10/16/13/10 = 49 (2.45x). */
+    public static final CharacterArmorProfile MATIASMANCO = base("matiasmanco", "Ladrón de habilidades").defense(10, 16, 13, 10).with(4F, .15F, 40);
+    /** 4. Fast assassin: 9/15/13/10 = 47 (2.35x). */
+    public static final CharacterArmorProfile FRANCO = base("franco", "Asesino veloz").defense(9, 15, 13, 10).with(3.5F, .1F, 40);
+    /** 5. Offensive support mage, the weakest: the shared base 9/14/12/9 = 44 (2.2x). */
+    public static final CharacterArmorProfile CHEEMSFROGER = base("cheemsfroger", "Mago de soporte ofensivo").with(3.5F, .1F, 40);
 
     private static final Map<String, CharacterArmorProfile> BY_CHARACTER = new HashMap<>();
     static { for (var p : List.of(CHEEMSFROGER, FRANCO, KANNODI, EXIO, MATIASMANCO)) BY_CHARACTER.put(p.character, p); }

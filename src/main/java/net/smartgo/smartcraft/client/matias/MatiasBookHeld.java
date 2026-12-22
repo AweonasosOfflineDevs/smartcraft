@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
-import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -21,7 +21,7 @@ import net.smartgo.smartcraft.SmartCraft;
 /**
  * The Offlinepedia open in Matiasmanco's hands while his ultimate lasts: the enchanting table's 3D book, opening, its
  * pages turning; closing and going down when he puts it away. In first person in front of him; every other player sees
- * it in front of his chest (the server tells everyone near when it opens and closes).
+ * him hold it up with his arm bent ({@link MatiasBookArm}). The server tells everyone near when it opens and closes.
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID, value = Dist.CLIENT)
 public final class MatiasBookHeld {
@@ -39,28 +39,37 @@ public final class MatiasBookHeld {
         boolean was = STATE.containsKey(entity) && STATE.get(entity) >= 0;
         if (open && !was) STATE.put(entity, now);
         else if (!open && was) STATE.put(entity, -now - 1);
+        if (open) MatiasMusic.start(entity); else MatiasMusic.close(entity);
     }
-    /** How open (0..1) and how far put away (0..1) this player's book is, or null if he has none. */
-    private static float[] state(int entity, float partial) {
+    /** How open (0..1), how far put away (0..1) and how grown in his hand (0..1, third person) his book is, or null. */
+    static float[] state(int entity, float partial) {
         var mc = Minecraft.getInstance();
         Long at = STATE.get(entity);
         if (at == null || mc.level == null) return null;
         float now = mc.level.getGameTime() + partial;
         // Opening: it comes up from below, then opens. Closing: it closes, then goes down.
-        if (at >= 0) return new float[] {smooth((now - at - 3) / OPENING), 1 - smooth((now - at) / 5)};
+        if (at >= 0) return new float[] {smooth((now - at - 3) / OPENING), 1 - smooth((now - at) / 5), smooth((now - at - 6) / 5)};
         float since = now - (-at - 1);
         if (since > CLOSING + AWAY) { STATE.remove(entity); return null; }
-        return new float[] {1 - smooth(since / CLOSING), smooth((since - CLOSING) / AWAY)};
+        float away = smooth((since - CLOSING) / AWAY);
+        return new float[] {1 - smooth(since / CLOSING), away, 1 - away};
     }
     private static float smooth(float k) { k = Mth.clamp(k, 0, 1); return k * k * (3 - 2 * k); }
     public static boolean showing(int entity) { return STATE.containsKey(entity); }
+    /** The ultimate's opening pose runs first: the book comes up {@code ticks} from now. */
+    public static void delay(int entity, int ticks) {
+        var mc = Minecraft.getInstance();
+        if (mc.level != null && STATE.containsKey(entity) && STATE.get(entity) >= 0) STATE.put(entity, mc.level.getGameTime() + ticks);
+    }
 
-    private static void book(PoseStack pose, MultiBufferSource buffers, int light, float open, float time) {
+    public static void book(PoseStack pose, MultiBufferSource buffers, int light, float open, float time) { book(pose, buffers, light, open, time, 1); }
+    /** {@code shade}: 1 = its colours, 0 = a black silhouette. */
+    public static void book(PoseStack pose, MultiBufferSource buffers, int light, float open, float time, float shade) {
         if (model == null) model = new BookModel(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.BOOK));
         float flip = time * 0.025F;
         float right = Mth.clamp(Mth.frac(flip + 0.25F) * 1.6F - 0.3F, 0, 1), left = Mth.clamp(Mth.frac(flip + 0.75F) * 1.6F - 0.3F, 0, 1);
         model.setupAnim(time, open > .9F ? right : 0, open > .9F ? left : 0, 1.2F * open);
-        model.renderToBuffer(pose, buffers.getBuffer(model.renderType(TEXTURE)), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+        model.renderToBuffer(pose, buffers.getBuffer(model.renderType(TEXTURE)), light, OverlayTexture.NO_OVERLAY, shade, shade, shade, 1);
     }
 
     /** First person: the book replaces his hands. */
@@ -70,6 +79,7 @@ public final class MatiasBookHeld {
         if (mc.player == null || mc.level == null) return;
         float[] s = state(mc.player.getId(), event.getPartialTick());
         if (s == null) return;
+        if (net.smartgo.smartcraft.client.ability.MatiasUltCinematic.posing(mc.player.getId())) return;
         event.setCanceled(true);
         if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         float time = mc.level.getGameTime() + event.getPartialTick();
@@ -85,24 +95,6 @@ public final class MatiasBookHeld {
         pose.popPose();
     }
 
-    /** Third person: small, in his right hand, open towards him. */
     @SubscribeEvent
-    public static void player(RenderPlayerEvent.Post event) {
-        var p = event.getEntity();
-        float[] s = state(p.getId(), event.getPartialTick());
-        if (s == null || p.isInvisible()) return;
-        float partial = event.getPartialTick();
-        float body = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
-        float r = body * Mth.DEG_TO_RAD;
-        var pose = event.getPoseStack();
-        pose.pushPose();
-        // forward (-sin, cos) and his right (-cos, -sin)
-        float fx = -Mth.sin(r), fz = Mth.cos(r), rx = -Mth.cos(r), rz = -Mth.sin(r);
-        pose.translate(fx * 0.32F + rx * 0.36F, (p.isCrouching() ? 0.62F : 0.8F) - s[1] * 0.3F, fz * 0.32F + rz * 0.36F);
-        pose.mulPose(Axis.YP.rotationDegrees(90 - body));
-        pose.mulPose(Axis.ZP.rotationDegrees(50));
-        pose.scale(0.45F, 0.45F, 0.45F);
-        book(pose, event.getMultiBufferSource(), event.getPackedLight(), s[0], p.tickCount + partial);
-        pose.popPose();
-    }
+    public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) { STATE.clear(); }
 }

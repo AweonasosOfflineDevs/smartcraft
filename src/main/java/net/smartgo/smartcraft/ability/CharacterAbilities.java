@@ -67,7 +67,7 @@ public final class CharacterAbilities {
     }
     public static boolean canUse(ServerPlayer player, String character) {
         return player.isAlive() && !player.isSpectator() && fullSet(player, character)
-                && cooldown(player, character) == 0 && !AdministrativeEffects.blocksSpecial(player) && !AbilityCasting.isCasting(player) && !LactoblastAbility.active(player) && !PulgaAbility.active(player);
+                && cooldown(player, character) == 0 && !AdministrativeEffects.blocksSpecial(player) && !AbilityCasting.isCasting(player) && !LactoblastAbility.active(player) && !net.smartgo.smartcraft.ability.matias.MatiasOpening.active(player) && !PulgaAbility.active(player);
     }
     public static boolean activate(ServerPlayer player, String character, Selection selection) {
         return activate(player, character, Slot.PRIMARY, selection);
@@ -76,7 +76,7 @@ public final class CharacterAbilities {
         BiFunction<ServerPlayer, Selection, Boolean> ability = SPECIALS.get(key(character, slot));
         if (ability == null || !player.isAlive() || player.isSpectator() || !fullSet(player, character)
                 || cooldown(player, key(character, slot)) > 0 || AdministrativeEffects.blocksSpecial(player)
-                || AbilityCasting.isCasting(player) || LactoblastAbility.active(player) || PulgaAbility.active(player)) return false;
+                || AbilityCasting.isCasting(player) || LactoblastAbility.active(player) || net.smartgo.smartcraft.ability.matias.MatiasOpening.active(player) || PulgaAbility.active(player)) return false;
         return ability.apply(player, selection);
     }
 }

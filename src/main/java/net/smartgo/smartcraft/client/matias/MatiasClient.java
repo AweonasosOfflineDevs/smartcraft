@@ -1,5 +1,6 @@
 package net.smartgo.smartcraft.client.matias;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.math.Axis;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -13,13 +14,16 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
@@ -148,6 +152,8 @@ public final class MatiasClient {
         // J: tap = book (or use the open book's ability); held 2 s = open or close the book
         if (!handlesKey()) { holdTicks = 0; return; }
         boolean held = AbilityClient.keyHeld() && mc.screen == null && mc.isWindowActive();
+        // The opening film: J does nothing, and the press that opened the book does not count after it either.
+        if (MatiasUltCinematic.posing(mc.player.getId())) { consumed = true; holdTicks = held ? 1 : 0; return; }
         if (held) {
             if (holdTicks == 0) consumed = false;
             holdTicks++;
@@ -168,7 +174,7 @@ public final class MatiasClient {
     public static void hands(InputEvent.InteractionKeyMappingTriggered event) {
         var mc = Minecraft.getInstance();
         if (mc.player == null || !bookOpen() || mc.screen != null) return;
-        if (event.isUseItem() || event.isPickBlock() || event.isAttack() && !mc.player.getMainHandItem().isEmpty()) {
+        if (event.isUseItem() || event.isPickBlock() || event.isAttack() && (!mc.player.getMainHandItem().isEmpty() || MatiasUltCinematic.posing(mc.player.getId()))) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }
@@ -177,6 +183,34 @@ public final class MatiasClient {
     public static void scroll(InputEvent.MouseScrollingEvent event) {
         var mc = Minecraft.getInstance();
         if (mc.player != null && mc.screen == null && bookOpen()) event.setCanceled(true);
+    }
+
+    /**
+     * He walks, jumps and sneaks while he reads the Offlinepedia (N): a screen turns the game's keys off, so they are
+     * read from the keyboard here. First of all listeners, so whatever holds him still (a grab, a freeze) still does.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void walkReading(MovementInputUpdateEvent event) {
+        var mc = Minecraft.getInstance();
+        if (!(mc.screen instanceof MatiasEncyclopediaScreen) || !(event.getEntity() instanceof net.minecraft.client.player.LocalPlayer p) || p != mc.player) return;
+        var in = event.getInput();
+        var o = mc.options;
+        in.up = down(o.keyUp); in.down = down(o.keyDown); in.left = down(o.keyLeft); in.right = down(o.keyRight);
+        in.jumping = down(o.keyJump); in.shiftKeyDown = down(o.keyShift);
+        float slow = p.isMovingSlowly() ? Mth.clamp(0.3F + EnchantmentHelper.getSneakingSpeedBonus(p), 0, 1) : 1;
+        in.forwardImpulse = ((in.up ? 1 : 0) - (in.down ? 1 : 0)) * slow;
+        in.leftImpulse = ((in.left ? 1 : 0) - (in.right ? 1 : 0)) * slow;
+    }
+    private static boolean down(net.minecraft.client.KeyMapping mapping) {
+        var mc = Minecraft.getInstance();
+        var key = mapping.getKey();
+        if (!mc.isWindowActive() || key.getValue() < 0) return false;
+        long window = mc.getWindow().getWindow();
+        return switch (key.getType()) {
+            case KEYSYM -> InputConstants.isKeyDown(window, key.getValue());
+            case MOUSE -> org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, key.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            case SCANCODE -> false;
+        };
     }
 
     // ---------------------------------------------------------------- the hotbar (the book in his hands: MatiasBookHeld)
@@ -222,7 +256,7 @@ public final class MatiasClient {
     }
 
     // ---------------------------------------------------------------- the cards
-    // N (Ver libro) right of the hotbar; J (El secreto del Offliner) bottom right, stacked above the other characters'
+    // N (Ver libro) right of the hotbar; J (A Offliner's Secret) bottom right, stacked above the other characters'
     // cards; with the book open on a creature's ability, that ability's own card above it (a character's ability shows
     // that character's own card, which comes with his borrowed set).
     private static final int PURPLE = 0xB07CFF, VIOLET = 0x7A4FC0, GREY = 0x58695D, WHITE = 0xFFE8EDD8;
@@ -276,7 +310,7 @@ public final class MatiasClient {
         g.drawString(font, "Ver Libro", x + 21, y + 2, 0xFF000000 | PURPLE, true);
         g.drawString(font, "Presiona " + key(KannodiPassivesClient.NAILS_KEY), x + 21, y + 11, WHITE, true);
     }
-    /** J: El secreto del Offliner, bottom right. */
+    /** J: A Offliner's Secret, bottom right. */
     private static void ultimateCard(GuiGraphics g, Font font, int width, int height, float scale, boolean full, boolean open, int pieces, long now) {
         int w = 158, h = 32;
         float y = height - 6 - h * scale - cardsBelow() * (h * scale + 4);
@@ -297,7 +331,7 @@ public final class MatiasClient {
         ModerationUi.panel(g, 0, 0, w, h, color, 1);
         g.blit(GUI, 4, 5, 22, 22, 400, 32, 24, 24, 512, 512);
         // The title is long: shrunk to fit the card if it has to (no piece dots, they would sit on it).
-        String title = "EL SECRETO DEL OFFLINER";
+        String title = "A OFFLINER'S SECRET";
         float fit = Math.min(1, (w - 36) / (float) font.width(title));
         g.pose().pushPose();
         g.pose().translate(30, 4 + (1 - fit) * 4, 0);

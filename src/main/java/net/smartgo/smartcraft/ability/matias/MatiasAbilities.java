@@ -47,7 +47,7 @@ import net.smartgo.smartcraft.ability.CharacterAbilities;
 
 /**
  * One stealable ability per creature (the user's rule). It is what Matiasmanco's ultimate gives him: hold J 2 s with
- * it chosen and, for 5 minutes, tapping J uses it (each with its own short recharge). Ids: the entity type id
+ * it chosen and, for 3 minutes, tapping J uses it (each with its own short recharge). Ids: the entity type id
  * ("minecraft:creeper"), or "player:character" for a player in a full SmartCraft set. The vanilla list was approved by
  * the user on 2026-12-20 (docs/matiasmanco-definitiva.md). Creatures of other mods get an «Esencia» built from what can
  * be read safely; integrations can call {@link #register} without a hard dependency.
@@ -408,7 +408,7 @@ public final class MatiasAbilities {
         register("player:franco", "La Pulga", ATTACK, SHORT, "La definitiva de Franco, tal cual", "Franco: usas su La Pulga de verdad (la carrera y el golpe final), con su propia recarga. Mientras el libro está abierto llevas sus 4 piezas: sus pasivas, pieza con pieza.", p -> volleys(p, 3, 8, q -> dash(q, 1.7, false, 8, 0.3)));
         register("player:exio", "Definitiva del duelista", BUFF, MELEE, "La definitiva de Exio, tal cual", "Exio: usas su Definitiva del duelista de verdad (el desafío de ritmo), con su propia recarga. Mientras el libro está abierto llevas sus 4 piezas: sus pasivas, pieza con pieza.", p -> { VITALS.put(p.getUUID(), new int[] {3, (int) (CharacterAbilities.now(p) + 160)}); sound(p, SoundEvents.AMETHYST_BLOCK_CHIME); return true; });
         register("player:cheemsfroger", "Abuso de roles", CONTROL, LONG, "La definitiva de CheemsFroger, tal cual", "CheemsFroger: usas su Abuso de roles de verdad (sale su rueda de roles), con su propia recarga. Mientras el libro está abierto llevas sus 4 piezas: sus pasivas, pieza con pieza.", p -> mute(p));
-        register("player:matiasmanco", "El secreto del offliner", HEAL, SELF, "Curación", "Otro Matiasmanco: lees su libro y te curas.", p -> { p.heal(10); sound(p, SoundEvents.BOOK_PAGE_TURN); return true; });
+        register("player:matiasmanco", "A Offliner's Secret", HEAL, SELF, "Curación", "Otro Matiasmanco: lees su libro y te curas.", p -> { p.heal(10); sound(p, SoundEvents.BOOK_PAGE_TURN); return true; });
 
         // ---------------------------------------------------------------- vanilla: hostiles
         register("minecraft:zombie", "Superfuerza", BUFF, SELF, "Fuerza II 15 s + golpes que empujan", "Zombi: durante 15 s tienes Fuerza II y tus golpes empujan fuerte.", p -> strength(p, "Superfuerza", MatiasCopies.HIT_KNOCK));

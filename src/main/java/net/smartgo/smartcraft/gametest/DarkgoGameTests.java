@@ -229,8 +229,8 @@ public final class DarkgoGameTests {
             float netherite = CombatRules.getDamageAfterAbsorb(raw, 20, 12);
             helper.assertTrue(Math.abs(taken - netherite / 2.2F) < .05F, "Takes Netherite's damage / 2.2: " + taken + " vs " + netherite);
             helper.assertTrue(CharacterArmorProfile.KANNODI.protection() > CharacterArmorProfile.CHEEMSFROGER.protection()
-                    && CharacterArmorProfile.FRANCO.protection() == CharacterArmorProfile.CHEEMSFROGER.protection()
-                    && Math.abs(CharacterArmorProfile.CHEEMSFROGER.protection() - 2.2) < 1e-9, "Cheems 2.2x (Aweonaso +2 per piece), Kannodi the strongest");
+                    && CharacterArmorProfile.FRANCO.protection() > CharacterArmorProfile.CHEEMSFROGER.protection()
+                    && Math.abs(CharacterArmorProfile.CHEEMSFROGER.protection() - 2.2) < 1e-9, "Cheems 2.2x (Aweonaso +2 per piece), the weakest; Kannodi the strongest");
             boss.discard(); player.discard();
             helper.succeed();
         });
@@ -871,6 +871,9 @@ public final class DarkgoGameTests {
         // Fake players have no movement of their own: one stands, one is in the air (as if jumping) all along.
         helper.onEachTick(() -> { grounded.setOnGround(true); jumping.setOnGround(false); });
         helper.runAtTickTime(ready, () -> {
+            // Back in the middle (he walks at the players meanwhile): the cross is measured from there.
+            var middle = helper.absolutePos(new BlockPos(C, 2, C));
+            boss.moveTo(middle.getX() + .5, middle.getY(), middle.getZ() + .5);
             ground[0] = boss.getY();
             helper.assertTrue(boss.start(Darkgo.Ability.RIFT), "Starts, state " + boss.state());
             helper.assertTrue(boss.state() == Darkgo.State.RIFT_RISE, "Rising");

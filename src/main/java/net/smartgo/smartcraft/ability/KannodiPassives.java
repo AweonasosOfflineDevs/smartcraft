@@ -207,7 +207,7 @@ public final class KannodiPassives {
     /** The release, requested with the nails key. Every condition is checked here. */
     public static boolean releaseNails(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || !wears(player, EquipmentSlot.LEGS) || !nailsReady(player)
-                || nailsCooldown(player) > 0 || AdministrativeEffects.blocksSpecial(player) || LactoblastAbility.active(player)) return false;
+                || nailsCooldown(player) > 0 || AdministrativeEffects.blocksSpecial(player) || LactoblastAbility.active(player) || net.smartgo.smartcraft.ability.matias.MatiasOpening.active(player)) return false;
         float stored = charge(player), damage = KannodiBalance.nailsDamage(stored);
         setCharge(player, 0);
         CharacterAbilities.startCooldown(player, NAILS, KannodiBalance.NAILS_COOLDOWN_TICKS);

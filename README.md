@@ -22,7 +22,9 @@ en ambos.
 
 ## Qué trae
 
-- El bloque Smart y 31 variantes, como Smartgo, Darkgo y SmartSans.
+- El bloque Smart y 31 variantes, como Smartgo, Darkgo y SmartSans. Se recogen con
+  cualquier pico; el SmartNonsito suelta 9 copias a propósito. Para agregar bloques,
+  sigue [la guía](docs/bloques-nuevos.md).
 - El Smartizador, con un selector de variantes y una barra de carga.
 - Smartgorita bruta, lingotes de Smartgorita y el Smartcore.
 - Una pestaña SmartCraft en el inventario creativo.

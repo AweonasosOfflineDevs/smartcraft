@@ -84,7 +84,8 @@ public final class KannodiPassivesGameTests {
                 helper.assertTrue(m.getDefenseForType(type) > ArmorMaterials.NETHERITE.getDefenseForType(type), profile.character() + " defense " + type);
                 helper.assertTrue(m.getDurabilityForType(type) > ArmorMaterials.NETHERITE.getDurabilityForType(type), profile.character() + " durability " + type);
             }
-            helper.assertTrue(m.getToughness() > ArmorMaterials.NETHERITE.getToughness() && m.getKnockbackResistance() > ArmorMaterials.NETHERITE.getKnockbackResistance(),
+            // Knockback: the lightest sets (Franco, CheemsFroger) match Netherite's 0.1.
+            helper.assertTrue(m.getToughness() > ArmorMaterials.NETHERITE.getToughness() && m.getKnockbackResistance() >= ArmorMaterials.NETHERITE.getKnockbackResistance(),
                     profile.character() + " toughness / knockback");
             if (profile != CharacterArmorProfile.KANNODI) helper.assertTrue(CharacterArmorProfile.KANNODI.totalDefense() > profile.totalDefense()
                     && CharacterArmorProfile.KANNODI.toughness() > profile.toughness(), "Kannodi must out-defend " + profile.character());

@@ -47,7 +47,7 @@ public final class AbilityTargeting {
                 || !(target instanceof Player || target instanceof Mob)) return false;
         if (target instanceof AdministrativeTarget adapter && !adapter.acceptsPermission(permission, caster)) return false;
         // Lactoblast MK-IV: a channeling Kannodi cannot be stunned, frozen or debuffed.
-        if (permission != AdministrativePermission.ADMIN && LactoblastAbility.active(target)) return false;
+        if (permission != AdministrativePermission.ADMIN && (LactoblastAbility.active(target) || net.smartgo.smartcraft.ability.matias.MatiasOpening.active(target))) return false;
         // A self-administrator's ADMIN is locked until his own runs out, and nobody can refresh it for him.
         if (permission == AdministrativePermission.ADMIN) return !AdministrativeEffects.boss(target) && allied(caster, target)
                 && !AdministrativeEffects.empowered(caster) && !AdministrativeEffects.empowered(target);

@@ -49,35 +49,37 @@ public class SmartFracturedGameTests {
     }
 
     @GameTest(template = "test/ritual_empty", batch = "smart_fractured", timeoutTicks = 100)
-    public static void exclusiveGroundIntermixesThreeMaterialsBlockByBlock(GameTestHelper helper) {
+    public static void exclusiveGroundIntermixesFourMaterialsBlockByBlock(GameTestHelper helper) {
         var materials = new java.util.HashSet<net.minecraft.world.level.block.Block>();
-        int coherent = 0, samples = 0, soilCount = 0, brokenCount = 0, ancientCount = 0;
+        int coherent = 0, samples = 0, soilCount = 0, brokenCount = 0, ancientCount = 0, metalCount = 0;
         for (int x = -128; x <= 128; x += 4) {
             for (int z = -128; z <= 128; z += 4) {
                 var state = SmartFracturedTerrain.surface(12345, x, z);
-                helper.assertTrue(SmartFracturedTerrain.isSurface(state), "Ground must use only its three dedicated materials");
+                helper.assertTrue(SmartFracturedTerrain.isSurface(state), "Ground must use only its four dedicated materials");
                 materials.add(state.getBlock()); samples++;
                 if (state.is(ModBlocks.SMART_FRACTURED_SOIL.get())) { soilCount++; }
                 if (state.is(ModBlocks.SMART_BROKEN_PAVEMENT.get())) { brokenCount++; }
                 if (state.is(ModBlocks.SMART_ANCIENT_PAVEMENT.get())) { ancientCount++; }
+                if (state.is(ModBlocks.SMART_RUINED_METAL.get())) { metalCount++; }
                 helper.assertTrue(state.equals(SmartFracturedTerrain.surface(12345, x, z)), "The random-looking mix must be stable for the same seed and coordinates");
                 if (state.equals(SmartFracturedTerrain.surface(12345, x + 1, z))) { coherent++; }
             }
         }
         helper.assertTrue(materials.equals(java.util.Set.of(ModBlocks.SMART_FRACTURED_SOIL.get(),
-                        ModBlocks.SMART_ANCIENT_PAVEMENT.get(), ModBlocks.SMART_BROKEN_PAVEMENT.get()))
+                        ModBlocks.SMART_ANCIENT_PAVEMENT.get(), ModBlocks.SMART_BROKEN_PAVEMENT.get(), ModBlocks.SMART_RUINED_METAL.get()))
                         && coherent > samples * 0.20 && coherent < samples * 0.50,
                 "Neighboring blocks must frequently change material instead of forming large uniform patches");
-        helper.assertTrue(Math.abs(soilCount / (double) samples - 0.45) < 0.03
-                        && Math.abs(brokenCount / (double) samples - 0.33) < 0.03
-                        && Math.abs(ancientCount / (double) samples - 0.22) < 0.03,
-                "The mixed ground must approximate 45% soil, 33% broken paving and 22% ancient paving");
+        helper.assertTrue(Math.abs(soilCount / (double) samples - 0.40) < 0.03
+                        && Math.abs(brokenCount / (double) samples - 0.30) < 0.03
+                        && Math.abs(ancientCount / (double) samples - 0.20) < 0.03
+                        && Math.abs(metalCount / (double) samples - 0.10) < 0.03,
+                "The mixed ground must approximate 40% soil, 30% broken paving, 20% ancient paving and 10% ruined metal");
         for (int tile = -3; tile <= 3; tile++) {
             var local = new java.util.HashSet<net.minecraft.world.level.block.Block>();
             for (int x = 0; x < 8; x++) {
                 for (int z = 0; z < 8; z++) { local.add(SmartFracturedTerrain.surface(12345, tile * 32 + x, tile * 17 + z).getBlock()); }
             }
-            helper.assertTrue(local.size() == 3, "Small ground areas must contain all three intermingled materials");
+            helper.assertTrue(local.size() == 4, "Small ground areas must contain all four intermingled materials");
         }
         helper.succeed();
     }
@@ -120,6 +122,14 @@ public class SmartFracturedGameTests {
                 if (group.size() > 1) { groups++; }
                 islands.addAll(group);
             }
+        }
+        // With this seed an island used to hang from the lake bed, its base drowned in the Darkgocum.
+        var overLakes = new java.util.ArrayList<>(islands);
+        overLakes.addAll(SmartFracturedIslands.islands(9168122364411707371L, 112, -121));
+        helper.assertTrue(overLakes.size() > islands.size(), "The island that used to be drowned still exists");
+        for (var island : overLakes) {
+            helper.assertTrue(island.center().getY() + 3 - island.thickness() > SmartFracturedTerrain.DARKGOCUM_LEVEL,
+                    "No island may touch the Darkgocum lakes: " + island);
         }
         for (var island : islands) {
             if (island.energy()) { energy++; }

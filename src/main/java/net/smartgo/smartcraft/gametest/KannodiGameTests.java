@@ -140,9 +140,13 @@ public final class KannodiGameTests {
             helper.assertFalse(player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4)) && player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
                     "Harmful control effects must be rejected");
             helper.assertTrue(player.getHealth() == health, "Health must be untouched");
+            float yaw = player.getYRot(), pitch = player.getXRot();
+            player.setYRot(137); player.setXRot(12);
             player.setPos(anchor.x + 3, anchor.y + 1, anchor.z - 2);
             LactoblastAbility.tick();
             helper.assertTrue(player.position().distanceToSqr(anchor) < 1.0E-6, "Any displacement must be undone (anchor)");
+            helper.assertTrue(player.getYRot() == 137 && player.getXRot() == 12, "Putting him back must not turn his aim: " + player.getYRot() + " / " + player.getXRot());
+            player.setYRot(yaw); player.setXRot(pitch);
         };
         assertProtected.run();
         helper.runAfterDelay(LactoblastBalance.CHARGE_TICKS + 5, () -> {

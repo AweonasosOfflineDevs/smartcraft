@@ -70,12 +70,14 @@ public final class DavidSleepoTamingGameTests {
     }
 
     // Tame: he can be hurt and die (then the cap drops, only once), and his hits never touch his owner.
-    @GameTest(template = "test/ritual_empty", batch = "david_sleepo", timeoutTicks = 40)
+    @GameTest(template = "test/ritual_empty", batch = "david_sleepo", timeoutTicks = 60)
     public static void tameOneCanDieAndDropsHisCap(GameTestHelper helper) {
         var s = sleepo(helper, 7);
         var owner = helper.makeMockSurvivalPlayer();
         var stranger = helper.makeMockSurvivalPlayer();
         s.tame(owner);
+        // Not in the very first tick: the chunk may not show new entities (the cap) yet.
+        helper.runAfterDelay(10, () -> {
         var sources = helper.getLevel().damageSources();
         float before = owner.getHealth();
         owner.hurt(sources.mobAttack(s), 5);
@@ -92,10 +94,11 @@ public final class DavidSleepoTamingGameTests {
         helper.assertTrue(caps.size() == 1 && caps.get(0).getItem().getCount() == 1, "He drops his cap, once: " + caps.size());
         caps.forEach(net.minecraft.world.entity.Entity::discard);
         helper.succeed();
+        });
     }
 
     // Whoever hurts the owner becomes his target, and so does any monster near him.
-    @GameTest(template = "test/ritual_empty", batch = "david_sleepo", timeoutTicks = 80)
+    @GameTest(template = "test/ritual_empty", batch = "david_sleepo", timeoutTicks = 400)
     public static void heDefendsHisOwner(GameTestHelper helper) {
         var s = sleepo(helper, 3);
         var owner = helper.makeMockSurvivalPlayer();
@@ -116,16 +119,16 @@ public final class DavidSleepoTamingGameTests {
             helper.assertTrue(s.getTarget() == zombie, "Targets whoever hurt his owner: " + s.getTarget());
             s.setTarget(null);
             owner.setLastHurtByMob(null);
-        });
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(s.getTarget() == zombie, "Guards his owner from nearby monsters: " + s.getTarget());
-            s.discard(); zombie.discard();
-            helper.succeed();
+            // He looks around at random moments (1 in 10 every 2 ticks): wait for it instead of checking once.
+            helper.succeedWhen(() -> {
+                helper.assertTrue(s.getTarget() == zombie, "Guards his owner from nearby monsters: " + s.getTarget());
+                s.discard(); zombie.discard();
+            });
         });
     }
 
     // Bug report: a wild DavidSleepo fighting a tame one, then tamed too, kept shooting his new friend. Now neither does.
-    @GameTest(template = "test/ritual_empty", batch = "david_sleepo_friends", timeoutTicks = 160)
+    @GameTest(template = "test/ritual_empty", batch = "david_sleepo_friends", timeoutTicks = 400)
     public static void twoTameOnesAreFriends(GameTestHelper helper) {
         var mine = sleepo(helper, 3);
         var other = sleepo(helper, 11);
@@ -135,17 +138,14 @@ public final class DavidSleepoTamingGameTests {
         var pos = helper.absolutePos(new BlockPos(5, 1, 7));
         owner.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
         mine.tame(owner);
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(mine.getTarget() == other, "Mine goes for the wild one: " + mine.getTarget());
-            other.tame(helper.makeMockSurvivalPlayer());
-        });
-        helper.runAfterDelay(80, () -> {
+        // When he picks him is random (1 in 10 every 2 ticks): wait for it.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(mine.getTarget() == other, "Mine goes for the wild one: " + mine.getTarget()))
+                .thenExecute(() -> other.tame(helper.makeMockSurvivalPlayer())).thenIdle(20).thenExecute(() -> {
             helper.assertTrue(mine.getTarget() != other, "Mine lets him be: " + mine.getTarget());
             helper.assertTrue(other.getTarget() != mine, "And he lets mine be: " + other.getTarget());
             helper.assertFalse(mine.canAttack(other) || other.canAttack(mine), "Friends");
             mine.discard(); other.discard();
-            helper.succeed();
-        });
+        }).thenSucceed();
     }
 
     // Tame: no bow; he draws his M16 and shoots a monster near his owner dead.

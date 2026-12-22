@@ -15,7 +15,7 @@ import net.smartgo.smartcraft.SmartCraft;
 /** Matiasmanco's own channel: the client asks, the server checks everything and answers with the whole state. */
 public final class MatiasNetwork {
     private MatiasNetwork() {}
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "matias"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -31,8 +31,15 @@ public final class MatiasNetwork {
     public record Sword(int entity, float yaw) {}
     /** Server to everyone near: a player's Offlinepedia is open in his hands (or put away). */
     public record Book(int entity, boolean open) {}
+    /** Server to everyone near: a player opened his ultimate (the opening pose and, for him, the film shot). */
+    public record UltPose(int entity) {}
 
     public static void register() {
+        CHANNEL.messageBuilder(UltPose.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((m, b) -> b.writeVarInt(m.entity()))
+                .decoder(b -> new UltPose(b.readVarInt()))
+                .consumerMainThread((m, c) -> { DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> net.smartgo.smartcraft.client.ability.MatiasUltCinematic.start(m.entity())); c.get().setPacketHandled(true); })
+                .add();
         CHANNEL.messageBuilder(Action.class, 0, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((m, b) -> { b.writeEnum(m.kind()); b.writeUtf(m.arg(), 256); b.writeVarInt(m.entity()); })
                 .decoder(b -> new Action(b.readEnum(Kind.class), b.readUtf(256), b.readVarInt()))
@@ -65,9 +72,9 @@ public final class MatiasNetwork {
     public static void book(ServerPlayer player, boolean open) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new Book(player.getId(), open));
     }
-    /** Someone starts seeing him: tell them if his book is open. */
+    /** Someone starts seeing him: tell them if his book is open (or no longer is: they may have left with it open). */
     public static void bookTo(ServerPlayer watcher, ServerPlayer player) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new Book(player.getId(), true));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new Book(player.getId(), MatiasData.bookOpen(player)));
     }
 
     private static void client(Runnable r) { DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> r); }
@@ -79,6 +86,9 @@ public final class MatiasNetwork {
     }
     public static void dash(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new Dash(player.getId()));
+    }
+    public static void ultPose(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new UltPose(player.getId()));
     }
     public static void send(Action action) { CHANNEL.sendToServer(action); }
 }

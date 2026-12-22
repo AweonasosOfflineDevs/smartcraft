@@ -398,7 +398,8 @@ public final class DarkgoPhaseThreeGameTests {
         helper.runAtTickTime(SPAWN_PROTECTION + 2, () -> {
             helper.assertTrue(boss.pendingPassiveBolts() == 2, "One warned bolt per player: " + boss.pendingPassiveBolts());
             helper.assertTrue(boss.passiveMobCount() >= 3, "Ring mobs: " + boss.passiveMobCount());
-            var centre = boss.position();
+            // The ring is around the arena, not around him: he has walked meanwhile.
+            var centre = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(C, 2, C)));
             for (var m : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, boss.getBoundingBox().inflate(30),
                     m -> m.getPersistentData().hasUUID(Darkgo.SUMMON_CAST))) {
                 double d = Math.hypot(m.getX() - centre.x, m.getZ() - centre.z);

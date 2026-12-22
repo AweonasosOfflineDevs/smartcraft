@@ -37,6 +37,22 @@ public class SmartizadorGameTests {
                 && drops.get(0).getCount() == 9, "SmartNonsito must intentionally return nine copies when mined");
         helper.succeed();
     }
+    /** Every block of the mod that asks for a tool and drops something: some tool must count as the right one (docs/bloques-nuevos.md). */
+    @GameTest(template = "test/empty", timeoutTicks = 40)
+    public static void everyBlockCanBeMinedForItsDrop(GameTestHelper helper) {
+        var tools = List.of(net.minecraft.world.item.Items.NETHERITE_PICKAXE, net.minecraft.world.item.Items.NETHERITE_AXE,
+                net.minecraft.world.item.Items.NETHERITE_SHOVEL, net.minecraft.world.item.Items.NETHERITE_HOE, net.minecraft.world.item.Items.SHEARS);
+        List<String> lost = new ArrayList<>();
+        for (var entry : ModBlocks.BLOCKS.getEntries()) {
+            var state = entry.get().defaultBlockState();
+            if (!state.requiresCorrectToolForDrops() || entry.get().getLootTable().equals(net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY)) continue;
+            if (tools.stream().noneMatch(tool -> new ItemStack(tool).isCorrectToolForDrops(state))) lost.add(entry.getId().getPath());
+        }
+        helper.assertTrue(lost.isEmpty(), "No tool gets the drop of: " + lost);
+        // The heads: any pickaxe, even a wooden one.
+        helper.assertTrue(new ItemStack(net.minecraft.world.item.Items.WOODEN_PICKAXE).isCorrectToolForDrops(ModBlocks.SMART_NONSITO.get().defaultBlockState()), "a wooden pickaxe mines the heads");
+        helper.succeed();
+    }
     private static SmartizadorBlockEntity machine(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         helper.setBlock(pos, ModBlocks.SMARTIZADOR.get());

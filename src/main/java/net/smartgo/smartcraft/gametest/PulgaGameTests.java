@@ -258,9 +258,13 @@ public final class PulgaGameTests {
         helper.runAfterDelay(PulgaBalance.INTRO_TICKS / 2, () -> guard(() -> {
             helper.assertTrue(PulgaAbility.intro(p) && PulgaAbility.opportunity(p) == 0, "No dribble prompt while posing");
             helper.assertFalse(PulgaAbility.shoot(p), "No shot while posing");
+            float yaw = p.getYRot(), pitch = p.getXRot();
+            p.setYRot(137); p.setXRot(12);
             p.setPos(start.x + 2, start.y, start.z);
             helper.runAfterDelay(1, () -> guard(() -> {
                 helper.assertTrue(Math.abs(p.getX() - start.x) < 1.0E-3, "Franco is anchored during the intro");
+                helper.assertTrue(p.getYRot() == 137 && p.getXRot() == 12, "Putting him back must not turn his view: " + p.getYRot() + " / " + p.getXRot());
+                p.setYRot(yaw); p.setXRot(pitch);
                 helper.runAfterDelay(PulgaBalance.INTRO_TICKS / 2 + 3, () -> guard(() -> {
                     helper.assertFalse(PulgaAbility.intro(p), "Intro over");
                     helper.assertTrue(PulgaAbility.phase(p) == PulgaAbility.Phase.RUNNING && PulgaAbility.opportunity(p) != 0, "Run starts and prompts open: phase=" + PulgaAbility.phase(p) + " opp=" + PulgaAbility.opportunity(p) + " dist=" + p.distanceTo(mob) + " mobAlive=" + mob.isAlive() + " stunned=" + net.smartgo.smartcraft.ability.FrancoPassives.stunned(mob));

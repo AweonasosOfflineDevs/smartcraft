@@ -17,13 +17,18 @@ import net.smartgo.smartcraft.worldgen.SmartMonument;
 @GameTestHolder(SmartCraft.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class DarkgoSummoningGameTests {
-    @GameTest(template = "test/empty", batch = "darkgo_summoning", timeoutTicks = 520)
+    @GameTest(template = "test/empty", batch = "darkgo_summoning", timeoutTicks = 6000)
     public static void headOnTheArenaResonatorSummonsDarkgo(GameTestHelper helper) {
         var smart = helper.getLevel().getServer().getLevel(SmartDimensionTravel.SMART);
         helper.assertTrue(smart != null, "Smart dimension must load");
         ChunkPos chunk = new ChunkPos(SmartMonument.CORE_MARKER);
         smart.setChunkForced(chunk.x, chunk.z, true);
-        smart.getChunk(chunk.x, chunk.z);
+        // The test server ticks far faster than a game: the arena must be up and ticking before the ritual starts.
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) smart.getChunk(chunk.x + x, chunk.z + z);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(smart.isPositionEntityTicking(DarkgoSummoning.HEAD), "The arena is loaded"))
+                .thenExecute(() -> summon(helper, smart, chunk));
+    }
+    private static void summon(GameTestHelper helper, net.minecraft.server.level.ServerLevel smart, ChunkPos chunk) {
         DarkgoSummoning.reset(smart);
         var resonatorBefore = smart.getBlockState(SmartMonument.CORE_MARKER);
         smart.setBlock(SmartMonument.CORE_MARKER, ModBlocks.SMART_RESONATOR.get().defaultBlockState(), 3);

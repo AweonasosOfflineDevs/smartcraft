@@ -39,6 +39,15 @@
       }
     ]
   },
+  "offliners_secret": {
+    "subtitle": "subtitles.smartcraft.offliners_secret",
+    "sounds": [
+      {
+        "name": "smartcraft:matias/offliners_secret",
+        "stream": true
+      }
+    ]
+  },
   "m16_shot": {
     "subtitle": "subtitles.smartcraft.m16_shot",
     "sounds": [

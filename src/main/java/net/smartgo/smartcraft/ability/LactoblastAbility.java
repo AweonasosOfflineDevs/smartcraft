@@ -162,7 +162,7 @@ public final class LactoblastAbility {
         if (!CharacterAbilities.fullSet(p, CharacterAbilities.KANNODI)) return EndReason.SET_BROKEN;
         return null;
     }
-    /** Hard position lock. Rotation is sent as relative 0 so the camera (aim) is never touched. */
+    /** Hard position lock. His own rotation, sent as relative (so 0): the aim is never touched. Passing 0 would turn him south. */
     private static void anchor(Session s) {
         ServerPlayer p = s.player;
         p.setDeltaMovement(Vec3.ZERO); p.fallDistance = 0;
@@ -170,7 +170,7 @@ public final class LactoblastAbility {
         if (p.isPassenger()) p.stopRiding();
         if (p.isFallFlying()) p.stopFallFlying();
         if (p.position().distanceToSqr(s.anchor) > 1.0E-6)
-            p.connection.teleport(s.anchor.x, s.anchor.y, s.anchor.z, 0, 0, EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
+            p.connection.teleport(s.anchor.x, s.anchor.y, s.anchor.z, p.getYRot(), p.getXRot(), EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
     }
 
     // ---------------------------------------------------------------- damage

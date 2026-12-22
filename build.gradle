@@ -95,7 +95,9 @@ minecraft {
         // This run config launches GameTestServer and runs all registered gametests, then exits.
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
+        // Its own folder: a flat world made anew every time (see below), away from the world you play in.
         gameTestServer {
+            workingDirectory project.file('run-gametest')
             property 'forge.enabledGameTestNamespaces', mod_id
         }
 
@@ -106,6 +108,17 @@ minecraft {
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
             args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
         }
+    }
+}
+
+// The game tests are built at y -60: in a normal world that is inside solid rock (roofs, suffocation, dark). They need
+// a flat one, and a fresh one, or what a run leaves behind (water, mobs) spoils the next. Fixed seed: same world always.
+tasks.configureEach {
+    if (name == 'runGameTestServer') doFirst {
+        def dir = project.file('run-gametest')
+        dir.mkdirs()
+        project.delete(new File(dir, 'world'))
+        new File(dir, 'server.properties').text = 'level-name=world\nlevel-type=minecraft\\:flat\nlevel-seed=1\ndifficulty=easy\nspawn-protection=0\n'
     }
 }
 

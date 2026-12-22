@@ -74,9 +74,10 @@ public final class MatiasmancoGameTests {
             helper.assertTrue(MatiasData.hasStolen(p, "minecraft:blaze"), "blaze ability stolen");
             helper.assertTrue(blaze.getHealth() <= blazeHealth - 7, "book hurts: " + blaze.getHealth());
             helper.assertTrue("minecraft:blaze".equals(MatiasData.selected(p)), "first stolen ability chosen");
-            // hold J: the book opens with it for 5 minutes; tap J uses it; his hands are busy
+            // hold J: the book opens with it for 3 minutes; tap J uses it; his hands are busy
             if (!MatiasData.bookOpen(p)) MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.HOLD, "", -1));
             helper.assertTrue(MatiasData.bookOpen(p), "book open");
+            net.smartgo.smartcraft.ability.matias.MatiasOpening.end(p);   // not waiting for the film
             helper.assertTrue(MatiasCopies.kit(p, MatiasCopies.INTEGRATION) == null, "the book replaces the integration");
             helper.assertTrue(MatiasCopies.kit(p, MatiasCopies.ULTIMATE) != null && MatiasData.strings(MatiasCopies.kit(p, MatiasCopies.ULTIMATE).getList("flags", 8)).contains(MatiasCopies.FIRE), "the chest takes the blaze from the book");
             p.invulnerableTime = 0;
@@ -88,9 +89,54 @@ public final class MatiasmancoGameTests {
             MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.HOLD, "", -1));
             helper.assertFalse(MatiasData.bookOpen(p), "book closed early");
             helper.assertTrue(MatiasCopies.kit(p, MatiasCopies.ULTIMATE) == null, "book stats gone when it closes");
-            leave(helper, p);
             helper.assertTrue(MatiasData.ultReady(p) > CharacterAbilities.now(p), "ultimate recharging");
+            // /smartability reset: ready at once, and so are the abilities in the book
+            try {
+                helper.getLevel().getServer().getCommands().getDispatcher().execute("smartability reset", p.createCommandSourceStack().withPermission(2));
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { helper.fail("reset: " + e.getMessage()); }
+            helper.assertTrue(MatiasData.ultReady(p) == 0 && MatiasData.recharge(p).isEmpty(), "smartability reset clears the ultimate and the book's abilities");
+            MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.HOLD, "", -1));
+            helper.assertTrue(MatiasData.bookOpen(p), "the book opens again right after the reset");
+            leave(helper, p);
         });
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 260, batch = "matias_steal")
+    public static void openingFilmHoldsHimStillAndUnhurt(GameTestHelper helper) {
+        var p = matias(helper, 2, 4);
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(8, 2, 4));
+        golem.setNoAi(true);
+        golem.setPersistenceRequired();
+        helper.runAfterDelay(70, () -> {
+            MatiasData.addStolen(p, MatiasAbilities.get("minecraft:rabbit", helper.getLevel()));
+            MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.SELECT, "minecraft:rabbit", -1));
+            MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.HOLD, "", -1));
+            helper.assertTrue(MatiasData.bookOpen(p), "book open");
+            var at = p.position();
+            float health = p.getHealth();
+            p.invulnerableTime = 0;
+            helper.assertFalse(p.hurt(p.damageSources().mobAttack(golem), 6), "a hit during the film does nothing");
+            p.knockback(2, 1, 0);
+            helper.assertTrue(p.getHealth() == health && p.getDeltaMovement().horizontalDistance() < 1.0E-4, "neither hurt nor pushed");
+            MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.DASH, "", -1));
+            MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.USE, "", -1));
+            MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.HOLD, "", -1));
+            helper.assertTrue(p.getDeltaMovement().horizontalDistance() < 1.0E-4 && MatiasData.recharge(p).isEmpty() && MatiasData.bookOpen(p), "his keys do nothing");
+            p.setPos(at.add(1, 0, 0));
+            helper.runAfterDelay(3, () -> helper.assertTrue(p.position().distanceTo(at) < .01, "put back where he opened it: " + p.position() + " / " + at));
+            helper.runAfterDelay(MatiasBalance.ULT_FILM_TICKS - 5, () -> {
+                p.invulnerableTime = 0;
+                helper.assertFalse(p.hurt(p.damageSources().mobAttack(golem), 6), "still unhurt at the end of the film");
+            });
+            helper.runAfterDelay(MatiasBalance.ULT_FILM_TICKS + 3, () -> {
+                p.invulnerableTime = 0;
+                helper.assertTrue(p.hurt(p.damageSources().mobAttack(golem), 6), "hurt again after the film");
+                helper.assertTrue(MatiasData.bookOpen(p), "the book is still open");
+                MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.DASH, "", -1));
+                helper.assertTrue(p.getDeltaMovement().x < -0.3, "he moves again");
+                done(helper, p);
+            });
         });
     }
 
@@ -126,7 +172,8 @@ public final class MatiasmancoGameTests {
             MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.SELECT, "player:exio", -1));
             MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.HOLD, "", -1));
             helper.assertTrue(MatiasData.bookOpen(p), "book open with Exio");
-            helper.assertTrue(CharacterAbilities.fullSet(p, CharacterAbilities.EXIO), "Exio set borrowed for the 5 minutes");
+            net.smartgo.smartcraft.ability.matias.MatiasOpening.end(p);
+            helper.assertTrue(CharacterAbilities.fullSet(p, CharacterAbilities.EXIO), "Exio set borrowed while the book is open");
             helper.assertTrue(CharacterAbilities.wears(p, EquipmentSlot.CHEST, CharacterAbilities.EXIO), "Exio chest passive borrowed");
             MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.USE, "", -1));
             helper.assertTrue(net.smartgo.smartcraft.ability.ExioUltimate.active(p), "Exio's own ultimate started");
@@ -154,6 +201,7 @@ public final class MatiasmancoGameTests {
             MatiasData.addStolen(p, darkgo);
             MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.SELECT, "smartcraft:darkgo", -1));
             MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.HOLD, "", -1));
+            net.smartgo.smartcraft.ability.matias.MatiasOpening.end(p);
             MatiasActions.handle(p, new MatiasNetwork.Action(MatiasNetwork.Kind.USE, "", -1));
             helper.assertTrue(MatiasData.recharge(p).getLong("smartcraft:darkgo") - CharacterAbilities.now(p) >= 990, "50 s recharge");
             float hp = near.getHealth(), farHp = far.getHealth();

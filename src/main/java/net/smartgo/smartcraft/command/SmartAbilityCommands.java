@@ -40,6 +40,7 @@ public final class SmartAbilityCommands {
             CharacterAbilities.startCooldown(player, CharacterAbilities.KANNODI, 0);
             CharacterAbilities.startCooldown(player, CharacterAbilities.FRANCO, 0);
             CharacterAbilities.startCooldown(player, CharacterAbilities.EXIO, 0);
+            net.smartgo.smartcraft.ability.matias.MatiasActions.resetRecharges(player);
             AbilityNetwork.syncPlayer(player);
         }
         source.sendSuccess(() -> Component.literal("Recargas de habilidades especiales reiniciadas: " + players.size()

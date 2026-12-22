@@ -116,6 +116,12 @@ public class Darkgo extends Monster {
     private static int nextDuelSession;
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Darkgo.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> SHIELD = SynchedEntityData.defineId(Darkgo.class, EntityDataSerializers.FLOAT);
+    /**
+     * Server ticks the current state has run (only reset by setState), sent when a player starts seeing him: without it a
+     * client that joins mid-state (relog, coming into range) would start the state's clock at 0, so El Cubo would be
+     * drawn tiny again while the charge goes on.
+     */
+    private static final EntityDataAccessor<Integer> STATE_AGE = SynchedEntityData.defineId(Darkgo.class, EntityDataSerializers.INT);
     /** Persistent-data keys on summoned mobs: the cast that summoned them. */
     public static final String SUMMON_CAST = "smartcraft_darkgo_cast";
     private static final UUID VULNERABLE_ARMOR = UUID.fromString("0d6f3c1e-58a2-4b7e-9c41-2e8d7a5b6f90");
@@ -127,7 +133,7 @@ public class Darkgo extends Monster {
 
     private final ServerBossEvent healthBar = new ServerBossEvent(Component.literal("Darkgo"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
     private final ServerBossEvent shieldBar = new ServerBossEvent(Component.literal("Escudo de canalización"), BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);
-    private int phase = 1, stateTicks, noPlayerTicks;
+    private int phase = 1, stateTicks, stateAge, noPlayerTicks;
     private double hoverY;
     private Vec3 anchor = Vec3.ZERO;
     private float shield;
@@ -183,6 +189,7 @@ public class Darkgo extends Monster {
         super.defineSynchedData();
         entityData.define(STATE, State.IDLE.ordinal());
         entityData.define(SHIELD, 0F);
+        entityData.define(STATE_AGE, 0);
         entityData.define(MOVE, -1);
         entityData.define(ANIM, 0);
         entityData.define(PHASE, 1);
@@ -216,7 +223,7 @@ public class Darkgo extends Monster {
         if (state != State.IDLE && state != State.COMBO && a != null && (a.strike || a.combo || moving)) playAnim(null);
         // Back to the normal fight: whatever an ability played is over (the walk and the run are the goals' business).
         if (state == State.IDLE && a != null && !moving) playAnim(null);
-        entityData.set(STATE, state.ordinal()); stateTicks = 0;
+        entityData.set(STATE, state.ordinal()); entityData.set(STATE_AGE, 0); stateTicks = 0; stateAge = 0;
     }
     /** Plays a Blockbench animation on every client (null: back to the procedural poses). */
     void playAnim(DarkgoAnim anim) { entityData.set(ANIM, anim == null ? 0 : (++animCounter & 0x3FFFFFF) << 5 | anim.ordinal() + 1); }
@@ -240,7 +247,7 @@ public class Darkgo extends Monster {
     public float stateTime(float partial) { return tickCount - clientStateStart + partial; }
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (STATE.equals(key)) clientStateStart = tickCount;
+        if (STATE.equals(key) || STATE_AGE.equals(key)) clientStateStart = tickCount - entityData.get(STATE_AGE);
         if (MOVE.equals(key)) clientMoveStart = tickCount;
         if (ANIM.equals(key)) {
             // The pose the previous animation (or none) had reached fades into the new one.
@@ -341,7 +348,7 @@ public class Darkgo extends Monster {
         healthBar.setProgress(getHealth() / getMaxHealth());
         if (playersNear()) noPlayerTicks = 0;
         else if (++noPlayerTicks >= DarkgoBalance.RESET_TICKS) { resetFight(); return; }
-        stateTicks++;
+        stateTicks++; stateAge++;
         p2.shadowsTick(); // the shadows outlive the dance
         p2.cutTick();     // the Tajo de la Realidad lands after the glass breaks
         arena.tick();     // nobody runs from the arena: a shadow brings them back
@@ -1434,7 +1441,7 @@ public class Darkgo extends Monster {
     }
 
     // ================================================================ boss bars, saving, misc
-    @Override public void startSeenByPlayer(ServerPlayer player) { super.startSeenByPlayer(player); healthBar.addPlayer(player); shieldBar.addPlayer(player); }
+    @Override public void startSeenByPlayer(ServerPlayer player) { super.startSeenByPlayer(player); entityData.set(STATE_AGE, stateAge); healthBar.addPlayer(player); shieldBar.addPlayer(player); }
     @Override public void stopSeenByPlayer(ServerPlayer player) { super.stopSeenByPlayer(player); healthBar.removePlayer(player); shieldBar.removePlayer(player); }
     @Override public void setCustomName(Component name) { super.setCustomName(name); if (name != null) healthBar.setName(name); }
     /** Ability states are not saved: a reload always finds him grounded and idle (his old summons are orphans and go). */

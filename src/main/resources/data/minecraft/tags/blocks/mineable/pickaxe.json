@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "#smartcraft:smart_heads",
+    "smartcraft:smartizador",
     "smartcraft:smartgorita_ore",
     "smartcraft:smartgorita_block",
     "smartcraft:smart_stone",

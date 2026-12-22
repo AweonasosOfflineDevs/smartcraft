@@ -186,7 +186,8 @@ public final class SmartMonumentGameTests {
         long chains = plan.values().stream().filter(state -> state.is(Blocks.CHAIN)).count();
         helper.assertTrue(chains > 0, "Ruins carry hanging chains");
         // A world saved by version 11 still has the old plain platform with its raised centre.
-        var level = helper.getLevel();
+        // The monument is only ever built in the Smart dimension.
+        var level = helper.getLevel().getServer().getLevel(SmartDimensionTravel.SMART);
         level.getChunk(middle.x, middle.z);
         CompoundTag tag = new CompoundTag();
         tag.putInt("Version", 11);

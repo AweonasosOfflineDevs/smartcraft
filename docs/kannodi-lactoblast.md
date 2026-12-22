@@ -98,7 +98,7 @@ Ojo: al pasar el disparo de 4 s a 6 s los máximos suben un 50 % respecto a la t
 ## Inmovilidad e invulnerabilidad (solo mientras `active()`)
 
 - Daño: se cancelan `LivingAttackEvent`, `LivingHurtEvent` y `LivingDamageEvent` con prioridad HIGHEST (cubre físico, mágico,
-  proyectiles, explosiones, ambiental, fuego, vacío e incluso `genericKill`/`/kill`).
+  proyectiles, explosiones, ambiental y fuego). Excepción: `/kill` y el vacío (`BYPASSES_INVULNERABILITY`) sí lo matan.
 - Empujes: `LivingKnockBackEvent` cancelado; el jugador se quita de `ExplosionEvent.Detonate` (ni daño ni empuje).
 - Efectos: `MobEffectEvent.Applicable` deniega efectos HARMFUL (lentitud, levitación, aturdimientos de otros mods);
   TIMEOUT/MUTE/STRIP/BAN de CheemsFroger no pueden apuntarle (`AbilityTargeting.valid`).

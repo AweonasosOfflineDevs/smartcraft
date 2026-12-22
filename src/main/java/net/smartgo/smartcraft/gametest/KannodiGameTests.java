@@ -132,7 +132,12 @@ public final class KannodiGameTests {
             helper.assertFalse(player.hurt(player.damageSources().arrow(null, attacker), 6), "Projectile damage must be ignored");
             helper.assertFalse(player.hurt(player.damageSources().explosion(null, null), 6), "Explosion damage must be ignored");
             helper.assertFalse(player.hurt(player.damageSources().inFire(), 6), "Environmental damage must be ignored");
-            helper.assertFalse(player.hurt(player.damageSources().genericKill(), Float.MAX_VALUE), "Even /kill style damage must be ignored");
+            // /kill and the void are the exception: they always work (1 point here, given back at once).
+            for (var source : new net.minecraft.world.damagesource.DamageSource[]{player.damageSources().genericKill(), player.damageSources().fellOutOfWorld()}) {
+                player.invulnerableTime = 0;
+                helper.assertTrue(player.hurt(source, 1) && player.getHealth() < health, "/kill and the void must get through: " + source.getMsgId());
+                player.setHealth(health); player.invulnerableTime = 0;
+            }
             player.knockback(3, 0, -1);
             helper.assertTrue(player.getDeltaMovement().lengthSqr() < 1.0E-6, "Knockback must be cancelled");
             helper.getLevel().explode(null, player.getX(), player.getY() + .5, player.getZ() + 1.5, 3, Level.ExplosionInteraction.NONE);

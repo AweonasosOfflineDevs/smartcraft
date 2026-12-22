@@ -848,7 +848,8 @@ public final class DarkgoGameTests {
         helper.runAtTickTime(ready + DarkgoBalance.P2_HUNT_TICKS - 20, () -> helper.assertTrue(boss.lastAbility() == null, "Still hunting"));
         helper.runAtTickTime(ready + DarkgoBalance.P2_HUNT_TICKS + 30, () -> {
             helper.assertFalse(sequence[0], "No sequence");
-            helper.assertTrue(boss.lastAbility() != null, "The hunt ran out: an ability");
+            helper.assertTrue(boss.lastAbility() != null, "The hunt ran out: an ability (" + boss.state() + ", phase " + boss.phase() + ", due " + boss.abilityDue()
+                    + ", on ground " + boss.onGround() + ", " + boss.tickCount + " ticks old, player at " + boss.distanceTo(player) + ")");
             boss.discard(); player.discard();
             helper.succeed();
         });

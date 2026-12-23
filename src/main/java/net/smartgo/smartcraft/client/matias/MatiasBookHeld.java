@@ -87,8 +87,9 @@ public final class MatiasBookHeld {
         var pose = event.getPoseStack();
         pose.pushPose();
         // Small, in his right hand, at the lower right of the view.
-        pose.translate(0.46F, -0.47F - lower * 0.5F + 0.008F * Mth.sin(time * 0.1F), -0.74F);
-        pose.mulPose(Axis.XP.rotationDegrees(-38));
+        float kick = MatiasGestures.kick(mc.player.getId(), event.getPartialTick());
+        pose.translate(0.46F - 0.06F * kick, -0.47F - lower * 0.5F + 0.008F * Mth.sin(time * 0.1F) + 0.07F * kick, -0.74F - 0.14F * kick);
+        pose.mulPose(Axis.XP.rotationDegrees(-38 - 16 * kick));
         pose.mulPose(Axis.YP.rotationDegrees(-100));
         pose.scale(0.5F, 0.5F, 0.5F);
         book(pose, event.getMultiBufferSource(), event.getPackedLight(), s[0], time);

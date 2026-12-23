@@ -138,7 +138,7 @@ public final class MatiasAbilities {
         boost = by;
         try { return run.getAsBoolean(); } finally { boost = before; }
     }
-    private static float scaled(float amount) { return scaled(amount, boost); }
+    static float scaled(float amount) { return scaled(amount, boost); }
     private static float scaled(float amount, float by) { return by <= 1 ? amount : Math.max(amount, Math.min(MatiasBalance.BOOST_HIT_CAP, amount * by)); }
     /** Adds a projectile of an ability to the world; it remembers the multiplier for when it lands. */
     private static void launch(ServerPlayer p, Entity e) {
@@ -259,7 +259,7 @@ public final class MatiasAbilities {
     private static void element(String adjective, String extra, String words, java.util.function.BiConsumer<ServerPlayer, Integer> apply) {
         ELEMENTS.add(new Element(adjective, extra, java.util.regex.Pattern.compile(words), apply));
     }
-    private static List<LivingEntity> foes(ServerPlayer p, double r) {
+    static List<LivingEntity> foes(ServerPlayer p, double r) {
         return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r), e -> e != p && e.isAlive() && !friend(p, e));
     }
     static {
@@ -381,10 +381,16 @@ public final class MatiasAbilities {
             }
             if (casts.isEmpty()) return null;
             String type = first == null ? SUMMON : first.type(), range = first == null ? AROUND : first.range();
-            return flavored(id, path, Component.literal(b.name()), type, String.join(" + ", effects), range, b.desc(), Math.max(recharge, 200), p -> {
-                boolean any = false;
-                for (Cast cast : casts) any |= cast.run(p);
-                return any;
+            // With its mod installed, the boss's own attacks, one after another; without it (or if none works), the imitation.
+            var real = MatiasForeign.names(id);
+            String effect = real.isEmpty() ? String.join(" + ", effects) : String.join(" → ", real);
+            String desc = real.isEmpty() ? b.desc() : b.desc() + (real.size() > 1 ? " Son sus ataques de verdad: cada uso lanza el siguiente." : " Es su ataque de verdad.");
+            return flavored(id, path, Component.literal(b.name()), type, effect, range, desc, Math.max(recharge, 200), p -> {
+                if (MatiasForeign.cast(p, id)) return true;
+                voiced(p, id);
+                boolean done = false;
+                for (Cast cast : casts) done |= cast.run(p);
+                return done;
             }, Math.max(3, strength.tier()), strength);
         }
         for (String[] rule : LIKE) {
@@ -394,10 +400,12 @@ public final class MatiasAbilities {
             if (a == null) return null;
             String desc = a.description();
             int colon = desc.indexOf(": ");
-            return flavored(id, path, a.name(), a.type(), a.effect(), a.range(), shown + ": " + (colon >= 0 ? desc.substring(colon + 2) : desc), a.recharge(), a.cast(), strength.tier(), strength);
+            return flavored(id, path, a.name(), a.type(), a.effect(), a.range(), shown + ": " + (colon >= 0 ? desc.substring(colon + 2) : desc), a.recharge(), p -> { if (!a.cast().run(p)) return false; voiced(p, id); return true; }, strength.tier(), strength);
         }
         return null;
     }
+    /** The imitation also sounds like the creature. */
+    private static void voiced(ServerPlayer p, String id) { MatiasForeign.voice(id).ifPresent(s -> sound(p, s)); }
     private static String shown(String path) {
         var out = new StringBuilder();
         for (String w : path.split("_")) if (!w.isEmpty()) out.append(out.length() > 0 ? " " : "").append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
@@ -440,6 +448,7 @@ public final class MatiasAbilities {
         register("smartcraft:smart_zombie", "Tajo de netherita", ATTACK, MELEE, "Tajo pesado (14)", "Guneitor: un tajo pesado de espada que golpea a lo que hay delante.", p -> strike(p, 3.5, 14, 0.6));
         register("smartcraft:smart_skeleton", "Ráfaga M16", ATTACK, LONG, "3 ráfagas de M16", "DavidSleepo: tres ráfagas de M16 hacia donde apuntas.", p -> volleys(p, 3, 5, MatiasAbilities::m16));
         register("smartcraft:smart_creeper", "Bomba de AngelWD", AREA, MEDIUM, "Bomba en área (12)", "AngelWD: una bomba que estalla donde apuntas, sin romper bloques ni dañarte.", p -> blast(p, aimPoint(p, 24), 4.5, 12));
+        register("smartcraft:rift_stalker", "Paso por la grieta", MOVE, "16 bloques", "Aparece y golpea alrededor (7)", "Acechador de la grieta: sales donde apuntas y lo que haya a 3 bloques recibe el golpe.", p -> blink(p, 16) && blast(p, p.position(), 3, 7));
         register("smartcraft:smart_guardian", "Golpe de guardián", AREA, AROUND, "Pisotón en área (12)", "Guardián Smart: golpeas el suelo como el acorazado y todo a 5 bloques sale despedido.", p -> blast(p, p.position(), 5, 12));
         register("smartcraft:darkgo", "Tajo de la Realidad (miniatura)", AREA, AROUND, "Espada de energía · 20 de daño en 10 bloques", "Darkgo: como en su Tajo de la Realidad, un brazo de energía oscura sale detrás de ti con su espada pixelada, la alza y corta a tu alrededor. 20 de daño a todo enemigo a 10 bloques.", p -> darkgo(p));
         register("smartcraft:darkgo_ghost", "Sombra de Darkgo", BUFF, SELF, "Invisible y veloz", "Te vuelves sombra: invisible y veloz unos segundos.", p -> buff(p, new MobEffectInstance(MobEffects.INVISIBILITY, 160), new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 1)));
@@ -562,7 +571,7 @@ public final class MatiasAbilities {
     private record Minion(UUID owner, long end) {}
     private static final Map<UUID, Minion> MINIONS = new HashMap<>();
 
-    private static void later(ServerPlayer p, int ticks, Consumer<ServerPlayer> run) { TASKS.add(new Task(p.getUUID(), CharacterAbilities.now(p) + ticks, boost, run)); }
+    static void later(ServerPlayer p, int ticks, Consumer<ServerPlayer> run) { TASKS.add(new Task(p.getUUID(), CharacterAbilities.now(p) + ticks, boost, run)); }
 
     @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent event) {
@@ -679,9 +688,12 @@ public final class MatiasAbilities {
     @SubscribeEvent
     public static void detonate(ExplosionEvent.Detonate event) {
         var direct = event.getExplosion().getDirectSourceEntity();
-        if (direct == null || !direct.getPersistentData().getBoolean(SAFE)) return;
+        var caster = MatiasForeign.caster(event.getExplosion(), event.getLevel());
+        if (caster == null && (direct == null || !isSafe(direct))) return;
         event.getAffectedBlocks().clear();
-        var owner = event.getExplosion().getIndirectSourceEntity();
+        var owner = caster != null ? caster : event.getExplosion().getIndirectSourceEntity();
+        // Some mods' own explosions light fires without asking.
+        if (owner instanceof ServerPlayer p && event.getLevel() instanceof ServerLevel level) MatiasForeign.clean(p, level, event.getExplosion().getPosition());
         event.getAffectedEntities().removeIf(e -> e == owner || owner instanceof ServerPlayer p && friend(p, e));
     }
     @SubscribeEvent
@@ -697,7 +709,7 @@ public final class MatiasAbilities {
 
     // ================================================================== building blocks
     static void sound(ServerPlayer p, SoundEvent s) { p.level().playSound(null, p.getX(), p.getY(), p.getZ(), s, SoundSource.PLAYERS, 1, 1); }
-    private static Vec3 look(ServerPlayer p) { return p.getViewVector(1); }
+    static Vec3 look(ServerPlayer p) { return p.getViewVector(1); }
     static boolean friend(ServerPlayer p, Entity e) {
         return e == p || e instanceof TamableAnimal t && t.isOwnedBy(p) || e instanceof Player o && !p.canHarmPlayer(o)
                 || MINIONS.containsKey(e.getUUID()) && MINIONS.get(e.getUUID()).owner.equals(p.getUUID());
@@ -710,18 +722,19 @@ public final class MatiasAbilities {
                 e -> e instanceof LivingEntity l && l.isAlive() && !friend(p, e) && !e.isSpectator());
         return hit == null ? Optional.empty() : Optional.of((LivingEntity) hit.getEntity());
     }
-    private static Vec3 aimPoint(ServerPlayer p, double range) {
+    static Vec3 aimPoint(ServerPlayer p, double range) {
         var t = lookTarget(p, range);
         if (t.isPresent()) return t.get().position().add(0, t.get().getBbHeight() * 0.5, 0);
         Vec3 eye = p.getEyePosition(), end = eye.add(look(p).scale(range));
         var block = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         return block.getType() == HitResult.Type.MISS ? end : block.getLocation();
     }
-    private static void hurt(ServerPlayer p, LivingEntity t, float amount) {
+    static void hurt(ServerPlayer p, LivingEntity t, float amount) {
         t.invulnerableTime = 0;
         t.hurt(p.damageSources().playerAttack(p), scaled(amount));
     }
-    private static <T extends Entity> T safe(T e) { e.getPersistentData().putBoolean(SAFE, true); return e; }
+    static boolean isSafe(Entity e) { return e.getPersistentData().getBoolean(SAFE); }
+    static <T extends Entity> T safe(T e) { e.getPersistentData().putBoolean(SAFE, true); return e; }
     private static boolean buff(ServerPlayer p, MobEffectInstance... effects) {
         for (var e : effects) p.addEffect(e);
         sound(p, SoundEvents.ILLUSIONER_PREPARE_MIRROR);
@@ -754,7 +767,7 @@ public final class MatiasAbilities {
         sound(p, SoundEvents.SQUID_SQUIRT);
         return true;
     }
-    private static boolean strike(ServerPlayer p, double reach, float damage, double launch) {
+    static boolean strike(ServerPlayer p, double reach, float damage, double launch) {
         var look = look(p);
         var flat = new Vec3(look.x, 0, look.z).normalize();
         var level = (ServerLevel) p.level();
@@ -769,7 +782,7 @@ public final class MatiasAbilities {
         sound(p, SoundEvents.PLAYER_ATTACK_SWEEP);
         return true;
     }
-    private static boolean dash(ServerPlayer p, double speed, boolean free, float damage, double launch) {
+    static boolean dash(ServerPlayer p, double speed, boolean free, float damage, double launch) {
         var look = look(p);
         var v = free ? look.scale(speed) : new Vec3(look.x, 0, look.z).normalize().scale(speed).add(0, 0.2, 0);
         p.setDeltaMovement(v);
@@ -827,7 +840,7 @@ public final class MatiasAbilities {
         }
         return false;
     }
-    private static Vec3 spread(ServerPlayer p, float angle) { return look(p).yRot(angle * Mth.DEG_TO_RAD); }
+    static Vec3 spread(ServerPlayer p, float angle) { return look(p).yRot(angle * Mth.DEG_TO_RAD); }
     private static boolean smallFireballs(ServerPlayer p, int n) {
         for (int i = 0; i < n; i++) {
             var d = spread(p, (i - (n - 1) / 2F) * 6);
@@ -925,7 +938,7 @@ public final class MatiasAbilities {
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.CREEPER_PRIMED, SoundSource.PLAYERS, 1.5F, 0.8F);
         return true;
     }
-    private static boolean slam(ServerPlayer p, boolean fire) {
+    static boolean slam(ServerPlayer p, boolean fire) {
         p.setDeltaMovement(p.getDeltaMovement().x, 1.5, p.getDeltaMovement().z);
         p.hurtMarked = true;
         SLAMS.put(p.getUUID(), new long[] {CharacterAbilities.now(p), fire ? 1 : 0, 0, Float.floatToIntBits(boost)});

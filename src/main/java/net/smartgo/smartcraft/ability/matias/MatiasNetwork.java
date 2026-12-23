@@ -15,7 +15,7 @@ import net.smartgo.smartcraft.SmartCraft;
 /** Matiasmanco's own channel: the client asks, the server checks everything and answers with the whole state. */
 public final class MatiasNetwork {
     private MatiasNetwork() {}
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "matias"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -33,8 +33,15 @@ public final class MatiasNetwork {
     public record Book(int entity, boolean open) {}
     /** Server to everyone near: a player opened his ultimate (the opening pose and, for him, the film shot). */
     public record UltPose(int entity) {}
+    /** Server to everyone near: what his body does as he uses an ability. */
+    public record Gesture(int entity, MatiasGesture gesture) {}
 
     public static void register() {
+        CHANNEL.messageBuilder(Gesture.class, 6, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((m, b) -> { b.writeVarInt(m.entity()); b.writeEnum(m.gesture()); })
+                .decoder(b -> new Gesture(b.readVarInt(), b.readEnum(MatiasGesture.class)))
+                .consumerMainThread((m, c) -> { DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> net.smartgo.smartcraft.client.matias.MatiasGestures.start(m.entity(), m.gesture())); c.get().setPacketHandled(true); })
+                .add();
         CHANNEL.messageBuilder(UltPose.class, 5, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((m, b) -> b.writeVarInt(m.entity()))
                 .decoder(b -> new UltPose(b.readVarInt()))
@@ -88,6 +95,9 @@ public final class MatiasNetwork {
     }
     public static void ultPose(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new UltPose(player.getId()));
+    }
+    public static void gesture(ServerPlayer player, MatiasGesture gesture) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new Gesture(player.getId(), gesture));
     }
     public static void send(Action action) { CHANNEL.sendToServer(action); }
 }

@@ -197,6 +197,12 @@ public final class MatiasActions {
         MatiasData.root(p).remove("recharge");
         MatiasNetwork.sync(p);
     }
+    /** His body goes with the ability: the real attack's own gesture, or the one of its kind. */
+    private static void gesture(ServerPlayer p, MatiasAbilities.Ability ability) {
+        var own = MatiasForeign.gesture(p);
+        var g = own != null ? own : MatiasGesture.of(ability.type());
+        if (g != MatiasGesture.NONE) MatiasNetwork.gesture(p, g);
+    }
     private static void use(ServerPlayer p, long now) {
         if (!set(p) || !MatiasData.bookOpen(p) || AdministrativeEffects.blocksSpecial(p)) return;
         String id = MatiasData.ultId(p);
@@ -212,7 +218,7 @@ public final class MatiasActions {
         if (ability == null) return;
         var recharge = MatiasData.recharge(p);
         if (recharge.getLong(id) > now) { say(p, ability.name().getString() + ": " + (recharge.getLong(id) - now + 19) / 20 + " s", ChatFormatting.GRAY); return; }
-        if (ability.cast().run(p)) { recharge.putLong(id, now + ability.recharge()); MatiasNetwork.sync(p); }
+        if (ability.cast().run(p)) { gesture(p, ability); recharge.putLong(id, now + ability.recharge()); MatiasNetwork.sync(p); }
     }
 
     // ---------------------------------------------------------------- the open book takes his hands

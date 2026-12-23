@@ -67,13 +67,30 @@ Cada habilidad del modpack lleva un **elemento** según su id (`ELEMENTS`, prime
 ### Daño según el ataque real (pedido del usuario, 2026-12-22)
 Los golpes de las habilidades de mobs del modpack escalan con el atributo de ataque del mob: un golpe base de 10 pasa a ser su ataque real y los demás crecen en proporción (`MatiasBalance.BOOST_REFERENCE`), **máximo 30 por golpe** antes de armadura (`BOOST_HIT_CAP`) y nunca menos que el daño base. Vale también para ráfagas, golpes retardados y proyectiles (`MatiasAbilities.boosted`). Las vanilla, SmartCraft y personajes no cambian. No escalan los aliados invocados ni los efectos (veneno, wither, fuego). La embestida de «Esencia» sigue siendo el doble del ataque, ahora de 6 a 30. Un mob que no use el atributo de ataque (daño fijo en su código) se queda con el daño base.
 
+### Ataques reales de los jefes y gestos (pedido del usuario, 2026-12-22)
+Con el mod del jefe instalado, la habilidad robada lanza **sus ataques de verdad** (sus entidades, rayos, partículas y
+sonidos), y cada uso lanza el siguiente de su lista. El nombre sale sobre la barra. Código: `ability/matias/MatiasForeign.java`,
+todo por reflexión: SmartCraft no depende de esos mods. Si falta el mod o cambia una clase, ese ataque se salta (avisa una
+vez en el log) y, si no queda ninguno, se usa la imitación de antes.
+- **Reales:** L_Ender's Cataclysm (12 jefes), Night Lich y Void Blossom, Ferrous Wroughtnaut, Umvuthi, Frostmaw y Naga (sus proyectiles), los 8 de
+  Iron's Spells (el mismo hechizo que `/cast`, sin maná, con su animación), Necromancer/Invoker/Firecaller de Illager
+  Invasion, Iceologer y Wildfire, Sun Spirit y Valkyrie Queen, Electromancer, Hadean Ghast, Devourer of Gods y Azazel.
+- **Adaptados con sus partículas y sonidos** (el suyo solo existe pegado al jefe): Obsidilith, Nether Gauntlet, espinas de Void Blossom, aliento
+  de Frostmaw, vuelo de Naga, Tongbi.
+- **Imitación con la voz de la criatura** (`voice`): el resto. Los proyectiles de Endorah no se usan: hacen 50-80 de daño a todos, también a quien los lanza.
+- **Reglas:** tope de 30 por golpe, no rompen bloques ni dejan fuego, no dañan a Matiasmanco ni a sus mascotas y aliados.
+- «Embestida ardiente» (Pyromancer) falla en servidores dedicados por un error de Iron's (pide una clase del cliente): se salta. En un jugador no se ha probado.
+- **Gestos** (`MatiasGesture`, `client/matias/MatiasGestures`): el brazo libre dispara, golpea el suelo, se alza o va al pecho según la
+  habilidad; lo ven todos. En primera persona se sacude el libro. Valen para todas las habilidades robadas. Los hechizos de Iron's llevan su propia animación.
+- **Prueba:** `MatiasForeignGameTests`. Sin los mods comprueba la imitación; con ellos lanza cada ataque y mide daño, tope, bloques y mascota.
+
 ### Decisiones que inventé
 - Recarga por habilidad dentro del libro según su tipo (`MatiasAbilities.recharge`); las ultis de personajes usan su propia recarga.
 - Con el libro abierto se puede pegar con la mano vacía.
 
 ### Pendiente
 - Probar en el juego (nada probado en el cliente: animación del mortal, HUD, pantalla).
-- Mobs del modpack: hechos por reglas y combinaciones; faltan ataques realmente nuevos (láseres/tentáculos propios, hechizos reales de Iron's Spells) si el usuario los quiere.
+- Mobs del modpack (no jefes): siguen hechos por reglas y combinaciones; los jefes principales ya usan sus ataques reales (arriba).
 - Probar en el juego: espada de Darkgo en miniatura, libro 3D (posición en 1.ª y 3.ª persona), tarjetas nuevas, armadura 3D.
 
 ## Reglas de la definitiva (del pedido del usuario)

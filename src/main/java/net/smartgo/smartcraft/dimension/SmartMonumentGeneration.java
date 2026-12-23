@@ -41,6 +41,7 @@ import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV16;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV17;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV18;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV19;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV20;
 import net.smartgo.smartcraft.worldgen.SmartMonument;
 import net.smartgo.smartcraft.worldgen.SmartMonumentPalette;
 
@@ -51,7 +52,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonumentPalette;
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartMonumentGeneration {
-    public static final int VERSION = 20;
+    public static final int VERSION = 21;
     private static final long TICK_BUDGET_NANOS = 4_000_000L;
     private static final Map<ServerLevel, Queue<ChunkPos>> pending = new ConcurrentHashMap<>();
     private static final Map<ServerLevel, Set<Long>> queued = new ConcurrentHashMap<>();
@@ -64,6 +65,7 @@ public final class SmartMonumentGeneration {
 
     public static final class Data extends SavedData {
         private final Set<Long> generated = new HashSet<>();
+        private final Set<Long> emptyContainment = new HashSet<>();  // version 20: Sector VI still empty
         private final Set<Long> emptyFactory = new HashSet<>();  // version 19: Sector V still empty
         private final Set<Long> emptyLabs = new HashSet<>();     // version 18: Sector IV still empty
         private final Set<Long> uncoloured = new HashSet<>();    // version 17: the sectors before they had colours of their own
@@ -88,6 +90,7 @@ public final class SmartMonumentGeneration {
             int version = tag.getInt("Version");
             for (long key : tag.getLongArray("Chunks")) {
                 if (version >= VERSION) { data.generated.add(key); }
+                else if (version == 20) { data.emptyContainment.add(key); }
                 else if (version == 19) { data.emptyFactory.add(key); }
                 else if (version == 18) { data.emptyLabs.add(key); }
                 else if (version == 17) { data.uncoloured.add(key); }
@@ -108,6 +111,7 @@ public final class SmartMonumentGeneration {
                 else if (version == 2) { data.previous.add(key); }
                 else { data.legacy.add(key); }
             }
+            for (long key : tag.getLongArray("EmptyContainment")) { data.emptyContainment.add(key); }
             for (long key : tag.getLongArray("EmptyFactory")) { data.emptyFactory.add(key); }
             for (long key : tag.getLongArray("EmptyLabs")) { data.emptyLabs.add(key); }
             for (long key : tag.getLongArray("Uncoloured")) { data.uncoloured.add(key); }
@@ -131,6 +135,7 @@ public final class SmartMonumentGeneration {
         }
         @Override public CompoundTag save(CompoundTag tag) {
             tag.putLongArray("Chunks", generated.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("EmptyContainment", emptyContainment.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyFactory", emptyFactory.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyLabs", emptyLabs.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("Uncoloured", uncoloured.stream().mapToLong(Long::longValue).toArray());
@@ -172,6 +177,13 @@ public final class SmartMonumentGeneration {
             return false;
         }
         var plan = SmartMonument.blueprint(chunk);
+        if (data.emptyContainment.remove(chunk.toLong())) {
+            // Sector VI got its rooms; the rest is left alone.
+            if (LegacySmartMonumentV20.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV20.chunk(chunk), plan); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
         if (data.emptyFactory.remove(chunk.toLong())) {
             // Sector V got its rooms; the rest is left alone.
             if (LegacySmartMonumentV19.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV19.chunk(chunk), plan); }

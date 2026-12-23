@@ -206,7 +206,7 @@ final class SmartMonumentTowerHalls {
                 int x = side.getAxis() == Direction.Axis.X ? side.getStepX() > 0 ? INSIDE - 1 : -INSIDE : n, z = side.getAxis() == Direction.Axis.Z ? side.getStepZ() > 0 ? INSIDE - 1 : -INSIDE : n;
                 for (int up : new int[]{12, 7}) { set(x, level + up, z, banner(up == 12, side.getOpposite())); }
             }
-            boolean flat = SmartMonumentSectorOne.contains(ox, oz) || layout >= 16 && SmartMonumentSectorTwo.contains(ox, oz) || layout >= 17 && SmartMonumentSectorThree.contains(ox, oz) || layout >= 19 && SmartMonumentSectorFour.contains(ox, oz) || layout >= 20 && SmartMonumentSectorFive.contains(ox, oz);
+            boolean flat = SmartMonumentSectorOne.contains(ox, oz) || layout >= 16 && SmartMonumentSectorTwo.contains(ox, oz) || layout >= 17 && SmartMonumentSectorThree.contains(ox, oz) || layout >= 19 && SmartMonumentSectorFour.contains(ox, oz) || layout >= 20 && SmartMonumentSectorFive.contains(ox, oz) || layout >= 21 && SmartMonumentSectorSix.contains(ox, oz);
             approach(side, level, GATE, flat && layout >= 16 ? GATE_HIGH + 2 : 40, flat);   // a sector's own rooms keep their ceilings
         }
         // The deck's door: twice as wide as before, under the great square of light. Where there is no deck outside, a window.

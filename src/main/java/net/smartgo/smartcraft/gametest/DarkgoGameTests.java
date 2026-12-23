@@ -177,7 +177,12 @@ public final class DarkgoGameTests {
         var player = watcher(helper);
         Darkgo boss = darkgo(helper);
         int[] max = {0};
-        helper.onEachTick(() -> max[0] = Math.max(max[0], boss.aliveSummons()));
+        // Where each one came out: they walk away from there at once.
+        var cracks = new java.util.HashMap<Integer, net.minecraft.world.phys.Vec3>();
+        helper.onEachTick(() -> {
+            max[0] = Math.max(max[0], boss.aliveSummons());
+            for (Mob m : boss.summons()) cracks.putIfAbsent(m.getId(), m.position());
+        });
         int firstWaveDone = 5 + DarkgoBalance.LEGION_ASCEND_TICKS + DarkgoBalance.LEGION_MAX_ALIVE * DarkgoBalance.LEGION_CRACK_INTERVAL
                 + DarkgoBalance.LEGION_CRACK_TICKS + 4;
         int[] afterKill = {0};
@@ -186,8 +191,8 @@ public final class DarkgoGameTests {
             int alive = boss.aliveSummons();
             var center = helper.absolutePos(new BlockPos(C, 2, C));
             double far = 0;
-            for (Mob m : boss.summons()) {
-                double d = Math.sqrt(Math.pow(m.getX() - center.getX() - .5, 2) + Math.pow(m.getZ() - center.getZ() - .5, 2));
+            for (var at : cracks.values()) {
+                double d = Math.sqrt(Math.pow(at.x - center.getX() - .5, 2) + Math.pow(at.z - center.getZ() - .5, 2));
                 helper.assertTrue(d <= DarkgoBalance.LEGION_MAX_RADIUS + 1.5, "Cracks within 23 blocks, got " + d);
                 far = Math.max(far, d);
             }

@@ -240,8 +240,19 @@ public final class SmartFactoryGameTests {
         helper.assertTrue(copy.heavy() && copy.getMaxHealth() == 160 && copy.getHealth() == 90 && copy.hasRestriction(), "It is saved as it was: " + copy.getHealth());
         heavy.setHealth(160);
         heavy.setTarget(victim);
-        helper.onEachTick(() -> { if (heavy.isAlive()) { heavy.setTarget(victim); } });
-        helper.succeedWhen(() -> helper.assertTrue(victim.getLastDamageSource() != null && victim.getLastDamageSource().getEntity() == heavy && victim.getHealth() < 100, "Not struck yet"));
+        int[] raised = {0};
+        float[] health = {0, 0};
+        helper.onEachTick(() -> {
+            if (heavy.isAlive()) { heavy.setTarget(victim); }
+            if (heavy.raising()) { raised[0]++; health[0] = victim.getHealth(); }
+            else if (raised[0] > 0 && health[1] == 0) { health[1] = health[0] - victim.getHealth(); }
+        });
+        // The arms go up, stay up for as long as its warning lasts, and come down hard.
+        helper.succeedWhen(() -> {
+            helper.assertTrue(raised[0] > 0 && !heavy.raising(), "Its arms do not come down: up for " + raised[0]);
+            helper.assertTrue(raised[0] >= SmartGuardian.WINDUP - 2 && raised[0] <= SmartGuardian.WINDUP + 2, "Up for " + raised[0]);
+            helper.assertTrue(health[1] >= 8, "The blow took " + health[1]);
+        });
     }
 
     @GameTest(template = "test/empty", batch = "smart_factory_upgrade", timeoutTicks = 400)

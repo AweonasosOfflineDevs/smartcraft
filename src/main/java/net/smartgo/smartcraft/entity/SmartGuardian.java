@@ -70,6 +70,8 @@ public class SmartGuardian extends Monster {
     @Override public EntityDimensions getDimensions(Pose pose) { return heavy() ? super.getDimensions(pose).scale(HEAVY_SCALE) : super.getDimensions(pose); }
 
     public boolean heavy() { return entityData.get(HEAVY); }
+    /** Whether its arms are up, about to strike the ground. */
+    public boolean raising() { return entityData.get(RAISING); }
     /** Makes this one armoured, with full health. */
     public void makeHeavy() {
         entityData.set(HEAVY, true);
@@ -95,15 +97,18 @@ public class SmartGuardian extends Monster {
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         if (!heavy()) { return; }
-        if (windup > 0) {
-            getNavigation().stop();
-            if (--windup == 0) { entityData.set(RAISING, false); rest = REST; strike(); }
-        } else if (rest > 0) { rest--; }
+        if (rest > 0) { rest--; }
         else if (getTarget() != null && getTarget().isAlive() && onGround() && distanceToSqr(getTarget()) < REACH * REACH) {
             windup = WINDUP;
+            getNavigation().stop();
             entityData.set(RAISING, true);
             playSound(SoundEvents.PISTON_EXTEND, 1.5F, 0.5F);
         }
+    }
+    /** The warning runs here and not with the rest of its mind, which stops while it cannot move. */
+    @Override public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide && windup > 0 && isAlive() && --windup == 0) { entityData.set(RAISING, false); rest = REST; strike(); }
     }
     /** The blow: whoever is close and on the ground is hurt and thrown up. */
     private void strike() {

@@ -166,6 +166,11 @@ public class ModBlocks {
     public static final RegistryObject<Block> SMART_BREAKER = registerBlock("smart_breaker", () -> new net.smartgo.smartcraft.block.custom.SmartBreakerBlock(sealed().noOcclusion().lightLevel(state -> 9)));
     public static final RegistryObject<Block> SMART_CONVEYOR = registerBlock("smart_conveyor", () -> new net.smartgo.smartcraft.block.custom.SmartConveyorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
             .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK)));
+    /** The Fractured Containment (Sector VI): its four anchors, and what they hold back. */
+    public static final RegistryObject<Block> SMART_ANCHOR = registerBlock("smart_anchor", () -> new net.smartgo.smartcraft.block.custom.SmartAnchorBlock(sealed().noOcclusion()
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartAnchorBlock.LIT) ? 14 : 5)));
+    public static final RegistryObject<Block> SMART_RIFT = registerBlock("smart_rift", () -> new net.smartgo.smartcraft.block.custom.SmartRiftBlock(sealed().noOcclusion().noCollission()
+            .mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).sound(net.minecraft.world.level.block.SoundType.AMETHYST).lightLevel(state -> 11)));
     private static BlockBehaviour.Properties sealed() {
         return BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).strength(-1, 3600000).noLootTable()
                 .sound(net.minecraft.world.level.block.SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(state -> 5);

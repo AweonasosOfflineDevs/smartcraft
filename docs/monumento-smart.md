@@ -1,4 +1,4 @@
-# Monumento Smart gigante (versión 20)
+# Monumento Smart gigante (versión 21)
 
 El centro del cubo está en **(1280,1536,-1792)** de smartcraft:smart. En la versión 11 todo el
 monumento, junto con la capa de nubes y su niebla, volvió a su altura original: entre las
@@ -133,6 +133,8 @@ Para visitar el tramo oriental del anillo:
   la encienden por partes. Detalle en `docs/sector-2-planta.md`.
 - **Sector III — Prisión** (versión 17, `SmartMonumentSectorThree`): el sur, con un pozo de nueve niveles de celdas y tres
   llaves. Detalle en `docs/sector-3-prision.md`.
+- **Sector VI, la Contención fracturada** (versión 21): 21 plantas, la grieta y cuatro anclas, al noroeste. Detalle en
+  `docs/sector-6-contencion.md`.
 - **Sector V, la Fábrica de guardianes** (versión 20): 30 plantas, el Titán y tres líneas de producción, al oeste. Detalle en
   `docs/sector-5-fabrica.md`.
 - **Sector IV, los Laboratorios** (versión 19): 23 plantas y una esfera de contención en el tramo roto. Detalle en
@@ -202,6 +204,7 @@ anillo antiguo que siguen intactos y que el diseño nuevo no ocupa. Después de 
 pasada, los cambios del jugador se conservan. Se respetan los contenedores.
 Los chunks de la versión 18 solo cambian en el Sector IV (`LegacySmartMonumentV18`).
 Los chunks de la versión 17 solo cambian en los tres primeros sectores (`LegacySmartMonumentV17`).
+Los chunks de la versión 20 solo cambian si tocan el Sector VI (`LegacySmartMonumentV20`, `docs/sector-6-contencion.md`).
 Los chunks de la versión 19 solo cambian si tocan el Sector V, la fábrica (`LegacySmartMonumentV19`, `docs/sector-5-fabrica.md`).
 Los chunks de la versión 16 solo cambian si tocan el Sector III (`LegacySmartMonumentV16`).
 Los chunks de la versión 15 solo cambian si tocan el Sector II o una torre (`LegacySmartMonumentV15`).

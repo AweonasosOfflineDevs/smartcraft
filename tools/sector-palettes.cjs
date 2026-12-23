@@ -10,7 +10,9 @@ const COLOURS = {
     frost: {dye: 'light_blue', stone: ['1a1f30', '2a3450', '3f4d74', '596b9a', '788cba', '9cafd6', 'c9d6f0'], light: ['3a6484', '6a9cc4', '9ccdee', 'cdeaff', 'ffffff']},
     toxic: {dye: 'lime', stone: ['12190c', '22300f', '3a5219', '588024', '7cab32', 'a2d04e', 'cdee82'], light: ['2c6a08', '4fa312', '83d81f', 'b9f75a', 'f2ffcc']},
     // Fire: redder than the hangar's amber. Its dye would be amber's, so it is made with blaze powder.
-    ember: {dye: 'orange', with: 'minecraft:blaze_powder', stone: ['1e0b07', '3a1509', '64220d', '953812', 'c25218', 'e4762c', 'f8a654'], light: ['7c1e02', 'c63c04', 'f2640c', 'ff9c3a', 'ffe4b8']}};
+    ember: {dye: 'orange', with: 'minecraft:blaze_powder', stone: ['1e0b07', '3a1509', '64220d', '953812', 'c25218', 'e4762c', 'f8a654'], light: ['7c1e02', 'c63c04', 'f2640c', 'ff9c3a', 'ffe4b8']},
+    // The Rift's own light. Bluer than the masonry outside, which is a reddish purple.
+    violet: {dye: 'purple', stone: ['0e0822', '1c1042', '301b6c', '4a2c9c', '6942cc', '8f68ee', 'bda2ff'], light: ['2c0a94', '5a18e4', '8c44ff', 'bb86ff', 'efe2ff']}};
 // Each source texture's share of the ramp: the giant-block pixel art of the walls needs them clearly apart.
 const STONES = {stone: ['smart_polished_stone', .12, .55], bricks: ['smart_ancient_bricks', .22, .72], pavement: ['smart_ancient_pavement', .38, .84]};
 

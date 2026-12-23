@@ -136,6 +136,8 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.MUTANT_SAMPLE.get());
                         output.accept(ModBlocks.SMART_BREAKER.get());
                         output.accept(ModBlocks.SMART_CONVEYOR.get());
+                        output.accept(ModBlocks.SMART_ANCHOR.get());
+                        output.accept(ModBlocks.SMART_RIFT.get());
                         output.accept(ModBlocks.SMART_PIPE.get());
                          output.accept(ModBlocks.SMART_ENERGY_EMITTER.get());
                         output.accept(ModBlocks.SMART_PILLAR.get());
@@ -166,6 +168,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SMART_SKELETON_SPAWN_EGG.get());
                         output.accept(ModItems.SMART_CREEPER_SPAWN_EGG.get());
                         output.accept(ModItems.SMART_GUARDIAN_SPAWN_EGG.get());
+                        output.accept(ModItems.RIFT_STALKER_SPAWN_EGG.get());
                         output.accept(ModItems.DARKGO_SPAWN_EGG.get());
                         output.accept(ModItems.CUY_SPAWN_EGG.get());
                         output.accept(ModItems.TENKSIT_SPAWN_EGG.get());

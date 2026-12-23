@@ -71,7 +71,7 @@ public final class SmartSectorColourGameTests {
     @GameTest(template = "test/empty", batch = "smart_colours", timeoutTicks = 100)
     public static void airKnowsItsSector(GameTestHelper helper) {
         int[][] places = {{720, 64, 0, 1}, {720, 20, 60, 1}, {650, 66, 336, 2}, {384, 20, 600, 2}, {0, -60, 720, 3}, {0, -130, 720, 3}, {-220, -130, 700, 3},
-                {0, 40, 0, 0}, {720, 130, 0, 0}, {0, 20, 720, 0}, {-720, -160, 0, 5}, {-660, -200, 220, 5}, {-720, -60, 0, 0}, {900, 60, 0, 0}, {0, -260, 720, 0}, {-384, -90, 600, 4}, {-600, -140, 384, 4}, {-537, -127, 536, 4}, {-537, -60, 536, 0}};
+                {0, 40, 0, 0}, {720, 130, 0, 0}, {0, 20, 720, 0}, {-720, -160, 0, 5}, {-660, -200, 220, 5}, {-720, -60, 0, 0}, {900, 60, 0, 0}, {0, -260, 720, 0}, {-384, -90, 600, 4}, {-600, -140, 384, 4}, {-537, -127, 536, 4}, {-384, -80, -600, 6}, {-600, -140, -384, 6}, {-537, -127, -537, 6}, {-537, -60, 536, 0}};
         for (int[] p : places) {
             int sector = SmartMonumentPalette.sectorAt(SmartMonument.CENTER.getX() + p[0], SmartMonument.CENTER.getY() + p[1], SmartMonument.CENTER.getZ() + p[2]);
             helper.assertTrue(sector == p[3], "At " + p[0] + " " + p[1] + " " + p[2] + " the sector should be " + p[3] + ", found " + sector);

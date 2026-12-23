@@ -10,9 +10,10 @@ import static net.smartgo.smartcraft.worldgen.SmartMonumentCanvas.*;
 import static net.smartgo.smartcraft.worldgen.SmartMonumentShape.*;
 
 /**
- * Rooms, stairs, doors and furniture for the sectors on the ring's western side (IV, V), written in a frame of their own:
+ * Rooms, stairs, doors and furniture for the sectors on the ring's western side (IV, V, VI), written in a frame of their own:
  * v runs across the band outwards and u along it, so the same room can be built whichever way the band turns. With
- * {@code a}, u is -1 - x and v is z; without it, u is z and v is -1 - x. Changing anything here changes the sectors built
+ * {@code a}, u is -1 - x and v is z; without it, u is z and v is -1 - x. North of the middle
+ * ({@code north}) z is mirrored too: -1 - z takes its place. Changing anything here changes the sectors built
  * with it: that needs a new layout, as in {@link SmartMonumentShape#chunk}.
  */
 abstract class SmartMonumentFrame {
@@ -20,11 +21,13 @@ abstract class SmartMonumentFrame {
     interface Space { int u0(); int u1(); int v0(); int v1(); int y(); int high(); int style(); /** No wall at u1. */ default boolean open() { return false; } }
     interface Rect { void at(int x0, int x1, int z0, int z1); }
 
-    final SmartMonumentCanvas c; final boolean a; final Direction fwd, back, out, in; final BlockState glazing;
+    final SmartMonumentCanvas c; final boolean a, north; final Direction fwd, back, out, in; final BlockState glazing;
     private final SectorColour colour;
-    SmartMonumentFrame(SmartMonumentCanvas c, boolean a, SectorColour colour, Block glass) {
-        this.c = c; this.a = a; this.colour = colour; glazing = b(glass);
-        fwd = a ? Direction.WEST : Direction.SOUTH; out = a ? Direction.SOUTH : Direction.WEST; back = fwd.getOpposite(); in = out.getOpposite();
+    SmartMonumentFrame(SmartMonumentCanvas c, boolean a, SectorColour colour, Block glass) { this(c, a, false, colour, glass); }
+    SmartMonumentFrame(SmartMonumentCanvas c, boolean a, boolean north, SectorColour colour, Block glass) {
+        this.c = c; this.a = a; this.north = north; this.colour = colour; glazing = b(glass);
+        Direction along = north ? Direction.NORTH : Direction.SOUTH;
+        fwd = a ? Direction.WEST : along; out = a ? along : Direction.WEST; back = fwd.getOpposite(); in = out.getOpposite();
     }
     static BlockState b(Block block) { return block.defaultBlockState(); }
     static BlockState gocum() { return b(ModBlocks.DARKGOCUM.get()); }
@@ -32,12 +35,12 @@ abstract class SmartMonumentFrame {
     /** Every other lamp of the ceilings, which a sector may link to its mission. */
     abstract void lit(int u, int y, int v);
     int x(int u, int v) { return -1 - (a ? u : v); }
-    int z(int u, int v) { return a ? v : u; }
+    int z(int u, int v) { int z = a ? v : u; return north ? -1 - z : z; }
     void set(int u, int y, int v, BlockState s) { c.set(x(u, v), y, z(u, v), s); }
     void set(int u, int y, int v, Block block) { set(u, y, v, b(block)); }
     /** Paint takes (u, y, v). */
     void paint(int u0, int u1, int y0, int y1, int v0, int v1, Paint p) {
-        c.paint(x(u0, v0), x(u1, v1), y0, y1, z(u0, v0), z(u1, v1), (x, y, z) -> p.at(a ? -1 - x : z, y, a ? z : -1 - x));
+        c.paint(x(u0, v0), x(u1, v1), y0, y1, z(u0, v0), z(u1, v1), (x, y, z) -> { int w = north ? -1 - z : z; return p.at(a ? -1 - x : w, y, a ? w : -1 - x); });
     }
     void box(int u0, int u1, int y0, int y1, int v0, int v1, BlockState s) { paint(u0, u1, y0, y1, v0, v1, (u, y, v) -> s); }
     void box(int u0, int u1, int y0, int y1, int v0, int v1, Block block) { box(u0, u1, y0, y1, v0, v1, b(block)); }

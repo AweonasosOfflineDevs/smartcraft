@@ -70,6 +70,11 @@ public final class ModEntities {
             () -> EntityType.Builder.of(HeadCrawler::new, MobCategory.MONSTER).sized(0.5F, 0.5F)
                     .clientTrackingRange(10).build(SmartCraft.MOD_ID + ":head_crawler"));
 
+    /** What comes out of the Rift in the ring's Sector VI: it steps from one place to another (docs/sector-6-contencion.md). */
+    public static final RegistryObject<EntityType<RiftStalker>> RIFT_STALKER = TYPES.register("rift_stalker",
+            () -> EntityType.Builder.of(RiftStalker::new, MobCategory.MONSTER).sized(0.7F, 2.3F).fireImmune()
+                    .clientTrackingRange(8).build(SmartCraft.MOD_ID + ":rift_stalker"));
+
     /** Smart guardian: what the factory of the ring's Sector V turns out; also a bigger, armoured one (docs/sector-5-fabrica.md). */
     public static final RegistryObject<EntityType<SmartGuardian>> SMART_GUARDIAN = TYPES.register("smart_guardian",
             () -> EntityType.Builder.of(SmartGuardian::new, MobCategory.MONSTER).sized(0.9F, 2.1F).fireImmune()
@@ -110,6 +115,7 @@ public final class ModEntities {
         event.put(ALANREYES.get(), Alanreyes.createAttributes().build());
         event.put(ALANREYES_KING.get(), AlanreyesKing.createAttributes().build());
         event.put(HEAD_CRAWLER.get(), HeadCrawler.createAttributes().build());
+        event.put(RIFT_STALKER.get(), RiftStalker.createAttributes().build());
         event.put(SMART_GUARDIAN.get(), SmartGuardian.createAttributes().build());
         event.put(TENKSIT.get(), Tenksit.createAttributes().build());
     }

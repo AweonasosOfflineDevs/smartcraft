@@ -60,6 +60,7 @@ public final class SmartReliefModel extends BakedModelWrapper<BakedModel> {
     @SubscribeEvent public static void wrap(ModelEvent.ModifyBakingResult event) {
         wrap(event, ModBlocks.SMART_FLOATING_STONE.get(), 2.0F);
         wrap(event, ModBlocks.SMART_RESONATOR.get(), 2.0F);
+        for (var colour : net.smartgo.smartcraft.block.SectorColour.values()) { wrap(event, colour.light(), 2.0F); }
         wrap(event, ModBlocks.SMART_RUNE_BRICKS.get(), 1.5F);
     }
 

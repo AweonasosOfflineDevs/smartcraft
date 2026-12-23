@@ -223,6 +223,44 @@ public final class MatiasmancoGameTests {
         });
     }
 
+    /** The hits of a modpack creature's ability follow its real attack: direct, capped, delayed and by projectile. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "matias_borrow")
+    public static void modpackAbilitiesHitLikeTheRealCreature(GameTestHelper helper) {
+        helper.assertTrue(MatiasAbilities.boostFor(3) == 1 && MatiasAbilities.boostFor(14) == 1.4F, "weak creatures never lower the damage");
+        var p = matias(helper, 2, 4);
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(5, 2, 4));
+        golem.setNoAi(true);
+        golem.setPersistenceRequired();
+        var level = helper.getLevel();
+        helper.runAfterDelay(70, () -> {
+            var axe = MatiasAbilities.get("minecraft:vindicator", level).cast();
+            axe.run(p);
+            near(helper, golem, 20, "unboosted axe");
+            MatiasAbilities.boosted(1.4F, () -> axe.run(p));
+            near(helper, golem, 28, "axe of a creature with 14 attack");
+            MatiasAbilities.boosted(5, () -> axe.run(p));
+            near(helper, golem, 30, "capped");
+            MatiasAbilities.boosted(2, () -> MatiasAbilities.get("minecraft:guardian", level).cast().run(p));
+            helper.runAfterDelay(25, () -> {
+                near(helper, golem, 28, "the laser remembers it when it fires");
+                golem.invulnerableTime = 0;
+                p.setXRot(5);
+                MatiasAbilities.boosted(3, () -> MatiasAbilities.get("minecraft:pillager", level).cast().run(p));
+                helper.runAfterDelay(15, () -> {
+                    float lost = golem.getMaxHealth() - golem.getHealth();
+                    helper.assertTrue(lost > 14 && lost <= 30.01F, "the bolts carry it: " + lost);
+                    done(helper, p);
+                });
+            });
+        });
+    }
+    /** The golem lost this much since it was last full, and is healed. */
+    private static void near(GameTestHelper helper, net.minecraft.world.entity.LivingEntity golem, float expected, String what) {
+        float lost = golem.getMaxHealth() - golem.getHealth();
+        golem.setHealth(golem.getMaxHealth());
+        helper.assertTrue(Math.abs(lost - expected) < .6F, what + ": " + lost + " instead of " + expected);
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 20, batch = "matias_borrow")
     public static void modpackCreaturesHaveAbilities(GameTestHelper helper) {
         var level = helper.getLevel();

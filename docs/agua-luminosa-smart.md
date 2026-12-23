@@ -34,6 +34,10 @@ Los cristales mantienen su configuración independiente: emisión normal 11 y ma
 
 En el ajuste de translucidez se conservaron exactamente los PNG y `.mcmeta` proporcionados de still y flow. No se modificaron velocidad del fluido, propagación, caídas, cubeta, natación ni interacción con lava.
 
+## Regeneración II (pedido del usuario, 2026-12-22)
+
+Estar dentro del Aguabendita (fuente o corriente, en cualquier dimensión) da **Regeneración II** a los jugadores (`fluid/SmartWaterHealing.java`): medio corazón cada 1,25 s, sin partículas; al salir dura como mucho 5 s más. No quita una regeneración más fuerte. Los mobs no la reciben, para que los jefes no se curen en ella.
+
 ## Generación existente
 
 El Bosque carmesí conserva su red de lagos, ríos profundos y riachuelos estrechos, con enlaces y bifurcaciones entre chunks. El agua tiene prioridad sobre árboles y cristales. Las cascadas requieren un lago receptor y las lagunas de islas pueden completarse cuando sus vecinos ya están cargados. La lava del bosque se convierte en agua Smart; Tierras fracturadas conserva su lava.

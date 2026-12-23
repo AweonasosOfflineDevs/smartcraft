@@ -1,0 +1,1 @@
+{"parent":"smartcraft:block/smart_valve","display":{"gui":{"rotation":[20,160,0],"scale":[0.62,0.62,0.62]},"ground":{"scale":[0.3,0.3,0.3]},"fixed":{"scale":[0.6,0.6,0.6]},"firstperson_righthand":{"rotation":[0,160,0],"scale":[0.35,0.35,0.35]},"thirdperson_righthand":{"rotation":[60,160,0],"scale":[0.35,0.35,0.35]}}}

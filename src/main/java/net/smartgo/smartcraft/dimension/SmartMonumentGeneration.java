@@ -35,7 +35,14 @@ import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV10;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV11;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV12;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV13;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV14;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV15;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV16;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV17;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV18;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV19;
 import net.smartgo.smartcraft.worldgen.SmartMonument;
+import net.smartgo.smartcraft.worldgen.SmartMonumentPalette;
 
 /**
  * New chunks receive the ring from the smart_monument worldgen feature. This retrofit completes
@@ -44,7 +51,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonument;
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartMonumentGeneration {
-    public static final int VERSION = 14;
+    public static final int VERSION = 20;
     private static final long TICK_BUDGET_NANOS = 4_000_000L;
     private static final Map<ServerLevel, Queue<ChunkPos>> pending = new ConcurrentHashMap<>();
     private static final Map<ServerLevel, Set<Long>> queued = new ConcurrentHashMap<>();
@@ -57,6 +64,12 @@ public final class SmartMonumentGeneration {
 
     public static final class Data extends SavedData {
         private final Set<Long> generated = new HashSet<>();
+        private final Set<Long> emptyFactory = new HashSet<>();  // version 19: Sector V still empty
+        private final Set<Long> emptyLabs = new HashSet<>();     // version 18: Sector IV still empty
+        private final Set<Long> uncoloured = new HashSet<>();    // version 17: the sectors before they had colours of their own
+        private final Set<Long> emptyPrison = new HashSet<>();   // version 16: Sector III still empty
+        private final Set<Long> emptyPlant = new HashSet<>();   // version 15: the hangar and the towers as now, Sector II still empty
+        private final Set<Long> tiltedHangar = new HashSet<>(); // version 14: the hangar on tilted floors, the towers empty shafts
         private final Set<Long> emptySectors = new HashSet<>();  // version 13: the current ring before the hangar's interior
         private final Set<Long> narrowTowers = new HashSet<>();  // version 12: the arena, 48-wide towers on the bridges, old broken spans
         private final Set<Long> plainPlatform = new HashSet<>(); // version 11: the same ring with the old plain central platform
@@ -75,6 +88,12 @@ public final class SmartMonumentGeneration {
             int version = tag.getInt("Version");
             for (long key : tag.getLongArray("Chunks")) {
                 if (version >= VERSION) { data.generated.add(key); }
+                else if (version == 19) { data.emptyFactory.add(key); }
+                else if (version == 18) { data.emptyLabs.add(key); }
+                else if (version == 17) { data.uncoloured.add(key); }
+                else if (version == 16) { data.emptyPrison.add(key); }
+                else if (version == 15) { data.emptyPlant.add(key); }
+                else if (version == 14) { data.tiltedHangar.add(key); }
                 else if (version == 13) { data.emptySectors.add(key); }
                 else if (version == 12) { data.narrowTowers.add(key); }
                 else if (version == 11) { data.plainPlatform.add(key); }
@@ -89,6 +108,12 @@ public final class SmartMonumentGeneration {
                 else if (version == 2) { data.previous.add(key); }
                 else { data.legacy.add(key); }
             }
+            for (long key : tag.getLongArray("EmptyFactory")) { data.emptyFactory.add(key); }
+            for (long key : tag.getLongArray("EmptyLabs")) { data.emptyLabs.add(key); }
+            for (long key : tag.getLongArray("Uncoloured")) { data.uncoloured.add(key); }
+            for (long key : tag.getLongArray("EmptyPrison")) { data.emptyPrison.add(key); }
+            for (long key : tag.getLongArray("EmptyPlant")) { data.emptyPlant.add(key); }
+            for (long key : tag.getLongArray("TiltedHangar")) { data.tiltedHangar.add(key); }
             for (long key : tag.getLongArray("EmptySectors")) { data.emptySectors.add(key); }
             for (long key : tag.getLongArray("NarrowTowers")) { data.narrowTowers.add(key); }
             for (long key : tag.getLongArray("PlainPlatform")) { data.plainPlatform.add(key); }
@@ -106,6 +131,12 @@ public final class SmartMonumentGeneration {
         }
         @Override public CompoundTag save(CompoundTag tag) {
             tag.putLongArray("Chunks", generated.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("EmptyFactory", emptyFactory.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("EmptyLabs", emptyLabs.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("Uncoloured", uncoloured.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("EmptyPrison", emptyPrison.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("EmptyPlant", emptyPlant.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("TiltedHangar", tiltedHangar.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptySectors", emptySectors.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("NarrowTowers", narrowTowers.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("PlainPlatform", plainPlatform.stream().mapToLong(Long::longValue).toArray());
@@ -124,6 +155,9 @@ public final class SmartMonumentGeneration {
         }
     }
 
+    /** Whether the ring's blocks in this chunk are in place and up to date. */
+    static boolean ready(ServerLevel level, ChunkPos chunk) { return data(level).generated.contains(chunk.toLong()); }
+
     private static Data data(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(Data::load, Data::new, "smartcraft_monument");
     }
@@ -138,8 +172,50 @@ public final class SmartMonumentGeneration {
             return false;
         }
         var plan = SmartMonument.blueprint(chunk);
+        if (data.emptyFactory.remove(chunk.toLong())) {
+            // Sector V got its rooms; the rest is left alone.
+            if (LegacySmartMonumentV19.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV19.chunk(chunk), plan); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
+        if (data.emptyLabs.remove(chunk.toLong())) {
+            // Sector IV got its rooms; the rest is left alone.
+            if (LegacySmartMonumentV18.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV18.chunk(chunk), plan); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
+        if (data.uncoloured.remove(chunk.toLong())) {
+            // The sectors got their colours; the rest is left alone.
+            if (LegacySmartMonumentV17.differs(chunk)) { var old = LegacySmartMonumentV17.chunk(chunk); upgrade(level, chunk, old, plan); SmartMonumentPalette.relight(level, chunk, old, SmartPlant.CIRCUITS.applied(level, chunk)); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
+        if (data.emptyPrison.remove(chunk.toLong())) {
+            // Sector III got its rooms; the rest is left alone.
+            if (LegacySmartMonumentV16.differs(chunk)) { var old = LegacySmartMonumentV16.chunk(chunk); upgrade(level, chunk, old, plan); SmartMonumentPalette.relight(level, chunk, old, SmartPlant.CIRCUITS.applied(level, chunk)); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
+        if (data.emptyPlant.remove(chunk.toLong())) {
+            // Sector II got its rooms; the rest is left alone.
+            if (LegacySmartMonumentV15.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV15.chunk(chunk), plan); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
+        if (data.tiltedHangar.remove(chunk.toLong())) {
+            // The hangar was rebuilt on level floors and the towers got their insides; the rest is left alone.
+            if (LegacySmartMonumentV14.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV14.chunk(chunk), plan); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
         if (data.emptySectors.remove(chunk.toLong())) {
-            // Only the hangar sector's interior is new; the rest is left alone.
+            // Only the hangar sector's interior and the towers' are new; the rest is left alone.
             if (LegacySmartMonumentV13.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV13.chunk(chunk), plan); }
             data.generated.add(chunk.toLong());
             data.setDirty();
@@ -189,6 +265,11 @@ public final class SmartMonumentGeneration {
         // current band has air (v5 towers were narrower but taller in places).
         // Also for unrecorded chunks: one may have been built by an older worldgen feature and
         // unloaded before its first retrofit pass.
+        removeUnused(level, chunk, LegacySmartMonumentV18.chunk(chunk), plan);
+        removeUnused(level, chunk, LegacySmartMonumentV17.chunk(chunk), plan);
+        removeUnused(level, chunk, LegacySmartMonumentV16.chunk(chunk), plan);
+        removeUnused(level, chunk, LegacySmartMonumentV15.chunk(chunk), plan);
+        removeUnused(level, chunk, LegacySmartMonumentV14.chunk(chunk), plan);
         removeUnused(level, chunk, LegacySmartMonumentV13.chunk(chunk), plan);
         removeUnused(level, chunk, LegacySmartMonumentV12.chunk(chunk), plan);
         removeUnused(level, chunk, LegacySmartMonumentV11.chunk(chunk), plan);
@@ -206,7 +287,7 @@ public final class SmartMonumentGeneration {
             if (!inside(pos, chunk) || level.isOutsideBuildHeight(pos)) { continue; }
             // Preserve containers; chunks already built by worldgen need no writes at all.
             BlockState current = level.getBlockState(pos);
-            if (current != entry.getValue() && level.getBlockEntity(pos) == null) { level.setBlock(pos, entry.getValue(), 2); }
+            if (current != entry.getValue() && level.getBlockEntity(pos) == null) { level.setBlock(pos, entry.getValue(), 2); SmartMonument.fill(level, pos, entry.getValue()); }
         }
         data.generated.add(chunk.toLong());
         data.setDirty();
@@ -221,10 +302,10 @@ public final class SmartMonumentGeneration {
         removeUnused(level, chunk, old, plan);
         for (var entry : plan.entrySet()) {
             BlockPos pos = entry.getKey();
-            if (!inside(pos, chunk) || level.isOutsideBuildHeight(pos) || level.getBlockEntity(pos) != null) { continue; }
+            if (!inside(pos, chunk) || level.isOutsideBuildHeight(pos)) { continue; }
             BlockState current = level.getBlockState(pos), was = old.get(pos);
-            if (current == entry.getValue()) { continue; }
-            if (was == null ? current.isAir() : current.is(was.getBlock())) { level.setBlock(pos, entry.getValue(), 2); }
+            if (current == entry.getValue() || used(level, pos, current, was)) { continue; }
+            if (was == null ? current.isAir() : current.is(was.getBlock())) { level.setBlock(pos, entry.getValue(), 2); SmartMonument.fill(level, pos, entry.getValue()); }
         }
     }
 
@@ -232,9 +313,23 @@ public final class SmartMonumentGeneration {
     private static void removeUnused(ServerLevel level, ChunkPos chunk, Map<BlockPos, BlockState> old, Map<BlockPos, BlockState> plan) {
         for (var entry : old.entrySet()) {
             BlockPos pos = entry.getKey();
-            if (!inside(pos, chunk) || plan.containsKey(pos) || level.getBlockEntity(pos) != null) { continue; }
-            if (level.getBlockState(pos).is(entry.getValue().getBlock())) { level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2); }
+            if (!inside(pos, chunk) || plan.containsKey(pos)) { continue; }
+            BlockState current = level.getBlockState(pos);
+            if (!used(level, pos, current, entry.getValue()) && current.is(entry.getValue().getBlock())) { level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2); }
         }
+    }
+
+    /**
+     * Whether a block entity must be left alone. Furniture the ring itself placed (furnaces, lecterns, banners) goes
+     * with the room it belonged to, as long as nobody has put anything in it.
+     */
+    private static boolean used(ServerLevel level, BlockPos pos, BlockState current, BlockState was) {
+        var entity = level.getBlockEntity(pos);
+        if (entity == null) { return false; }
+        if (was == null || !current.is(was.getBlock())) { return true; }
+        if (entity instanceof net.minecraft.world.level.block.entity.LecternBlockEntity lectern) { return lectern.hasBook(); }
+        if (entity instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) { return true; }
+        return entity instanceof net.minecraft.world.Container container && !container.isEmpty();
     }
 
     private static boolean inside(BlockPos pos, ChunkPos chunk) {

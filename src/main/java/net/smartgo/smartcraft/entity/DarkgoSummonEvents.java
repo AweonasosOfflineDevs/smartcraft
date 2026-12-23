@@ -35,9 +35,9 @@ public final class DarkgoSummonEvents {
         if (event.getLevel().isClientSide) return;
         // loadedFromDisk: a summon saved with its chunk whose cast is gone. Fresh spawns always have a running cast.
         if (event.loadedFromDisk() && (orphan(event.getEntity()) || guard(event.getEntity()))) { event.setCanceled(true); return; }
-        // The Smart ring is Darkgo's: no mob appears there (natural spawns, spawners, eggs...) but him and his own.
+        // The Smart ring is Darkgo's: no mob appears there (natural spawns, spawners, eggs...) but him, his own and the Prison's.
         Entity entity = event.getEntity();
-        if (!event.loadedFromDisk() && entity instanceof net.minecraft.world.entity.Mob && !(entity instanceof Darkgo) && cast(entity) == null && !guard(entity)
+        if (!event.loadedFromDisk() && entity instanceof net.minecraft.world.entity.Mob && !(entity instanceof Darkgo) && cast(entity) == null && !guard(entity) && !net.smartgo.smartcraft.dimension.SmartPrison.belongs(entity)
                 && event.getLevel().dimension() == net.smartgo.smartcraft.dimension.SmartDimensionTravel.SMART && inRing(entity)) event.setCanceled(true);
     }
     /** Within the monument's ring (its band, the hole and the central arena), up at its height. */

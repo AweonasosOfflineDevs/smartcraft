@@ -70,6 +70,11 @@ public final class ModEntities {
             () -> EntityType.Builder.of(HeadCrawler::new, MobCategory.MONSTER).sized(0.5F, 0.5F)
                     .clientTrackingRange(10).build(SmartCraft.MOD_ID + ":head_crawler"));
 
+    /** Smart guardian: what the factory of the ring's Sector V turns out; also a bigger, armoured one (docs/sector-5-fabrica.md). */
+    public static final RegistryObject<EntityType<SmartGuardian>> SMART_GUARDIAN = TYPES.register("smart_guardian",
+            () -> EntityType.Builder.of(SmartGuardian::new, MobCategory.MONSTER).sized(0.9F, 2.1F).fireImmune()
+                    .clientTrackingRange(8).build(SmartCraft.MOD_ID + ":smart_guardian"));
+
     /** Alanreyes' silk cocoon around a player on Piso 3 (no AI, no attributes, not saved). */
     public static final RegistryObject<EntityType<SilkCocoon>> SILK_COCOON = TYPES.register("silk_cocoon",
             () -> EntityType.Builder.<SilkCocoon>of(SilkCocoon::new, MobCategory.MISC).sized(1.0F, 2.25F).fireImmune()
@@ -105,6 +110,7 @@ public final class ModEntities {
         event.put(ALANREYES.get(), Alanreyes.createAttributes().build());
         event.put(ALANREYES_KING.get(), AlanreyesKing.createAttributes().build());
         event.put(HEAD_CRAWLER.get(), HeadCrawler.createAttributes().build());
+        event.put(SMART_GUARDIAN.get(), SmartGuardian.createAttributes().build());
         event.put(TENKSIT.get(), Tenksit.createAttributes().build());
     }
     @SubscribeEvent public static void spawns(SpawnPlacementRegisterEvent event) {

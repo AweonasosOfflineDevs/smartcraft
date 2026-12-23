@@ -59,7 +59,7 @@ public final class SmartMonumentGameTests {
         var tower = SmartMonument.blueprint(new ChunkPos(new BlockPos(tx, 0, tz)));
         var face = SmartMonument.blueprint(new ChunkPos(new BlockPos(tx + 35, 0, tz)));
         helper.assertTrue(face.containsKey(new BlockPos(tx + 35, floor + 45, tz)), "Tower base reaches 35 blocks from its axis");
-        helper.assertTrue(!tower.containsKey(new BlockPos(tx, floor + 45, tz)), "Tower stairwell is hollow");
+        helper.assertTrue(tower.get(new BlockPos(tx, floor + 36, tz)) != null && !tower.containsKey(new BlockPos(tx + 6, floor + 40, tz + 7)), "The tower's stairs wind around a solid column in an open well");
         helper.succeed();
     }
 
@@ -83,9 +83,9 @@ public final class SmartMonumentGameTests {
         helper.assertTrue(east.keySet().stream().anyMatch(pos -> pos.getX() == SmartMonument.CENTER.getX() + SmartMonument.RADIUS - 80),
                 "The ring band must be monumental: masonry 80 blocks inward from its outer face");
         // Two-level hollow band: roof, upper hall, middle floor, lower hall, floor, deep keel.
-        // On the west side, between the bridge at 180 degrees and the tower at 157.5 (clear of the hangar sector's rooms).
-        int hallX = SmartMonument.CENTER.getX() - 720, hallZ = SmartMonument.CENTER.getZ() + 60;
-        int deck = SmartMonument.CENTER.getY() + (int) Math.floor(-720 * 0.16);
+        // On the north side, beside the bridge at 270 degrees: a sector that has no rooms yet.
+        int hallX = SmartMonument.CENTER.getX() + 60, hallZ = SmartMonument.CENTER.getZ() - 720;
+        int deck = SmartMonument.CENTER.getY() + (int) Math.floor(60 * 0.16);
         var hallChunk = SmartMonument.blueprint(new ChunkPos(new BlockPos(hallX, 0, hallZ)));
         helper.assertTrue(hallChunk.containsKey(new BlockPos(hallX, deck, hallZ))
                         && hallChunk.containsKey(new BlockPos(hallX, deck - 46, hallZ))
@@ -139,25 +139,129 @@ public final class SmartMonumentGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/empty", batch = "smart_monument", timeoutTicks = 100)
-    public static void hangarSectorHasItsRoomsAndTheGrandStair(GameTestHelper helper) {
-        var c = SmartMonument.CENTER;
-        // The grand stair from the arena's bridge: one block down per block outwards, from y 108 above the centre at x 676.
-        var stairChunk = SmartMonument.blueprint(new ChunkPos(new BlockPos(c.getX() + 690, 0, c.getZ())));
-        var step = stairChunk.get(new BlockPos(c.getX() + 690, c.getY() + 94, c.getZ()));
-        helper.assertTrue(step != null && step.is(ModBlocks.SMART_POLISHED_STONE_STAIRS.get()), "The grand stair leads down into the Great Hangar");
-        helper.assertTrue(!stairChunk.containsKey(new BlockPos(c.getX() + 690, c.getY() + 96, c.getZ())), "The deck is open above the stair");
-        // The distribution core's glass column of Smart water, in the lower hall.
-        var coreChunk = SmartMonument.blueprint(new ChunkPos(new BlockPos(c.getX() + 717, 0, c.getZ() + 60)));
-        helper.assertTrue(coreChunk.values().stream().anyMatch(state -> state.is(ModBlocks.SMART_WATER.get())), "The distribution core holds Smart water");
-        // The gate to the sky in the outer wall of the Great Hangar.
-        // Across the outer wall at mid height of the gate, from inside the hall to beyond the face, nothing is left.
-        int gateZ = c.getZ() - 30;
-        for (int x = 752; x <= 769; x++) {
-            var gateChunk = SmartMonument.blueprint(new ChunkPos(new BlockPos(c.getX() + x, 0, gateZ)));
-            int gateY = c.getY() + (int) Math.floor(x * 0.16) - 43 + 20;
-            helper.assertTrue(!gateChunk.containsKey(new BlockPos(c.getX() + x, gateY, gateZ)), "The Great Hangar opens to the sky through its outer wall");
+    @GameTest(template = "test/empty", batch = "smart_monument", timeoutTicks = 400)
+    public static void hangarSectorCanBeWalkedFromTheArenaToEveryRoom(GameTestHelper helper) {
+        RingWalk ring = new RingWalk(610, 800, 0, 135, -345, 345);
+        ring.walkFrom(620, 68, 0);   // on the bridge from the arena
+        Object[][] places = {
+                {"deployment gallery", 698, 97, 0}, {"Great Hangar", 720, 62, 0}, {"launch platform", 785, 62, 0}, {"north catwalk", 678, 79, -60}, {"south catwalk", 678, 79, 60},
+                {"north lower hall", 720, 16, -60}, {"core walk", 720, 16, -28}, {"workshops", 720, 16, 60}};
+        for (Object[] place : places) { helper.assertTrue(ring.reachedNear((int) place[1], (int) place[2], (int) place[3], 4), "Not reachable on foot from the bridge: " + place[0]); }
+        // Every room of both halls, and the neighbouring sectors behind both towers: most of the floor can be walked on.
+        Object[][] rooms = {
+                {"meeting room", 676, 707, 62, -118, -99}, {"flight control", 676, 707, 79, -118, -99}, {"mess", 732, 763, 62, -118, -99}, {"dormitory", 732, 763, 79, -118, -99},
+                {"auxiliary hangar", 676, 707, 62, 98, 117}, {"armoury", 732, 763, 62, 98, 117}, {"upper armoury", 732, 763, 79, 98, 117},
+                {"north gallery", 652, 763, 62, -144, -121}, {"south gallery", 652, 763, 62, 120, 143}, {"customs", 652, 739, 62, -216, -147}, {"commander's chamber", 652, 739, 62, 146, 215},
+                {"north vestibule", 628, 739, 62, -240, -219}, {"south vestibule", 628, 739, 62, 218, 239}, {"tanks", 676, 763, 16, -96, -35}, {"workshops", 676, 763, 16, 34, 95},
+                {"core", 676, 763, 16, -32, 31}, {"pumps", 676, 763, 16, -118, -99}, {"foundry", 676, 763, 16, 98, 117}, {"stores and loading", 652, 739, 16, -216, -147},
+                {"waste and shelter", 652, 739, 16, 146, 215}, {"north lower vestibule", 628, 739, 16, -240, -219}, {"south lower vestibule", 628, 739, 16, 218, 239}};
+        for (Object[] r : rooms) {
+            int stand = 0, reached = 0;
+            for (int x = (int) r[1]; x <= (int) r[2]; x++) {
+                for (int z = (int) r[4]; z <= (int) r[5]; z++) {
+                    if (!ring.stand(x, (int) r[3], z)) { continue; }
+                    stand++;
+                    if (ring.reached(x, (int) r[3], z)) { reached++; }
+                }
+            }
+            helper.assertTrue(stand > 100 && reached > stand * 0.8, "Room not open to walkers: " + r[0] + " " + reached + "/" + stand);
         }
+        for (int side = -1; side <= 1; side += 2) {
+            int up = side > 0 ? 62 : 55;   // the plant, on level floors, to the south; the north sector still follows the tilt
+            helper.assertTrue(ring.reachedNear(618, up, side * 335, 6) && ring.reachedNear(618, up - 46, side * 335, 6), "The tower must lead on to the next sector, on both halls: side " + side);
+        }
+        // The gate to the sky is open right through the outer wall.
+        for (int x = 756; x <= 772; x++) { helper.assertTrue(ring.air(x, 68, 0) && ring.air(x, 68, 15), "The Great Hangar opens to the sky through its outer wall"); }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test/empty", batch = "smart_monument", timeoutTicks = 400)
+    public static void everyTowerJoinsItsTwoSectorsAndAllItsFloors(GameTestHelper helper) {
+        for (int index = 0; index < 8; index++) {
+            double angle = Math.toRadians(22.5 + index * 45);
+            int cx = (int) Math.round(720 * Math.cos(angle) / 24 - 0.5) * 24 + 12, cz = (int) Math.round(720 * Math.sin(angle) / 24 - 0.5) * 24 + 12;
+            if (SmartMonument.blueprint(new ChunkPos(new BlockPos(SmartMonument.CENTER.getX() + cx, 0, SmartMonument.CENTER.getZ() + cz))).isEmpty()) { helper.fail("No tower at " + cx + "," + cz); }
+            int deck = (int) Math.floor(cx * 0.16), height = 136 + index % 2 * 24;
+            RingWalk ring = new RingWalk(cx - 62, cx + 62, deck - 100, deck + height + 6, cz - 62, cz + 62);
+            ring.walkFrom(cx + 20, deck + 4, cz + 4);
+            int[] floors = {-89, -43, 1, 28, 56, height - 38, height + 1};
+            for (int dy : floors) {
+                helper.assertTrue(ring.reachedOnLevel(deck + dy, cx, cz, 34) > 60, "Tower " + index + ": the floor at " + dy + " cannot be reached on foot");
+            }
+            for (int level : new int[]{-89, -43}) {
+                int before = 0, after = 0;
+                for (int x = cx - 60; x <= cx + 60; x++) {
+                    for (int z = cz - 60; z <= cz + 60; z++) {
+                        double off = Math.IEEEremainder(Math.atan2(z, x) - angle, Math.PI * 2) * 720;
+                        if (Math.abs(off) < 46) { continue; }
+                        for (int dy = -9; dy <= 9; dy++) { if (ring.reached(x, deck + level + dy, z)) { if (off < 0) { before++; } else { after++; } } }
+                    }
+                }
+                helper.assertTrue(before > 100 && after > 100, "Tower " + index + " must open onto both sectors at " + level + ": " + before + " / " + after);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "test/empty", batch = "smart_monument", timeoutTicks = 400)
+    public static void tiltedHangarIsRebuiltAroundThePlayersWork(GameTestHelper helper) {
+        var level = helper.getLevel().getServer().getLevel(SmartDimensionTravel.SMART);
+        // A chunk where the old hangar had furniture with a block entity and the new one places a container.
+        ChunkPos chunk = null;
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> old = null, plan = null;
+        BlockPos furniture = null, container = null;
+        ChunkPos from = new ChunkPos(SmartMonument.CENTER.offset(676, 0, -216)), to = new ChunkPos(SmartMonument.CENTER.offset(739, 0, 216));
+        for (int x = from.x; x <= to.x && chunk == null; x++) {
+            for (int z = from.z; z <= to.z && chunk == null; z++) {
+                var at = new ChunkPos(x, z);
+                var before = net.smartgo.smartcraft.worldgen.LegacySmartMonumentV14.chunk(at);
+                var after = SmartMonument.blueprint(at);
+                furniture = before.entrySet().stream().filter(e -> (e.getValue().is(Blocks.FURNACE) || e.getValue().is(Blocks.LECTERN)) && after.get(e.getKey()) != e.getValue()).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+                container = after.entrySet().stream().filter(e -> e.getValue().is(Blocks.CHEST) && !before.containsKey(e.getKey())).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+                if (container == null) { container = after.entrySet().stream().filter(e -> e.getValue().is(Blocks.BARREL) && !before.containsKey(e.getKey())).map(java.util.Map.Entry::getKey).findFirst().orElse(null); }
+                if (furniture != null && container != null) { chunk = at; old = before; plan = after; }
+            }
+        }
+        helper.assertTrue(chunk != null, "No chunk shows both the old furniture and the new containers");
+        level.getChunk(chunk.x, chunk.z);
+        var all = new java.util.HashSet<>(old.keySet());
+        all.addAll(plan.keySet());
+        for (BlockPos pos : all) { level.setBlock(pos, old.getOrDefault(pos, Blocks.AIR.defaultBlockState()), 2 | 16); }
+        // The player's work: a block of theirs where the new hangar wants air, and one where it wants a wall.
+        final var newPlan = plan; final var oldPlan = old;
+        BlockPos inAir = old.keySet().stream().filter(pos -> !newPlan.containsKey(pos) && level.getBlockEntity(pos) == null).findFirst().orElseThrow();
+        BlockPos inWall = plan.keySet().stream().filter(pos -> !oldPlan.containsKey(pos) && newPlan.get(pos).is(ModBlocks.SMART_POLISHED_STONE.get())).findFirst().orElseThrow();
+        level.setBlock(inAir, Blocks.GOLD_BLOCK.defaultBlockState(), 2 | 16);
+        level.setBlock(inWall, Blocks.GOLD_BLOCK.defaultBlockState(), 2 | 16);
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("Version", 14);
+        tag.putLongArray("Chunks", new long[]{chunk.toLong()});
+        level.getDataStorage().set("smartcraft_monument", SmartMonumentGeneration.Data.load(tag));
+        helper.assertTrue(SmartMonumentGeneration.generateChunk(level, chunk), "A version 14 chunk must be upgraded");
+        helper.assertTrue(level.getBlockState(inAir).is(Blocks.GOLD_BLOCK) && level.getBlockState(inWall).is(Blocks.GOLD_BLOCK), "The player's blocks stay where they were");
+        int wrong = 0;
+        BlockPos sample = null;
+        for (BlockPos pos : all) {
+            if (pos.equals(inAir) || pos.equals(inWall)) { continue; }
+            var want = plan.get(pos);
+            var is = level.getBlockState(pos);
+            if (want == null ? !is.isAir() : !is.is(want.getBlock())) { wrong++; sample = pos; }
+        }
+        helper.assertTrue(wrong == 0, wrong + " blocks differ from the new hangar, e.g. " + (sample == null ? "" : level.getBlockState(sample) + " instead of " + plan.get(sample)));
+        helper.assertTrue(level.getBlockEntity(container) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity, "The new container is in place");
+        helper.assertTrue(level.getServer().getLootData().getLootTable(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "chests/monumento_tesoro")) != net.minecraft.world.level.storage.loot.LootTable.EMPTY
+                && level.getServer().getLootData().getLootTable(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "chests/monumento_suministros")) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "The monument's loot tables load");
+        var chest = container;
+        level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 2 | 16);
+        SmartMonument.fill(level, chest, Blocks.CHEST.defaultBlockState());
+        var loot = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(chest);
+        loot.unpackLootTable(null);
+        helper.assertTrue(!loot.isEmpty(), "Treasure chests hold something");
+        loot.clearContent();
+        level.setBlock(chest, plan.get(chest), 2 | 16);
+        level.setBlock(inAir, Blocks.AIR.defaultBlockState(), 2 | 16);
+        level.setBlock(inWall, plan.get(inWall), 2 | 16);
+        level.getDataStorage().set("smartcraft_monument", new SmartMonumentGeneration.Data());
         helper.succeed();
     }
 

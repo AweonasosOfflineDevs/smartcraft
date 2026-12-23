@@ -143,6 +143,33 @@ public class ModBlocks {
                     .noOcclusion().lightLevel(state -> 10)
                     .isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false)
                     .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)));
+    /** A redstone lamp of the Smart masonry; the plant of Sector II is full of them, dark until its valves are opened. */
+    public static final RegistryObject<Block> SMART_LAMP = registerBlock("smart_lamp",
+            () -> new net.minecraft.world.level.block.RedstoneLampBlock(BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_BRICKS)
+                    .lightLevel(state -> state.getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT) ? 15 : 0)));
+    public static final RegistryObject<Block> SMART_VALVE = registerBlock("smart_valve",
+            () -> new net.smartgo.smartcraft.block.custom.SmartValveBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).strength(-1, 3600000).noLootTable().noOcclusion()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartValveBlock.OPEN) ? 12 : 4)));
+    /** The Prison (Sector III): bars, cell doors, and the sealed grates and locks that no tool can break. */
+    public static final RegistryObject<Block> SMART_BARS = registerBlock("smart_bars", () -> new net.smartgo.smartcraft.block.custom.SmartBarsBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BARS)));
+    public static final RegistryObject<Block> SMART_CELL_DOOR = registerBlock("smart_cell_door", () -> new net.smartgo.smartcraft.block.custom.SmartCellDoorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_DOOR)));
+    public static final RegistryObject<Block> SMART_SEALED_BARS = registerBlock("smart_sealed_bars", () -> new net.smartgo.smartcraft.block.custom.SmartBarsBlock(sealed().noOcclusion()));
+    public static final RegistryObject<Block> SMART_SEALED_METAL = registerBlock("smart_sealed_metal", () -> new Block(sealed()));
+    public static final RegistryObject<Block> SMART_LOCK = registerBlock("smart_lock", () -> new net.smartgo.smartcraft.block.custom.SmartLockBlock(sealed()));
+    /** The Laboratories (Sector IV): the racks of the three samples and the machine that takes them. */
+    public static final RegistryObject<Block> SMART_SAMPLE_RACK = registerBlock("smart_sample_rack", () -> new net.smartgo.smartcraft.block.custom.SmartSampleBlock(sealed().noOcclusion().lightLevel(state -> 12)));
+    public static final RegistryObject<Block> SMART_SYNTHESIZER = registerBlock("smart_synthesizer", () -> new net.smartgo.smartcraft.block.custom.SmartSynthesizerBlock(sealed().noOcclusion()
+            .lightLevel(state -> 6 + 3 * state.getValue(net.smartgo.smartcraft.block.custom.SmartSynthesizerBlock.FILLED))));
+    /** The Guardian Factory (Sector V): the breakers of its three lines and the belts. */
+    public static final RegistryObject<Block> SMART_BREAKER = registerBlock("smart_breaker", () -> new net.smartgo.smartcraft.block.custom.SmartBreakerBlock(sealed().noOcclusion().lightLevel(state -> 9)));
+    public static final RegistryObject<Block> SMART_CONVEYOR = registerBlock("smart_conveyor", () -> new net.smartgo.smartcraft.block.custom.SmartConveyorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+            .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK)));
+    private static BlockBehaviour.Properties sealed() {
+        return BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).strength(-1, 3600000).noLootTable()
+                .sound(net.minecraft.world.level.block.SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(state -> 5);
+    }
     public static final RegistryObject<Block> SMART_ENERGY_EMITTER = registerBlock("smart_energy_emitter",
             () -> new net.smartgo.smartcraft.block.custom.SmartEnergyEmitterBlock(
                     BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).lightLevel(state -> 12)));
@@ -184,6 +211,8 @@ public class ModBlocks {
     public static final RegistryObject<Block> SMART_CRIMSON_PRESSURE_PLATE = registerBlock("smart_crimson_pressure_plate",
             () -> new PressurePlateBlock(PressurePlateBlock.Sensitivity.EVERYTHING,
                     BlockBehaviour.Properties.copy(Blocks.CRIMSON_PRESSURE_PLATE), BlockSetType.CRIMSON));
+
+    static { SectorColour.register(ModBlocks::registerBlock); }
 
     private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> block) {
         RegistryObject<T> registeredBlock = BLOCKS.register(name, block);

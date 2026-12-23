@@ -356,6 +356,11 @@ public final class DarkgoPhaseThreeGameTests {
         var still = fighter(helper, C - 8, C); // also out, but standing still: not fleeing
         Darkgo boss = boss(helper);
         boss.holdCombos(1_000_000); // no combo of his own: he must be free when the move is started
+        // He leaps after the runner; fake players load no chunks, so out of the test's own he would freeze mid-chase.
+        var home = boss.position();
+        helper.onEachTick(() -> {
+            if (!boss.isRemoved() && boss.position().subtract(home).horizontalDistance() > 6) boss.teleportTo(home.x, home.y, home.z);
+        });
         // He has been in the fight; now he runs off, away from Darkgo (fake players do not fall).
         boolean[] seen = new boolean[1];
         helper.runAtTickTime(SPAWN_PROTECTION, () -> {

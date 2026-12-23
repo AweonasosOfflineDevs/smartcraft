@@ -6,6 +6,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.smartgo.smartcraft.SmartCraft;
+import net.smartgo.smartcraft.item.custom.SmartWeapons;
 import net.smartgo.smartcraft.item.custom.SmartcoreItem;
 
 public class ModItems {
@@ -105,6 +106,9 @@ public class ModItems {
     public static final RegistryObject<Item> SMART_CREEPER_SPAWN_EGG = ITEMS.register("smart_creeper_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.smartgo.smartcraft.entity.ModEntities.SMART_CREEPER,
                     0x0DA70B, 0x000000, new Item.Properties()));
+    public static final RegistryObject<Item> SMART_GUARDIAN_SPAWN_EGG = ITEMS.register("smart_guardian_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.smartgo.smartcraft.entity.ModEntities.SMART_GUARDIAN,
+                    0x2D2836, 0xFF7A1A, new Item.Properties()));
     public static final RegistryObject<Item> DARKGO_SPAWN_EGG = ITEMS.register("darkgo_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.smartgo.smartcraft.entity.ModEntities.DARKGO,
                     0x1A0F24, 0xF4F4F4, new Item.Properties()));
@@ -133,6 +137,30 @@ public class ModItems {
     /** DavidSleepo's cap (rare drop, wearable) and the Hueso Sleepo (rare drop): together they tame a DavidSleepo. */
     public static final RegistryObject<Item> GORRA_SLEEPO = ITEMS.register("gorra_sleepo", net.smartgo.smartcraft.item.custom.GorraSleepoItem::new);
     public static final RegistryObject<Item> HUESO_SLEEPO = ITEMS.register("hueso_sleepo", () -> new Item(new Item.Properties().stacksTo(16)));
+
+    /** The keys of the Prison's jailers, one for each of its locks ({@link net.smartgo.smartcraft.dimension.SmartPrison}). */
+    public static final RegistryObject<Item> YARD_KEY = ITEMS.register("yard_key", ModItems::prisonKey);
+    public static final RegistryObject<Item> PIT_KEY = ITEMS.register("pit_key", ModItems::prisonKey);
+    public static final RegistryObject<Item> ISOLATION_KEY = ITEMS.register("isolation_key", ModItems::prisonKey);
+    /** The samples of the Laboratories, for the synthesizer ({@link net.smartgo.smartcraft.dimension.SmartLabs}). */
+    public static final RegistryObject<Item> GOCUM_SAMPLE = ITEMS.register("gocum_sample", ModItems::prisonKey);
+    public static final RegistryObject<Item> GAS_SAMPLE = ITEMS.register("gas_sample", ModItems::prisonKey);
+    public static final RegistryObject<Item> MUTANT_SAMPLE = ITEMS.register("mutant_sample", ModItems::prisonKey);
+    private static Item prisonKey() { return new Item(new Item.Properties().stacksTo(1).fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)); }
+
+    /** Darkgonita tools: {@link net.smartgo.smartcraft.item.custom.SmartWeapons}. */
+    public static final RegistryObject<Item> DARKGONITA_SWORD = ITEMS.register("darkgonita_sword", () -> SmartWeapons.sword(SmartWeapons.DARKGONITA));
+    public static final RegistryObject<Item> DARKGONITA_PICKAXE = ITEMS.register("darkgonita_pickaxe", () -> SmartWeapons.pickaxe(SmartWeapons.DARKGONITA));
+    public static final RegistryObject<Item> DARKGONITA_AXE = ITEMS.register("darkgonita_axe", () -> SmartWeapons.axe(SmartWeapons.DARKGONITA));
+    public static final RegistryObject<Item> DARKGONITA_SHOVEL = ITEMS.register("darkgonita_shovel", () -> SmartWeapons.shovel(SmartWeapons.DARKGONITA));
+    public static final RegistryObject<Item> DARKGONITA_HOE = ITEMS.register("darkgonita_hoe", () -> SmartWeapons.hoe(SmartWeapons.DARKGONITA));
+    /** Aweonanium tools: {@link net.smartgo.smartcraft.item.custom.SmartWeapons}. */
+    public static final RegistryObject<Item> AWEONANIUM_SWORD = ITEMS.register("aweonanium_sword", () -> SmartWeapons.sword(SmartWeapons.AWEONANIUM));
+    public static final RegistryObject<Item> AWEONANIUM_PICKAXE = ITEMS.register("aweonanium_pickaxe", () -> SmartWeapons.pickaxe(SmartWeapons.AWEONANIUM));
+    public static final RegistryObject<Item> AWEONANIUM_AXE = ITEMS.register("aweonanium_axe", () -> SmartWeapons.axe(SmartWeapons.AWEONANIUM));
+    public static final RegistryObject<Item> AWEONANIUM_SHOVEL = ITEMS.register("aweonanium_shovel", () -> SmartWeapons.shovel(SmartWeapons.AWEONANIUM));
+    public static final RegistryObject<Item> AWEONANIUM_HOE = ITEMS.register("aweonanium_hoe", () -> SmartWeapons.hoe(SmartWeapons.AWEONANIUM));
+    public static final RegistryObject<Item> SMARTSWORD = ITEMS.register("smartsword", SmartWeapons::smartsword);
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);

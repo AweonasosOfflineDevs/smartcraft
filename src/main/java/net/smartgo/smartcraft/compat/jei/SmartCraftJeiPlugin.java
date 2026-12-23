@@ -76,6 +76,9 @@ public class SmartCraftJeiPlugin implements IModPlugin {
         info(registration, "malla_frog", ModItems.MALLA_FROG.get());
         info(registration, "character_material", ModItems.MALLA_FROG.get(), ModItems.QUESO_BLINDADO.get(), ModItems.PELOTA_100FPS.get(), ModItems.NOTA_PERFECTA.get());
         info(registration, "aweonaso_armor", ModItems.AWEONASO_HELMET.get(), ModItems.AWEONASO_CHESTPLATE.get(), ModItems.AWEONASO_LEGGINGS.get(), ModItems.AWEONASO_BOOTS.get());
+        info(registration, "smart_tools", ModItems.DARKGONITA_SWORD.get(), ModItems.DARKGONITA_PICKAXE.get(), ModItems.DARKGONITA_AXE.get(), ModItems.DARKGONITA_SHOVEL.get(), ModItems.DARKGONITA_HOE.get(),
+                ModItems.AWEONANIUM_SWORD.get(), ModItems.AWEONANIUM_PICKAXE.get(), ModItems.AWEONANIUM_AXE.get(), ModItems.AWEONANIUM_SHOVEL.get(), ModItems.AWEONANIUM_HOE.get());
+        info(registration, "smartsword", ModItems.SMARTSWORD.get());
         info(registration, "smartcore", ModItems.SMARTCORE.get());
         info(registration, "unstable_smartcore", ModItems.UNSTABLE_SMARTCORE.get());
         info(registration, "smartizador", ModBlocks.SMARTIZADOR.get());

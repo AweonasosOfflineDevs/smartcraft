@@ -1,0 +1,29 @@
+{
+  "type": "smartcraft:aweonaso_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "ACA",
+    "BSB",
+    "ADA"
+  ],
+  "key": {
+    "A": {
+      "item": "smartcraft:aweonanium"
+    },
+    "B": {
+      "item": "smartcraft:darkgonita_block"
+    },
+    "C": {
+      "item": "smartcraft:unstable_smartcore"
+    },
+    "S": {
+      "item": "smartcraft:aweonanium_sword"
+    },
+    "D": {
+      "item": "smartcraft:darkgonita_sword"
+    }
+  },
+  "result": {
+    "item": "smartcraft:smartsword"
+  }
+}

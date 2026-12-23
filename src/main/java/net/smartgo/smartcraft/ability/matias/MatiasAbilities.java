@@ -82,7 +82,7 @@ public final class MatiasAbilities {
     private static final Map<String, Ability> GENERIC = new ConcurrentHashMap<>();
     private static final Map<String, BiConsumer<LivingEntity, Set<String>>> TRAITS = new HashMap<>();
     private static final Map<UUID, int[]> VITALS = new HashMap<>();
-    private static final String SAFE = "smartcraft_matias_safe", MINION_OWNER = "smartcraft_matias_minion_owner", MINION_UNTIL = "smartcraft_matias_minion_until";
+    private static final String SAFE = "smartcraft_matias_safe", BOOSTED = "smartcraft_matias_boost", MINION_OWNER = "smartcraft_matias_minion_owner", MINION_UNTIL = "smartcraft_matias_minion_until";
 
     /** Default recharge by kind (ticks); timed buffs recharge about as long as they last. */
     static int recharge(String type) {
@@ -125,6 +125,32 @@ public final class MatiasAbilities {
         if (known != null) return known;
         if (id.startsWith("player:")) return null;
         return GENERIC.computeIfAbsent(id, k -> { var like = modpack(k, level); return like != null ? like : generic(k, level); });
+    }
+
+    // ================================================================== hits as strong as the real creature
+    /** Multiplier of the hits being dealt right now: 1 outside a modpack creature's ability. Server thread only. */
+    private static float boost = 1;
+    /** A hit of {@link MatiasBalance#BOOST_REFERENCE} becomes the creature's real attack, the others in proportion; never weaker than before. */
+    public static float boostFor(double attack) { return (float) Mth.clamp(attack / MatiasBalance.BOOST_REFERENCE, 1, MatiasBalance.BOOST_HIT_CAP); }
+    /** Runs an ability with its hits multiplied, including what it does later (volleys, landings) and its projectiles. */
+    public static boolean boosted(float by, java.util.function.BooleanSupplier run) {
+        float before = boost;
+        boost = by;
+        try { return run.getAsBoolean(); } finally { boost = before; }
+    }
+    private static float scaled(float amount) { return scaled(amount, boost); }
+    private static float scaled(float amount, float by) { return by <= 1 ? amount : Math.max(amount, Math.min(MatiasBalance.BOOST_HIT_CAP, amount * by)); }
+    /** Adds a projectile of an ability to the world; it remembers the multiplier for when it lands. */
+    private static void launch(ServerPlayer p, Entity e) {
+        if (boost > 1) e.getPersistentData().putFloat(BOOSTED, boost);
+        p.level().addFreshEntity(e);
+    }
+    @SubscribeEvent
+    public static void boostedProjectile(LivingHurtEvent event) {
+        var direct = event.getSource().getDirectEntity();
+        if (direct == null || direct instanceof LivingEntity || event.getEntity() == event.getSource().getEntity()) return;
+        float by = direct.getPersistentData().getFloat(BOOSTED);
+        if (by > 1) event.setAmount(scaled(event.getAmount(), by));
     }
 
     // ================================================================== the modpack's creatures
@@ -286,8 +312,9 @@ public final class MatiasAbilities {
         });
         element("salvaje", "te da fuerza unos segundos", ".", (p, t) -> p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 100 + 40 * t, Math.min(2, t - 1))));
     }
-    /** How strong the creature is: 1 (small) to 4 (boss), by its health and attack. */
-    private static int tier(String id, ServerLevel level) {
+    /** tier: how strong the creature is, 1 (small) to 4 (boss), by its health and attack. boost: what its real attack does to the hits. */
+    private record Strength(int tier, double attack, float boost) {}
+    private static Strength strengthOf(String id, ServerLevel level) {
         double health = 20, attack = 3;
         try {
             var key = ResourceLocation.tryParse(id);
@@ -300,19 +327,25 @@ public final class MatiasAbilities {
             }
         } catch (RuntimeException ignored) {}
         double power = health + attack * 4;
-        return power < 25 ? 1 : power < 70 ? 2 : power < 180 ? 3 : 4;
+        return new Strength(power < 25 ? 1 : power < 70 ? 2 : power < 180 ? 3 : 4, attack, boostFor(attack));
+    }
+    private static final java.util.regex.Pattern SHOWN_DAMAGE = java.util.regex.Pattern.compile("\\((\\d+)\\)");
+    /** The «(14)» of an effect text, as it hits with this multiplier. */
+    private static String shownDamage(String effect, float by) {
+        return by <= 1 ? effect : SHOWN_DAMAGE.matcher(effect).replaceAll(m -> "(" + Math.round(scaled(Integer.parseInt(m.group(1)), by)) + ")");
     }
     private static final String[] LEVELS = {"", "I", "II", "III", "IV"};
     /** The copied ability, plus its element and its strength: two enderman of different biomes steal differently. */
-    private static Ability flavored(String id, String path, Component name, String type, String effect, String range, String desc, int recharge, Cast cast, int tier) {
+    private static Ability flavored(String id, String path, Component name, String type, String effect, String range, String desc, int recharge, Cast cast, int tier, Strength strength) {
         Element element = ELEMENTS.get(ELEMENTS.size() - 1);
         for (var e : ELEMENTS) if (e.words().matcher(path).find()) { element = e; break; }
         final Element el = element;
         Component flavoredName = Component.empty().append(name).append(" " + el.adjective());
-        return new Ability(id, flavoredName, type, effect + " + " + el.adjective() + " " + LEVELS[tier], range,
-                desc + " Extra " + el.adjective() + " (nivel " + LEVELS[tier] + "): " + el.extra() + ".",
+        return new Ability(id, flavoredName, type, shownDamage(effect, strength.boost()) + " + " + el.adjective() + " " + LEVELS[tier], range,
+                desc + " Extra " + el.adjective() + " (nivel " + LEVELS[tier] + "): " + el.extra() + "."
+                        + (strength.boost() > 1 ? " Golpea según su ataque real (" + Math.round(strength.attack()) + "), hasta " + (int) MatiasBalance.BOOST_HIT_CAP + " por golpe." : ""),
                 recharge, p -> {
-                    if (!cast.run(p)) return false;
+                    if (!boosted(strength.boost(), () -> cast.run(p))) return false;
                     el.apply().accept(p, tier);
                     return true;
                 });
@@ -321,7 +354,7 @@ public final class MatiasAbilities {
         if (id.startsWith("minecraft:") || id.startsWith("smartcraft:")) return null;
         String path = id.substring(id.indexOf(':') + 1);
         String shown = shown(path);
-        int tier = tier(id, level);
+        var strength = strengthOf(id, level);
         var b = BOSSES.get(id);
         if (b != null) {
             List<Cast> casts = new ArrayList<>();
@@ -352,7 +385,7 @@ public final class MatiasAbilities {
                 boolean any = false;
                 for (Cast cast : casts) any |= cast.run(p);
                 return any;
-            }, Math.max(3, tier));
+            }, Math.max(3, strength.tier()), strength);
         }
         for (String[] rule : LIKE) {
             var pattern = LIKE_PATTERNS.computeIfAbsent(rule[0], r -> java.util.regex.Pattern.compile(r));
@@ -361,7 +394,7 @@ public final class MatiasAbilities {
             if (a == null) return null;
             String desc = a.description();
             int colon = desc.indexOf(": ");
-            return flavored(id, path, a.name(), a.type(), a.effect(), a.range(), shown + ": " + (colon >= 0 ? desc.substring(colon + 2) : desc), a.recharge(), a.cast(), tier);
+            return flavored(id, path, a.name(), a.type(), a.effect(), a.range(), shown + ": " + (colon >= 0 ? desc.substring(colon + 2) : desc), a.recharge(), a.cast(), strength.tier(), strength);
         }
         return null;
     }
@@ -377,22 +410,25 @@ public final class MatiasAbilities {
         var type = key == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(key);
         Component creature = type == null ? Component.literal(id) : type.getDescription();
         boolean ranged = false, flying = false, fire = type != null && type.fireImmune(), hostile = false;
-        float attack = 6;
+        float attack = 6, by = 1;
         try {
             Entity sample = type == null ? null : type.create(level);
             if (sample != null) {
                 ranged = sample instanceof RangedAttackMob;
                 hostile = sample instanceof Enemy;
                 flying = sample instanceof FlyingMob || sample instanceof net.minecraft.world.entity.animal.FlyingAnimal;
-                if (sample instanceof LivingEntity living && living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) != null)
-                    attack = (float) Mth.clamp(living.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * 2, 6, 16);
+                if (sample instanceof LivingEntity living && living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) != null) {
+                    double real = living.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                    attack = (float) Mth.clamp(real * 2, 6, MatiasBalance.BOOST_HIT_CAP);
+                    by = boostFor(real);
+                }
                 // never added to the world: not removed either (a modded boss's remove() may tidy up a real fight)
             }
         } catch (RuntimeException ignored) {}
         Component name = Component.translatable("ability.smartcraft.matias.essence", creature);
-        final float hit = attack;
-        if (ranged && fire) return new Ability(id, name, ATTACK, "Tres ráfagas de fuego", LONG, "Esencia de una criatura de fuego que ataca a distancia: tres ráfagas de bolas de fuego.", 80, p -> volleys(p, 3, 8, q -> smallFireballs(q, 3)));
-        if (ranged) return new Ability(id, name, ATTACK, "Ráfagas de flechas", LONG, "Esencia de una criatura que ataca a distancia: tres ráfagas de flechas.", 80, p -> volleys(p, 3, 6, q -> arrows(q, 5, false, 0)));
+        final float hit = attack, boost = by;
+        if (ranged && fire) return new Ability(id, name, ATTACK, "Tres ráfagas de fuego", LONG, "Esencia de una criatura de fuego que ataca a distancia: tres ráfagas de bolas de fuego.", 80, p -> boosted(boost, () -> volleys(p, 3, 8, q -> smallFireballs(q, 3))));
+        if (ranged) return new Ability(id, name, ATTACK, "Ráfagas de flechas", LONG, "Esencia de una criatura que ataca a distancia: tres ráfagas de flechas.", 80, p -> boosted(boost, () -> volleys(p, 3, 6, q -> arrows(q, 5, false, 0))));
         if (flying) return new Ability(id, name, MOVE, "Vuelo corto", SELF, "Esencia de una criatura voladora: 8 s de vuelo.", 200, p -> timed(p, name, 160, List.of(MatiasCopies.FLY, MatiasCopies.NO_FALL), List.of()));
         if (hostile) return new Ability(id, name, ATTACK, "Embestida (" + (int) hit + " de daño)", SHORT, "Esencia de su forma de pelear: embestida que golpea lo que hay delante.", 60, p -> dash(p, 1.4, false, hit, 0.4));
         return new Ability(id, name, BUFF, "Vitalidad", SELF, "Esencia de una criatura pacífica: Regeneración y Velocidad unos segundos.", 300, p -> buff(p, new MobEffectInstance(MobEffects.REGENERATION, 200, 0), new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0)));
@@ -404,6 +440,7 @@ public final class MatiasAbilities {
         register("smartcraft:smart_zombie", "Tajo de netherita", ATTACK, MELEE, "Tajo pesado (14)", "Guneitor: un tajo pesado de espada que golpea a lo que hay delante.", p -> strike(p, 3.5, 14, 0.6));
         register("smartcraft:smart_skeleton", "Ráfaga M16", ATTACK, LONG, "3 ráfagas de M16", "DavidSleepo: tres ráfagas de M16 hacia donde apuntas.", p -> volleys(p, 3, 5, MatiasAbilities::m16));
         register("smartcraft:smart_creeper", "Bomba de AngelWD", AREA, MEDIUM, "Bomba en área (12)", "AngelWD: una bomba que estalla donde apuntas, sin romper bloques ni dañarte.", p -> blast(p, aimPoint(p, 24), 4.5, 12));
+        register("smartcraft:smart_guardian", "Golpe de guardián", AREA, AROUND, "Pisotón en área (12)", "Guardián Smart: golpeas el suelo como el acorazado y todo a 5 bloques sale despedido.", p -> blast(p, p.position(), 5, 12));
         register("smartcraft:darkgo", "Tajo de la Realidad (miniatura)", AREA, AROUND, "Espada de energía · 20 de daño en 10 bloques", "Darkgo: como en su Tajo de la Realidad, un brazo de energía oscura sale detrás de ti con su espada pixelada, la alza y corta a tu alrededor. 20 de daño a todo enemigo a 10 bloques.", p -> darkgo(p));
         register("smartcraft:darkgo_ghost", "Sombra de Darkgo", BUFF, SELF, "Invisible y veloz", "Te vuelves sombra: invisible y veloz unos segundos.", p -> buff(p, new MobEffectInstance(MobEffects.INVISIBILITY, 160), new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 1)));
         register("smartcraft:alanreyes", "Cambiaformas", UTILITY, SELF, "Invisible, los mobs te pierden", "Alanreyes: desapareces a la vista y los mobs pierden tu rastro.", p -> vanish(p));
@@ -516,16 +553,16 @@ public final class MatiasAbilities {
     }
 
     // ================================================================== scheduler and states (server tick)
-    private record Task(UUID player, long at, Consumer<ServerPlayer> run) {}
+    private record Task(UUID player, long at, float boost, Consumer<ServerPlayer> run) {}
     private static final List<Task> TASKS = new ArrayList<>();
-    private record Rush(UUID target, long start) {}
+    private record Rush(UUID target, long start, float boost) {}
     private static final Map<UUID, Rush> RUSHES = new HashMap<>();
-    /** Slime slam: start, burns (1/0), has left the ground (1/0). */
+    /** Slime slam: start, burns (1/0), has left the ground (1/0), multiplier of its hits (float bits). */
     private static final Map<UUID, long[]> SLAMS = new HashMap<>();
     private record Minion(UUID owner, long end) {}
     private static final Map<UUID, Minion> MINIONS = new HashMap<>();
 
-    private static void later(ServerPlayer p, int ticks, Consumer<ServerPlayer> run) { TASKS.add(new Task(p.getUUID(), CharacterAbilities.now(p) + ticks, run)); }
+    private static void later(ServerPlayer p, int ticks, Consumer<ServerPlayer> run) { TASKS.add(new Task(p.getUUID(), CharacterAbilities.now(p) + ticks, boost, run)); }
 
     @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent event) {
@@ -539,7 +576,9 @@ public final class MatiasAbilities {
                 TASKS.remove(task);
                 ServerPlayer p = server.getPlayerList().getPlayer(task.player);
                 if (p == null) for (var level : server.getAllLevels()) if (level.getPlayerByUUID(task.player) instanceof ServerPlayer found) p = found;
-                if (p != null && p.isAlive()) task.run.accept(p);
+                if (p == null || !p.isAlive()) continue;
+                final var player = p;
+                boosted(task.boost, () -> { task.run.accept(player); return true; });
             }
         }
         for (var it = RUSHES.entrySet().iterator(); it.hasNext(); ) {
@@ -551,7 +590,7 @@ public final class MatiasAbilities {
             Vec3 at = target instanceof LivingEntity l && l.isAlive() ? l.position().add(0, l.getBbHeight() / 2, 0) : null;
             if (at == null || p.position().add(0, 1, 0).distanceTo(at) < 2.6 || age > 40) {
                 it.remove();
-                blast(p, p.position().add(0, 1, 0), 4.5, 16);
+                boosted(e.getValue().boost, () -> blast(p, p.position().add(0, 1, 0), 4.5, 16));
                 p.fallDistance = 0;
                 continue;
             }
@@ -572,7 +611,7 @@ public final class MatiasAbilities {
                 it.remove();
                 var level = (ServerLevel) p.level();
                 for (var t : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(4.5, 2, 4.5), t -> !friend(p, t))) {
-                    hurt(p, t, 12);
+                    hurt(p, t, scaled(12, Float.intBitsToFloat((int) s[3])));
                     if (s[1] == 1) t.setSecondsOnFire(4);
                     var push = t.position().subtract(p.position()).normalize();
                     t.push(push.x * 0.8, 0.5, push.z * 0.8);
@@ -680,7 +719,7 @@ public final class MatiasAbilities {
     }
     private static void hurt(ServerPlayer p, LivingEntity t, float amount) {
         t.invulnerableTime = 0;
-        t.hurt(p.damageSources().playerAttack(p), amount);
+        t.hurt(p.damageSources().playerAttack(p), scaled(amount));
     }
     private static <T extends Entity> T safe(T e) { e.getPersistentData().putBoolean(SAFE, true); return e; }
     private static boolean buff(ServerPlayer p, MobEffectInstance... effects) {
@@ -794,7 +833,7 @@ public final class MatiasAbilities {
             var d = spread(p, (i - (n - 1) / 2F) * 6);
             var ball = safe(new SmallFireball(p.level(), p, d.x, d.y, d.z));
             ball.setPos(p.getX() + d.x, p.getEyeY() - 0.2 + d.y, p.getZ() + d.z);
-            p.level().addFreshEntity(ball);
+            launch(p, ball);
         }
         sound(p, SoundEvents.BLAZE_SHOOT);
         return true;
@@ -803,7 +842,7 @@ public final class MatiasAbilities {
         var d = look(p);
         var ball = safe(new LargeFireball(p.level(), p, d.x, d.y, d.z, 2));
         ball.setPos(p.getX() + d.x * 1.5, p.getEyeY() - 0.2 + d.y * 1.5, p.getZ() + d.z * 1.5);
-        p.level().addFreshEntity(ball);
+        launch(p, ball);
         sound(p, SoundEvents.GHAST_SHOOT);
         return true;
     }
@@ -812,7 +851,7 @@ public final class MatiasAbilities {
             var d = spread(p, i * 8);
             var skull = safe(new WitherSkull(p.level(), p, d.x, d.y, d.z));
             skull.setPos(p.getX() + d.x, p.getEyeY() + d.y, p.getZ() + d.z);
-            p.level().addFreshEntity(skull);
+            launch(p, skull);
         }
         sound(p, SoundEvents.WITHER_SHOOT);
     }
@@ -826,7 +865,7 @@ public final class MatiasAbilities {
         var d = look(p);
         var ball = safe(new DragonFireball(p.level(), p, d.x, d.y, d.z));
         ball.setPos(p.getX() + d.x * 1.5, p.getEyeY() + d.y * 1.5, p.getZ() + d.z * 1.5);
-        p.level().addFreshEntity(ball);
+        launch(p, ball);
         sound(p, SoundEvents.ENDER_DRAGON_SHOOT);
         return true;
     }
@@ -836,7 +875,7 @@ public final class MatiasAbilities {
         p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(20), e -> !friend(p, e) && e instanceof Enemy && !targets.contains(e))
                 .stream().sorted(Comparator.comparingDouble(e -> e.distanceToSqr(p))).limit(3).forEach(targets::add);
         if (targets.isEmpty()) return false;
-        for (int i = 0; i < 3; i++) p.level().addFreshEntity(new ShulkerBullet(p.level(), p, targets.get(i % targets.size()), Direction.Axis.Y));
+        for (int i = 0; i < 3; i++) launch(p, new ShulkerBullet(p.level(), p, targets.get(i % targets.size()), Direction.Axis.Y));
         sound(p, SoundEvents.SHULKER_SHOOT);
         return true;
     }
@@ -845,7 +884,7 @@ public final class MatiasAbilities {
         float yaw = (float) Mth.atan2(dir.z, dir.x);
         for (int i = 1; i <= 12; i++) {
             double x = p.getX() + dir.x * i * 1.25, z = p.getZ() + dir.z * i * 1.25;
-            p.level().addFreshEntity(new EvokerFangs(p.level(), x, p.getY(), z, yaw, i, p));
+            launch(p, new EvokerFangs(p.level(), x, p.getY(), z, yaw, i, p));
         }
         sound(p, SoundEvents.EVOKER_CAST_SPELL);
         return true;
@@ -858,7 +897,7 @@ public final class MatiasAbilities {
             var to = t.getBoundingBox().getCenter().subtract(eye);
             if (to.length() > 20.5 || to.normalize().dot(dir) < 0.9) continue;
             t.invulnerableTime = 0;
-            t.hurt(p.damageSources().sonicBoom(p), 16);
+            t.hurt(p.damageSources().sonicBoom(p), scaled(16));
             t.push(dir.x * 1.5, 0.4, dir.z * 1.5);
         }
         sound(p, SoundEvents.WARDEN_SONIC_BOOM);
@@ -870,7 +909,7 @@ public final class MatiasAbilities {
             double d = t.position().distanceTo(at);
             if (d > r + 1) continue;
             t.invulnerableTime = 0;
-            t.hurt(p.damageSources().playerAttack(p), (float) (damage * (1 - Math.min(d, r) / (r + 1))));
+            t.hurt(p.damageSources().playerAttack(p), (float) (scaled(damage) * (1 - Math.min(d, r) / (r + 1))));
             var push = t.position().subtract(at).normalize();
             t.push(push.x * 1.2, 0.6, push.z * 1.2);
             t.hurtMarked = true;
@@ -882,14 +921,14 @@ public final class MatiasAbilities {
     private static boolean kamikaze(ServerPlayer p) {
         var t = lookTarget(p, 24);
         if (t.isEmpty()) { p.displayClientMessage(Component.literal("Apunta a un enemigo para el Kamikaze").withStyle(net.minecraft.ChatFormatting.GRAY), true); return false; }
-        RUSHES.put(p.getUUID(), new Rush(t.get().getUUID(), CharacterAbilities.now(p)));
+        RUSHES.put(p.getUUID(), new Rush(t.get().getUUID(), CharacterAbilities.now(p), boost));
         p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.CREEPER_PRIMED, SoundSource.PLAYERS, 1.5F, 0.8F);
         return true;
     }
     private static boolean slam(ServerPlayer p, boolean fire) {
         p.setDeltaMovement(p.getDeltaMovement().x, 1.5, p.getDeltaMovement().z);
         p.hurtMarked = true;
-        SLAMS.put(p.getUUID(), new long[] {CharacterAbilities.now(p), fire ? 1 : 0, 0});
+        SLAMS.put(p.getUUID(), new long[] {CharacterAbilities.now(p), fire ? 1 : 0, 0, Float.floatToIntBits(boost)});
         sound(p, SoundEvents.SLIME_JUMP);
         return true;
     }
@@ -900,7 +939,7 @@ public final class MatiasAbilities {
             if (pierce > 0) { arrow.setPierceLevel((byte) pierce); arrow.setShotFromCrossbow(true); }
             arrow.shootFromRotation(p, p.getXRot(), p.getYRot() + (i - (n - 1) / 2F) * 5, 0, pierce > 0 ? 3.2F : 3, 1);
             arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-            p.level().addFreshEntity(arrow);
+            launch(p, arrow);
         }
         sound(p, pierce > 0 ? SoundEvents.CROSSBOW_SHOOT : SoundEvents.ARROW_SHOOT);
         return true;
@@ -910,7 +949,7 @@ public final class MatiasAbilities {
             var t = new ThrownTrident(p.level(), p, new ItemStack(Items.TRIDENT));
             t.shootFromRotation(p, p.getXRot(), p.getYRot() + i * 6, 0, 2.5F, 1);
             t.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-            p.level().addFreshEntity(t);
+            launch(p, t);
         }
         sound(p, SoundEvents.TRIDENT_THROW);
     }
@@ -934,7 +973,7 @@ public final class MatiasAbilities {
         spit.setPos(p.getX(), p.getEyeY() - 0.1, p.getZ());
         var d = look(p);
         spit.shoot(d.x, d.y, d.z, 1.5F, 1);
-        p.level().addFreshEntity(spit);
+        launch(p, spit);
         sound(p, SoundEvents.LLAMA_SPIT);
         return true;
     }
@@ -944,7 +983,7 @@ public final class MatiasAbilities {
             var potion = new ThrownPotion(p.level(), p);
             potion.setItem(PotionUtils.setPotion(new ItemStack(Items.SPLASH_POTION), kinds[i]));
             potion.shootFromRotation(p, p.getXRot() - 10, p.getYRot() + (i - 1) * 10, 0, 0.9F, 1);
-            p.level().addFreshEntity(potion);
+            launch(p, potion);
         }
         p.heal(4);
         sound(p, SoundEvents.WITCH_THROW);
@@ -959,7 +998,7 @@ public final class MatiasAbilities {
             var t = lookTarget(q, 20);
             Vec3 from = q.getEyePosition(), to = t.map(e -> e.getBoundingBox().getCenter()).orElse(aimPoint(q, 20));
             for (int i = 0; i <= 24; i++) { var at = from.lerp(to, i / 24.0); level.sendParticles(ParticleTypes.GLOW, at.x, at.y, at.z, 1, 0, 0, 0, 0); }
-            t.ifPresent(e -> { e.invulnerableTime = 0; e.hurt(q.damageSources().indirectMagic(q, q), damage); });
+            t.ifPresent(e -> { e.invulnerableTime = 0; e.hurt(q.damageSources().indirectMagic(q, q), scaled(damage)); });
         });
         return true;
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "smartcraft:item/darkgonita_shovel"
+  }
+}

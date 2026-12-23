@@ -20,6 +20,17 @@ public final class SmartMonument {
     /** Frees the coarse plan (it is rebuilt on demand); call once the distant mesh is uploaded. */
     public static void releaseBlueprint() { SmartMonumentShape.releasePreview(); }
     public static Map<BlockPos, BlockState> blueprint(ChunkPos chunk) { return SmartMonumentShape.chunk(chunk); }
+    /** Loot for a container the ring has just placed: supplies in the barrels, the good things in the chests. */
+    public static void fill(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+        if (state.is(net.minecraft.world.level.block.Blocks.CRIMSON_WALL_SIGN)) { SmartPrisonerSigns.write(level, pos); return; }
+        boolean chest = state.is(net.minecraft.world.level.block.Blocks.CHEST);
+        if (!chest && !state.is(net.minecraft.world.level.block.Blocks.BARREL)) { return; }
+        if (!chest && Math.floorMod(pos.asLong() * 0x9E3779B97F4A7C15L >> 40, 5) > 1) { return; }   // most barrels are just furniture
+        if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity container) {
+            container.setLootTable(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(net.smartgo.smartcraft.SmartCraft.MOD_ID,
+                    chest ? "chests/monumento_tesoro" : "chests/monumento_suministros"), pos.asLong() * 31 + 15);
+        }
+    }
     public static boolean intersectsChunk(int x, int z) {
         int margin = RADIUS + MARGIN;
         return x >= Math.floorDiv(CENTER.getX()-margin,16) && x <= Math.floorDiv(CENTER.getX()+margin,16)

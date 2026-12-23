@@ -20,6 +20,7 @@ public final class SmartMonumentFeature extends Feature<NoneFeatureConfiguration
         for (var entry : SmartMonument.blueprint(chunk).entrySet()) {
             if (level.isOutsideBuildHeight(entry.getKey())) { continue; }
             level.setBlock(entry.getKey(), entry.getValue(), 2);
+            SmartMonument.fill(level, entry.getKey(), entry.getValue());
             placed = true;
         }
         SmartMonumentGeneration.markFresh(level.getLevel(), chunk);

@@ -1,0 +1,76 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "smartcraft:item/smartsword"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        0,
+        6.5,
+        1
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        0.95
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0,
+        6.5,
+        1
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        0.95
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        4,
+        1.13
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.75
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        4,
+        1.13
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.75
+      ]
+    }
+  }
+}

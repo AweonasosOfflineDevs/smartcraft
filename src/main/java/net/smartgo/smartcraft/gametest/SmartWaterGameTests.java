@@ -345,6 +345,42 @@ public final class SmartWaterGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "test/ritual_empty", batch = "smart_water", timeoutTicks = 300)
+    public static void aguabenditaHealsPlayersInItWithRegenerationTwo(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (int x = 3; x <= 5; x++) for (int z = 3; z <= 5; z++) for (int y = 1; y <= 3; y++) {
+            boolean pool = x == 4 && z == 4 && y > 1;
+            helper.setBlock(new BlockPos(x, y, z), pool ? ModBlocks.SMART_WATER.get() : ModBlocks.SMART_STONE.get());
+        }
+        var p = new net.minecraft.server.level.ServerPlayer(level.getServer(), level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Bath"));
+        p.connection = new net.minecraft.server.network.ServerGamePacketListenerImpl(level.getServer(),
+                new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND), p);
+        var at = helper.absolutePos(new BlockPos(4, 2, 4));
+        p.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+        level.addNewPlayer(p);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.getFoodData().setFoodLevel(10);   // too hungry to heal by himself
+        p.setHealth(4);
+        var regeneration = net.minecraft.world.effect.MobEffects.REGENERATION;
+        // Fake players only do what the test does for them: tick them as their connection would.
+        helper.onEachTick(() -> { if (!p.isRemoved()) p.doTick(); });
+        helper.runAfterDelay(160, () -> {
+            var effect = p.getEffect(regeneration);
+            float health = p.getHealth();
+            p.removeEffect(regeneration);
+            var dry = helper.absolutePos(new BlockPos(8, 2, 8));
+            p.moveTo(dry.getX() + .5, dry.getY(), dry.getZ() + .5, 0, 0);
+            helper.runAfterDelay(5, () -> {
+                boolean outside = p.hasEffect(regeneration);
+                level.removePlayerImmediately(p, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+                helper.assertTrue(effect != null && effect.getAmplifier() == 1, "Regeneration II in the water: " + effect);
+                helper.assertTrue(health >= 8 && health <= 11, "it really heals, one point every 25 ticks: " + health);
+                helper.assertFalse(outside, "nothing out of the water");
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "test/ritual_empty", batch = "smart_water", timeoutTicks = 100)
     public static void treeCanopyCannotOccupyFallingWater(GameTestHelper helper) {
         var level = helper.getLevel();

@@ -101,7 +101,7 @@ public final class AweonasoGrooveWaterMigration {
                             && !state.canSurvive(level, pos)) {
                         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                     }
-                } else if (level.getBiome(pos).is(AweonasoGrooveWaterFeature.GROOVE)) {
+                } else if (!net.smartgo.smartcraft.worldgen.SmartMonumentSectorFive.melts(pos) && level.getBiome(pos).is(AweonasoGrooveWaterFeature.GROOVE)) {
                     level.setBlock(pos, AweonasoGrooveWaterFeature.waterFor(state), 2);
                     job.modified = true;
                     changed++;

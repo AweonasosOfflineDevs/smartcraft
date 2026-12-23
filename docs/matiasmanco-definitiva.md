@@ -64,6 +64,9 @@ Lista real sacada de la carpeta mods del usuario (Prism, instancia `1.20.1(1)`):
 ### Variedad (2026-12-21)
 Cada habilidad del modpack lleva un **elemento** según su id (`ELEMENTS`, primer acierto: luminoso, ígneo, helado, eléctrico, de arena, maldito, venenoso, acuático, del viento, sombrío, del vacío, pétreo, salvaje) y un **nivel I–IV** por vida+ataque del mob (jefes mínimo III); el extra se aplica tras la habilidad copiada y el nombre lleva el adjetivo («Teletransporte de arena»). Pechera: ahora **suma** el 50 % del valor propio del mob a tus stats (antes solo lo que superaba tu base), con los mismos topes.
 
+### Daño según el ataque real (pedido del usuario, 2026-12-22)
+Los golpes de las habilidades de mobs del modpack escalan con el atributo de ataque del mob: un golpe base de 10 pasa a ser su ataque real y los demás crecen en proporción (`MatiasBalance.BOOST_REFERENCE`), **máximo 30 por golpe** antes de armadura (`BOOST_HIT_CAP`) y nunca menos que el daño base. Vale también para ráfagas, golpes retardados y proyectiles (`MatiasAbilities.boosted`). Las vanilla, SmartCraft y personajes no cambian. No escalan los aliados invocados ni los efectos (veneno, wither, fuego). La embestida de «Esencia» sigue siendo el doble del ataque, ahora de 6 a 30. Un mob que no use el atributo de ataque (daño fijo en su código) se queda con el daño base.
+
 ### Decisiones que inventé
 - Recarga por habilidad dentro del libro según su tipo (`MatiasAbilities.recharge`); las ultis de personajes usan su propia recarga.
 - Con el libro abierto se puede pegar con la mano vacía.
@@ -274,3 +277,10 @@ Aether → el resto según qué use el grupo.
 3. Pasivas de SmartCraft copiables (refactor a `tienePasiva`) y mobs/jefes de SmartCraft.
 4. Vanilla (sección 4).
 5. Mods del modpack, con permiso para descargar los jars, en el orden de prioridad de arriba.
+
+## Diseño de la Offlinepedia (2026-12-22)
+
+Rehecha según la imagen del usuario, con la misma estructura: hojas gastadas y quemadas, tapa de cuero morado, placas,
+cintas rasgadas y barra de desplazamiento. En la lista cada criatura sale con su cara en 3D. El dragón se ve de perfil.
+- Todo el arte sale de `tools/matias-book-textures.cjs` (atlas de 1024x512, `textures/gui/matias_encyclopedia.png`).
+- El libro crece hasta llenar la pantalla en píxeles enteros (`MatiasEncyclopediaScreen.size`).

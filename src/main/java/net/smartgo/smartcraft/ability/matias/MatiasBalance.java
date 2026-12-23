@@ -52,6 +52,13 @@ public final class MatiasBalance {
     public static final int ULT_COOLDOWN = 30 * 20;
 
     /**
+     * Abilities of the modpack's creatures hit according to the creature's real attack: a hit of BOOST_REFERENCE
+     * becomes that attack and the others grow in proportion, up to BOOST_HIT_CAP per hit (before armor), never less
+     * than the ability's own damage.
+     */
+    public static final float BOOST_REFERENCE = 10, BOOST_HIT_CAP = 30;
+
+    /**
      * Stats copied from a creature without armor: this share of what it has over Matiasmanco's own base, with a
      * cap per attribute (health, armor, toughness, attack, knockback resistance).
      */

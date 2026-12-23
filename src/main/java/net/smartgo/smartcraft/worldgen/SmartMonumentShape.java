@@ -64,7 +64,7 @@ final class SmartMonumentShape {
     private static Map<BlockPos, BlockState> preview;
 
     /** Current layout version (see {@link #chunk(ChunkPos, int)}). */
-    static final int LAYOUT = 14;
+    static final int LAYOUT = 20;
 
     static Map<BlockPos, BlockState> chunk(ChunkPos chunk) { return chunk(chunk, LAYOUT); }
 
@@ -72,12 +72,27 @@ final class SmartMonumentShape {
      * One chunk of the ring as a given version built it (to upgrade worlds): 11 the plain central platform and the
      * first towers | 12 the arena and 48-wide towers on the bridges, with the old broken spans | 13 72-wide towers on
      * the sector boundaries with bulkheads, and the broken spans moved off them | 14 the inside of Sector I, the Great
-     * Deployment Hangar (SmartMonumentHangar).
+     * Deployment Hangar, following the ring's tilt (SmartMonumentHangar) | 15 Sector I rebuilt on level floors
+     * (SmartMonumentSectorOne) and the inside of the towers, with their gates (SmartMonumentTowerHalls) | 16 the inside of
+     * Sector II, the Energy Distribution Plant (SmartMonumentSectorTwo) | 17 Sector III, the Prison (SmartMonumentSectorThree)
+     * | 18 the inside of the sectors in their own colours (SmartMonumentPalette) | 19 Sector IV, the Laboratories (SmartMonumentSectorFour)
+     * | 20 Sector V, the Guardian Factory (SmartMonumentSectorFive).
      */
     static Map<BlockPos, BlockState> chunk(ChunkPos chunk, int layout) {
         Map<BlockPos, BlockState> result = new LinkedHashMap<>();
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) { column(result, x, z, false, layout); }
+        }
+        if (layout >= 15) {
+            var canvas = new SmartMonumentCanvas(result, chunk.getMinBlockX() - CENTER.getX(), chunk.getMaxBlockX() - CENTER.getX(),
+                    chunk.getMinBlockZ() - CENTER.getZ(), chunk.getMaxBlockZ() - CENTER.getZ(), 1);
+            SmartMonumentSectorOne.build(canvas);
+            if (layout >= 16) { SmartMonumentSectorTwo.build(canvas); }
+            if (layout >= 17) { SmartMonumentSectorThree.build(canvas); }
+            if (layout >= 19) { SmartMonumentSectorFour.build(canvas); }
+            if (layout >= 20) { SmartMonumentSectorFive.build(canvas); }
+            if (layout >= 18) { SmartMonumentPalette.dress(result, chunk, layout); }
+            SmartMonumentTowerHalls.build(canvas, layout);
         }
         return result;
     }
@@ -118,9 +133,14 @@ final class SmartMonumentShape {
     /** Whether an older layout built this chunk differently from the current one. */
     static boolean differs(ChunkPos chunk, int layout) {
         if (layout <= 11 && nearArena(chunk)) { return true; }
-        if (layout <= 13 && SmartMonumentHangar.near(chunk)) { return true; }
-        if (layout == 13) { return false; }   // version 13 only lacked the hangar
-        return nearTower(chunk, layout) || nearTower(chunk, LAYOUT) || nearGap(chunk, false) || nearGap(chunk, true);
+        if (layout <= 14 && (SmartMonumentSectorOne.near(chunk) || nearTower(chunk, LAYOUT))) { return true; }
+        if (layout <= 15 && (SmartMonumentSectorTwo.near(chunk) || nearTower(chunk, LAYOUT))) { return true; }
+        if (layout <= 16 && SmartMonumentSectorThree.near(chunk)) { return true; }
+        if (layout <= 17 && (SmartMonumentSectorOne.near(chunk) || SmartMonumentSectorTwo.near(chunk) || SmartMonumentSectorThree.near(chunk))) { return true; }
+        if (layout <= 18 && SmartMonumentSectorFour.near(chunk)) { return true; }
+        if (layout <= 19 && SmartMonumentSectorFive.near(chunk)) { return true; }
+        if (layout >= 13) { return false; }   // since version 13 only the hangar and the inside of the towers changed
+        return nearTower(chunk, layout) || nearGap(chunk, false) || nearGap(chunk, true);
     }
 
     /** Whether a chunk reaches the central arena (its platform, buttresses and banners). */
@@ -149,6 +169,32 @@ final class SmartMonumentShape {
      * (beyond the outer face, or in the central hole): 0 for the outermost layer of blocks. The sign of
      * the result tells which axis that face is perpendicular to: positive for x, negative (bitwise not) for z.
      */
+    /** Whether a column is inside the band, clear of its walls. */
+    static boolean interior(int x, int z) {
+        if (!inBandAt(x, z)) { return false; }
+        return fromFaces(x, z) >= WALL;
+    }
+    /** Layers of the band's wall between a column and the nearest face, outer or inner: 0 is the face itself. */
+    static int fromFaces(int x, int z) {
+        int outer = faceDistance(x, z, true), inner = faceDistance(x, z, false);
+        return Math.min(outer >= 0 ? outer : ~outer, inner >= 0 ? inner : ~inner);
+    }
+    static boolean inBandAt(int x, int z) { return bandCell(Math.floorDiv(x, STEP), Math.floorDiv(z, STEP)); }
+    /** Blocks (Chebyshev) from a column of the band to the nearest giant pixel lost to a broken span: 0 inside one, 99 when none is near. */
+    static int toGap(int x, int z) {
+        int cellX = Math.floorDiv(x, STEP), cellZ = Math.floorDiv(z, STEP), best = 99;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                int cx = cellX + i, cz = cellZ + j;
+                if (!bandCell(cx, cz)) { continue; }
+                double theta = (Math.toDegrees(Math.atan2(cellCentre(cz), cellCentre(cx))) + 360) % 360;
+                if (gapDistance(theta, cellRadius(cx, cz), GAPS) >= 0) { continue; }
+                int dx = Math.max(Math.max(cx * STEP - x, x - (cx * STEP + STEP - 1)), 0), dz = Math.max(Math.max(cz * STEP - z, z - (cz * STEP + STEP - 1)), 0);
+                best = Math.min(best, Math.max(dx, dz));
+            }
+        }
+        return best;
+    }
     private static int faceDistance(int x, int z, boolean outer) {
         int cellX = Math.floorDiv(x, STEP), cellZ = Math.floorDiv(z, STEP);
         for (int ring = 1; ring <= BAND / STEP + 2; ring++) {
@@ -190,6 +236,19 @@ final class SmartMonumentShape {
                     if (old == null || rank(entry.getValue()) > rank(old)) { result.put(cell, entry.getValue()); }
                 }
             }
+        }
+        // The hangar's windows, its launch gate and the platform outside it; the plant's windows, and its walkways over the void; the same of the laboratories, and their sphere; the factory's windows.
+        scratch.clear();
+        int reach = RADIUS + MARGIN;
+        SmartMonumentSectorOne.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
+        SmartMonumentSectorTwo.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
+        SmartMonumentSectorFour.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
+        SmartMonumentSectorFive.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
+        for (var entry : scratch.entrySet()) {
+            BlockPos p = entry.getKey(), cell = new BlockPos(p.getX(), Math.floorDiv(p.getY(), LOD_STEP) * LOD_STEP, p.getZ());
+            var old = result.get(cell);
+            boolean opening = entry.getValue().is(FILLER);
+            if (old == null || opening || rank(entry.getValue()) > rank(old)) { result.put(cell, entry.getValue()); }
         }
         result.put(CORE_MARKER, ModBlocks.SMART_RESONATOR.get().defaultBlockState());
         preview = java.util.Collections.unmodifiableMap(result); return preview;
@@ -401,7 +460,7 @@ final class SmartMonumentShape {
             // Broken spans are decided per giant block too, so their ends are blocky.
             double cellTheta = (Math.toDegrees(Math.atan2(cellCentre(cellZ), cellCentre(cellX))) + 360) % 360;
             double gap = gapDistance(cellTheta, cellRadius(cellX, cellZ), layout >= 13 ? GAPS : GAPS_V12);
-            if (gap >= 0) { band(blocks, worldX, worldZ, x, z, base, gap, preview, layout >= 14 && SmartMonumentHangar.contains(x, z)); }
+            if (gap >= 0) { band(blocks, worldX, worldZ, x, z, base, gap, preview, layout < 14 ? 0 : layout == 14 ? SmartMonumentHangar.contains(x, z) ? 14 : 0 : SmartMonumentSectorOne.contains(x, z) || layout >= 16 && SmartMonumentSectorTwo.contains(x, z) || layout >= 17 && SmartMonumentSectorThree.contains(x, z) || layout >= 19 && SmartMonumentSectorFour.contains(x, z) || layout >= 20 && SmartMonumentSectorFive.contains(x, z) ? layout : 0); }
         }
         if (layout <= 11) { towerV11(blocks, worldX, worldZ, x, z, theta, preview); }
         else if (layout == 12) { towerV12(blocks, worldX, worldZ, x, z, theta, preview); }
@@ -430,7 +489,8 @@ final class SmartMonumentShape {
         return false;
     }
 
-    private static void band(Map<BlockPos, BlockState> blocks, int wx, int wz, int x, int z, int base, double gap, boolean preview, boolean hangar) {
+    private static void band(Map<BlockPos, BlockState> blocks, int wx, int wz, int x, int z, int base, double gap, boolean preview, int sector) {
+        boolean hangar = sector > 0;   // a sector with rooms of its own, as built by that layout
         // Distances to the stepped outline: the outer face and the inner face (towards the central hole).
         int outer = faceDistance(x, z, true), inner = faceDistance(x, z, false);
         int toOuter = outer >= 0 ? outer : ~outer, toInner = inner >= 0 ? inner : ~inner;
@@ -446,7 +506,8 @@ final class SmartMonumentShape {
         boolean wall = edge < WALL;
         // Deck features on the roof.
         int top = 0;
-        if (edge < 3) { top = rampMouth ? 0 : Math.floorMod(along, 6) < 3 ? 3 : 5; }
+        if (sector >= 15 && rampMouth && edge < 6) { top = 0; }   // the bridge meets the deck without a step
+        else if (edge < 3) { top = rampMouth ? 0 : Math.floorMod(along, 6) < 3 ? 3 : 5; }
         else if (edge < 6) { top = 1; }
         else if (d >= 22 && d < 34) { top = 2; }
         else if (d >= 6) {
@@ -474,7 +535,7 @@ final class SmartMonumentShape {
         boolean face = preview ? wall : edge <= 1;
         // One window per hall in every eighth giant block of each wall, framed in polished stone (unlit: the wall's
         // light is its one thick strip).
-        boolean windowSpan = Math.floorMod(cellX * 7 + cellZ * 13, 8) == 0 && along >= 1;
+        boolean windowSpan = sector < 15 && Math.floorMod(cellX * 7 + cellZ * 13, 8) == 0 && along >= 1;
         // Pipes are always continuous: they run over the giant-block joints, never broken by them.
         boolean run = true;
         int channel = preview ? 3 : 2;
@@ -516,7 +577,7 @@ final class SmartMonumentShape {
             put(blocks, wx, base + dy, wz, block);
         }
         stalactite(blocks, wx, wz, x, z, base + bottom);
-        if (hangar) { SmartMonumentHangar.column(blocks, wx, wz, x, z, base, u, toOuter, toInner, preview); }
+        if (sector == 14) { SmartMonumentHangar.column(blocks, wx, wz, x, z, base, u, toOuter, toInner, preview); }
     }
 
     /** Massive 5x5 pillars through both halls, centred in every third giant block of the second ring of cells from either face. */
@@ -546,9 +607,10 @@ final class SmartMonumentShape {
     }
 
     /** Great towers, one on each boundary between the eight sectors (22.5 degrees off the bridges, every 45). */
-    private static final int TOWERS = 8;
+    static final int TOWERS = 8;
     private static final double TOWER_OFFSET = 22.5;
     /** Half the base's width: 72 blocks across, exactly 3x3 footprint pixels (6x6 giant blocks), centred on a pixel. */
+    static int towerHeight(int index) { return 136 + index % 2 * 24; }
     private static final int TOWER_HALF = STEP + STEP / 2;
     private static final int TOWER_WALL = 4;
     /**
@@ -561,7 +623,7 @@ final class SmartMonumentShape {
     private static final int LADDER_X = -17;
 
     /** Centre of tower {@code index} relative to the ring's centre: the middle of a footprint pixel on the centre line. */
-    private static int[] towerCentre(int index) {
+    static int[] towerCentre(int index) {
         double radians = Math.toRadians(TOWER_OFFSET + index * 360.0 / TOWERS);
         return new int[]{(int) Math.floor(Math.cos(radians) * MID / STEP) * STEP + STEP / 2,
                 (int) Math.floor(Math.sin(radians) * MID / STEP) * STEP + STEP / 2};
@@ -593,7 +655,7 @@ final class SmartMonumentShape {
         if (m >= TOWER_HALF) { bulkhead(blocks, wx, wz, x, z, index, preview); }
         boolean faceX = ix >= iz;
         Direction out = faceX ? (lx >= 0 ? Direction.EAST : Direction.WEST) : (lz >= 0 ? Direction.SOUTH : Direction.NORTH);
-        int height = 136 + index % 2 * 24, depth = 132 + index % 3 * 24;
+        int height = towerHeight(index), depth = 132 + index % 3 * 24;
         for (int dy = HULL_KEEL; dy <= height; dy++) {
             BlockState state = towerCell(x, z, lx, lz, ix, iz, m, n, faceX, out, dy, height, preview);
             if (state == null) { continue; }

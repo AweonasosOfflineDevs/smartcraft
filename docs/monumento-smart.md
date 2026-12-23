@@ -1,4 +1,4 @@
-# Monumento Smart gigante (versión 14)
+# Monumento Smart gigante (versión 20)
 
 El centro del cubo está en **(1280,1536,-1792)** de smartcraft:smart. En la versión 11 todo el
 monumento, junto con la capa de nubes y su niebla, volvió a su altura original: entre las
@@ -104,7 +104,7 @@ Para visitar el tramo oriental del anillo:
   270°) y las torres se levantan en los **límites entre sectores** (22,5° + 45°·k). Los tramos rotos
   quedan en el centro de los otros cuatro sectores (45°, 135°, 225°, 315°), lejos de las torres.
   Cada torre es la puerta entre dos sectores: dentro de la banda, un mamparo cierra ambos salones a
-  cada lado de la torre, así que solo se pasa de un sector al otro por sus puertas (7×8 bloques).
+  cada lado de la torre, así que solo se pasa de un sector al otro por sus portones (14×16 bloques desde la versión 15).
 - **Torres** cuadradas de 72×72 (6×6 bloques gigantes, 3×3 píxeles de la planta, centradas en un
   píxel), de 136 a 160 bloques sobre la cubierta, con el perfil escalonado del arte conceptual:
   - **Base** de 72 hasta 52 bloques sobre la cubierta: en cada cara un **cuadrado enorme de luz**
@@ -117,37 +117,34 @@ Para visitar el tramo oriental del anillo:
     esquinas (hasta 60 de ancho) con líneas de luz verticales a ambos lados del hueco.
   - **Corona:** cornisa y parapeto con almenas, cuatro pináculos sobre las torretas con farol
     luminoso y punta brillante, y una aguja central escalonada (32 a 2 de ancho) con líneas de luz.
-  - Por dentro, una escalera de mano sobre un pilar une ambos salones, la cubierta y el techo (con
-    trampilla al lado de la aguja), con descansos cada 16 bloques.
+  - **Por dentro** (versión 15, `SmartMonumentTowerHalls`): una escalera cuadrada rodea una columna de luz desde abajo
+    hasta el mirador, con una planta en cada parada: sala de máquinas (salón inferior: depósitos, bombas y galería) |
+    sala del sector (salón superior: cuatro guardianes colosales) | salón de los héroes (cubierta: bustos y árboles) |
+    archivo | cuartel | arsenal (solo en las cuatro torres altas) | mirador en el campanario, y una escalera de mano al techo.
+  - **Entre sectores:** dos portones de 14×16 en cada salón, con marco de luz y alfombra. Donde la inclinación deja el
+    piso vecino más alto o más bajo, una escalinata ancha salva la diferencia (antes, en cuatro torres, las puertas
+    quedaban a seis bloques del suelo). Las otras dos caras llevan ventanales de vidrio rojo.
   - Bajo la quilla, una cornisa y una aguja colgante escalonada de 132 a 180 bloques, con una línea de
     luz por cara y una caja luminosa cerca de la punta brillante.
-- **Sector I — Gran Hangar de Despliegue** (versión 14, `SmartMonumentHangar`): el interior de la banda
-  en el sector este (entre las torres de -22,5° y 22,5°, z -240..239 desde el centro), donde llega la
-  rampa de la arena. Las alturas de cada sala siguen la inclinación del anillo, como los salones.
-  - **Salón superior (despliegue)**, a lo largo de z: 01 aduana (barrera con tres puertas escáner,
-    terminales, cabinas de guardia elevadas con escalera, casilleros) | 02 control de vuelo (piso
-    elevado con consolas frente a un ventanal al gran hangar y mesa holográfica; almacén abajo) y
-    03 cuarteles (literas en dos niveles, comedor, puesto de vigilancia) | 04 **gran hangar** de 200 de
-    largo: seis plataformas de 24×24 (dos unidades de despliegue, dos guardianes, una vacía y una
-    destrozada), columnas de 5×5, pasarelas a media altura con escaleras, riel de grúa con dos
-    carros y ganchos, dos pórticos, una **puerta al cielo** de 36×29 en la muralla exterior (encima de la
-    franja roja, que sigue continua) y la **gran escalera** desde la rampa de la arena, 7 de ancho, que
-    baja por una abertura en la cubierta | 05 hangar auxiliar (suelo hundido hacia el salón inferior,
-    tuberías rotas colgando, escalera de mano al borde) y 06 arsenal (cámaras blindadas con
-    soportes, cajas) | 07 **cámara del comandante** (puerta blindada de 17×20 con marco de luz, cuatro
-    estaciones de energía, balcones laterales con escaleras, plataforma de activación; suelo libre).
-  - **Salón inferior (mantenimiento)**: 08 almacenes (estanterías de 25 de alto con cajas, algunas
-    derrumbadas) y 09 zona de carga (muelles, cajas, grúa y un **pozo de elevador** de 11×11 hasta la
-    aduana, con escalera de mano) | 10 cuatro **depósitos de agua Smart** de 13×13 y 26 de alto (dos
-    llenos, uno a medias, uno roto y vacío) unidos por tuberías | 11 talleres (cuadrícula de celdas con
-    mesas de trabajo, hornos, yunques y entrepiso con escalera) y 12 reparación (tres guardianes
-    gigantes colgados de cadenas, uno incompleto, bajo una pasarela) | 13 **núcleo de distribución**
-    (columna de vidrio con agua Smart, dos anillos de pasarela, cuatro condensadores y conductos
-    gruesos con pasos) | 14 tratamiento de residuos (inundado con Darkgocum, dos de profundidad, con
-    pasarelas y sin luces de techo) y 15 cámara de emergencia (estantes de suministros, literas,
-    atriles y una **habitación secreta** detrás de un bloque que se desmorona).
-  - Las salas divididas comparten un pasillo central con techo bajo; puertas de 13×14 entre salas
-    (13×12 abajo). Mobs, botín y mecanismos vendrán después; sus lugares ya están.
+- **Sector I — Gran Hangar de Despliegue** (rehecho en la versión 15, `SmartMonumentSectorOne`): el interior de la banda
+  en el sector este (entre las torres de -22,5° y 22,5°), donde llega la rampa de la arena. Pisos planos, planta
+  simétrica y salas amuebladas; el detalle sala por sala está en `docs/sector-1-hangar.md`.
+- **Sector II — Planta de Distribución Energética** (versión 16, `SmartMonumentSectorTwo`): el sureste, con cuatro válvulas que
+  la encienden por partes. Detalle en `docs/sector-2-planta.md`.
+- **Sector III — Prisión** (versión 17, `SmartMonumentSectorThree`): el sur, con un pozo de nueve niveles de celdas y tres
+  llaves. Detalle en `docs/sector-3-prision.md`.
+- **Sector V, la Fábrica de guardianes** (versión 20): 30 plantas, el Titán y tres líneas de producción, al oeste. Detalle en
+  `docs/sector-5-fabrica.md`.
+- **Sector IV, los Laboratorios** (versión 19): 23 plantas y una esfera de contención en el tramo roto. Detalle en
+  `docs/sector-4-laboratorios.md`.
+- **Colores por sector** (versión 18): por fuera el anillo es igual; por dentro cada sector tiene su color y su ambiente.
+  Detalle en `docs/colores-sectores.md`.
+  - Arriba: gran hangar con seis naves y máquinas, escalera imperial y guardián colosal, puerta de lanzamiento con
+    plataforma al aire libre, control de vuelo, cuarteles, hangar auxiliar, arsenal, dos galerías con jardín, aduana,
+    cámara del comandante y dos vestíbulos.
+  - Abajo: núcleo de distribución, depósitos, línea de ensamblaje, bombas, fundición, almacenes, zona de carga,
+    residuos y cámara de emergencia con habitación secreta.
+  - Cofres y parte de los barriles llevan botín. Mobs y mecanismos vendrán después.
 - **4 rampas** de 15 de ancho desde la plataforma hasta la banda, con barandas,
   línea central brillante y pilones colgantes cada 64 bloques.
 - **Plataforma central: arena de combate** (versión 12, `SmartMonumentArena`), radio 72 a Y=1272,
@@ -203,6 +200,13 @@ primera vez que se carga. Usa una cola sin duplicados y un presupuesto de 4 ms
 por tick. Los chunks de la versión 2 se limpian: solo se retiran los bloques del
 anillo antiguo que siguen intactos y que el diseño nuevo no ocupa. Después de esa
 pasada, los cambios del jugador se conservan. Se respetan los contenedores.
+Los chunks de la versión 18 solo cambian en el Sector IV (`LegacySmartMonumentV18`).
+Los chunks de la versión 17 solo cambian en los tres primeros sectores (`LegacySmartMonumentV17`).
+Los chunks de la versión 19 solo cambian si tocan el Sector V, la fábrica (`LegacySmartMonumentV19`, `docs/sector-5-fabrica.md`).
+Los chunks de la versión 16 solo cambian si tocan el Sector III (`LegacySmartMonumentV16`).
+Los chunks de la versión 15 solo cambian si tocan el Sector II o una torre (`LegacySmartMonumentV15`).
+Los chunks de la versión 14 solo cambian si tocan el sector del hangar o una torre (`LegacySmartMonumentV14`); los
+muebles que puso el anillo se cambian solo si siguen vacíos.
 Los chunks de la versión 13 solo cambian si tocan el sector del hangar (`LegacySmartMonumentV13`).
 Los chunks de la versión 12 solo cambian si tocan una torre (vieja o nueva) o un tramo roto (viejo o
 nuevo); se actualizan desde `LegacySmartMonumentV12` con el mismo cuidado.

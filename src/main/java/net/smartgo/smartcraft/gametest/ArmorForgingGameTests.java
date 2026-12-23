@@ -134,6 +134,45 @@ public class ArmorForgingGameTests {
         helper.succeed();
     }
 
+    // Weapons: each sword hits harder than the last, all of them craftable; the Smartsword keeps the Aweonanium sword's NBT.
+    @GameTest(template = TEMPLATE, timeoutTicks = 20)
+    public static void smartWeaponsLadderAndRecipes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        helper.assertTrue(swordDamage(Items.NETHERITE_SWORD) == 8 && swordDamage(ModItems.DARKGONITA_SWORD.get()) == 11
+                && swordDamage(ModItems.AWEONANIUM_SWORD.get()) == 13 && swordDamage(ModItems.SMARTSWORD.get()) == 24, "8 < 11 < 13 < 24");
+        Item[][] sets = {{ModItems.DARKGONITA_LINGOTE.get(), ModItems.DARKGONITA_SWORD.get(), ModItems.DARKGONITA_PICKAXE.get(), ModItems.DARKGONITA_AXE.get(), ModItems.DARKGONITA_SHOVEL.get(), ModItems.DARKGONITA_HOE.get()},
+                {ModItems.AWEONANIUM.get(), ModItems.AWEONANIUM_SWORD.get(), ModItems.AWEONANIUM_PICKAXE.get(), ModItems.AWEONANIUM_AXE.get(), ModItems.AWEONANIUM_SHOVEL.get(), ModItems.AWEONANIUM_HOE.get()}};
+        String[] shapes = {"M  M  S  ", "MMM S  S ", "MM MS  S ", "M  S  S  ", "MM  S  S "};
+        for (Item[] set : sets) for (int i = 0; i < shapes.length; i++) {
+            var grid = grid();
+            for (int slot = 0; slot < 9; slot++) {
+                char c = shapes[i].charAt(slot);
+                if (c != ' ') grid.setItem(slot, new ItemStack(c == 'M' ? set[0] : Items.STICK));
+            }
+            var made = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level);
+            helper.assertTrue(made.isPresent() && made.get().assemble(grid, level.registryAccess()).is(set[i + 1]), "Recipe for " + set[i + 1]);
+        }
+        for (Item pickaxe : List.of(ModItems.DARKGONITA_PICKAXE.get(), ModItems.AWEONANIUM_PICKAXE.get()))
+            helper.assertTrue(new ItemStack(pickaxe).isCorrectToolForDrops(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState()), pickaxe + " mines obsidian");
+        ItemStack sword = new ItemStack(ModItems.AWEONANIUM_SWORD.get()), other = new ItemStack(ModItems.DARKGONITA_SWORD.get());
+        sword.enchant(Enchantments.SHARPNESS, 5);
+        sword.setDamageValue(50);
+        other.enchant(Enchantments.KNOCKBACK, 2);
+        Item a = ModItems.AWEONANIUM.get(), b = net.smartgo.smartcraft.block.ModBlocks.DARKGONITA_BLOCK.get().asItem();
+        ItemStack[] in = {new ItemStack(a), new ItemStack(ModItems.UNSTABLE_SMARTCORE.get()), new ItemStack(a), new ItemStack(b), sword, new ItemStack(b), new ItemStack(a), other, new ItemStack(a)};
+        var grid = grid();
+        for (int i = 0; i < 9; i++) grid.setItem(i, in[i]);
+        ItemStack out = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow().assemble(grid, level.registryAccess());
+        helper.assertTrue(out.is(ModItems.SMARTSWORD.get()) && out.getEnchantmentLevel(Enchantments.SHARPNESS) == 5
+                && out.getEnchantmentLevel(Enchantments.KNOCKBACK) == 0 && out.getDamageValue() == 50, "Smartsword from the Aweonanium sword: " + out + out.getTag());
+        helper.succeed();
+    }
+    /** As the tooltip shows it: the hand's 1 included. */
+    private static double swordDamage(Item sword) {
+        return 1 + new ItemStack(sword).getAttributeModifiers(EquipmentSlot.MAINHAND).get(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                .stream().mapToDouble(net.minecraft.world.entity.ai.attributes.AttributeModifier::getAmount).sum();
+    }
+
     // 4. A full Aweonaso set's 36 points count past the vanilla cap: Netherite's damage / 1.8.
     @GameTest(template = TEMPLATE, timeoutTicks = 120)
     public static void aweonasoSetBeatsNetherite(GameTestHelper helper) {

@@ -306,7 +306,7 @@ public final class MatiasClient {
             if (CharacterAbilities.wears(mc.player, slot, CharacterAbilities.KANNODI) || CharacterAbilities.wears(mc.player, slot, CharacterAbilities.EXIO)) taken = true;
         int x = width / 2 + 98 + (taken ? 96 : 0), y = height - 23, w = 92, h = 21;
         ModerationUi.panel(g, x, y, w, h, PURPLE, 1);
-        g.blit(GUI, x + 3, y + 3, 15, 15, 400, 32, 24, 24, 512, 512);
+        g.blit(GUI, x + 3, y + 3, 15, 15, 780, 170, 24, 24, 1024, 512);
         g.drawString(font, "Ver Libro", x + 21, y + 2, 0xFF000000 | PURPLE, true);
         g.drawString(font, "Presiona " + key(KannodiPassivesClient.NAILS_KEY), x + 21, y + 11, WHITE, true);
     }
@@ -329,7 +329,7 @@ public final class MatiasClient {
         g.pose().translate(width - 6 - w * scale, y, 0);
         g.pose().scale(scale, scale, 1);
         ModerationUi.panel(g, 0, 0, w, h, color, 1);
-        g.blit(GUI, 4, 5, 22, 22, 400, 32, 24, 24, 512, 512);
+        g.blit(GUI, 4, 5, 22, 22, 780, 170, 24, 24, 1024, 512);
         // The title is long: shrunk to fit the card if it has to (no piece dots, they would sit on it).
         String title = "A OFFLINER'S SECRET";
         float fit = Math.min(1, (w - 36) / (float) font.width(title));
@@ -360,7 +360,7 @@ public final class MatiasClient {
         g.pose().scale(scale, scale, 1);
         ModerationUi.panel(g, 0, 0, w, h, color, 1);
         ItemStack egg = egg(id);
-        if (egg.isEmpty()) g.blit(GUI, 4, 5, 22, 22, 400, 32, 24, 24, 512, 512);
+        if (egg.isEmpty()) g.blit(GUI, 4, 5, 22, 22, 780, 170, 24, 24, 1024, 512);
         else {
             g.pose().pushPose(); g.pose().translate(5, 6, 0); g.pose().scale(1.25F, 1.25F, 1);
             g.renderItem(egg, 0, 0);

@@ -92,6 +92,8 @@ public final class SmartPrison {
 
     /** Whether a mob is one of the Prison's: a jailer, or somebody let out of a cell. The ring lets no others in ({@link net.smartgo.smartcraft.entity.DarkgoSummonEvents}). */
     public static boolean belongs(net.minecraft.world.entity.Entity entity) { return jailer(entity) >= 0 || entity.getPersistentData().getBoolean(INMATE); }
+    /** Counts somebody among the ring's own, before they join it: nobody else may appear there. */
+    public static void admit(net.minecraft.world.entity.Entity entity) { entity.getPersistentData().putBoolean(INMATE, true); }
     /** Lets somebody out of a cell. */
     public static <T extends Mob> void release(ServerLevel level, EntityType<T> type, BlockPos pos) { release(level, type, pos, mob -> {}); }
     /** The same, with something done to them first; returns them, or null. Also how the other sectors let theirs into the ring. */

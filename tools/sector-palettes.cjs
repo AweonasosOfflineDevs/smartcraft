@@ -14,7 +14,9 @@ const COLOURS = {
     // The Rift's own light. Bluer than the masonry outside, which is a reddish purple.
     violet: {dye: 'purple', stone: ['0e0822', '1c1042', '301b6c', '4a2c9c', '6942cc', '8f68ee', 'bda2ff'], light: ['2c0a94', '5a18e4', '8c44ff', 'bb86ff', 'efe2ff']},
     // Night blue with golden light.
-    night: {dye: 'blue', stone: ['060a18', '0c1530', '15244e', '1f3670', '2e4c96', '4a6cbc', '8aa6e0'], light: ['7a4c04', 'c08a12', 'eebb30', 'ffdc70', 'fff6cc']}};
+    night: {dye: 'blue', stone: ['060a18', '0c1530', '15244e', '1f3670', '2e4c96', '4a6cbc', '8aa6e0'], light: ['7a4c04', 'c08a12', 'eebb30', 'ffdc70', 'fff6cc']},
+    // Pure red: brighter and cleaner than the ring's own.
+    scarlet: {dye: 'red', stone: ['180406', '300609', '520a0f', '7c1016', 'a8181f', 'd22c30', 'f0686a'], light: ['8c0006', 'd4000c', 'ff1c22', 'ff6a62', 'ffdcd4']}};
 // Each source texture's share of the ramp: the giant-block pixel art of the walls needs them clearly apart.
 const STONES = {stone: ['smart_polished_stone', .12, .55], bricks: ['smart_ancient_bricks', .22, .72], pavement: ['smart_ancient_pavement', .38, .84]};
 

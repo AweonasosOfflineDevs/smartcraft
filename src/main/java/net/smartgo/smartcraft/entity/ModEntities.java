@@ -75,6 +75,13 @@ public final class ModEntities {
             () -> EntityType.Builder.of(RiftStalker::new, MobCategory.MONSTER).sized(0.7F, 2.3F).fireImmune()
                     .clientTrackingRange(8).build(SmartCraft.MOD_ID + ":rift_stalker"));
 
+    /** The drones and the commander of the ring's Sector VIII (docs/sector-8-mando.md). */
+    public static final RegistryObject<EntityType<SentinelDrone>> SENTINEL_DRONE = TYPES.register("sentinel_drone",
+            () -> EntityType.Builder.of(SentinelDrone::new, MobCategory.MONSTER).sized(0.8F, 0.8F)
+                    .clientTrackingRange(8).build(SmartCraft.MOD_ID + ":sentinel_drone"));
+    public static final RegistryObject<EntityType<SmartCommander>> SMART_COMMANDER = TYPES.register("smart_commander",
+            () -> EntityType.Builder.of(SmartCommander::new, MobCategory.MONSTER).sized(1.2F, 3.2F).fireImmune()
+                    .clientTrackingRange(10).build(SmartCraft.MOD_ID + ":smart_commander"));
     /** A keeper of the silence in the ring's Sector VII: blindfolded, it hunts by ear (docs/sector-7-archivo.md). */
     public static final RegistryObject<EntityType<SilentKeeper>> SILENT_KEEPER = TYPES.register("silent_keeper",
             () -> EntityType.Builder.of(SilentKeeper::new, MobCategory.MONSTER).sized(0.8F, 2.6F)
@@ -122,6 +129,8 @@ public final class ModEntities {
         event.put(HEAD_CRAWLER.get(), HeadCrawler.createAttributes().build());
         event.put(RIFT_STALKER.get(), RiftStalker.createAttributes().build());
         event.put(SILENT_KEEPER.get(), SilentKeeper.createAttributes().build());
+        event.put(SENTINEL_DRONE.get(), SentinelDrone.createAttributes().build());
+        event.put(SMART_COMMANDER.get(), SmartCommander.createAttributes().build());
         event.put(SMART_GUARDIAN.get(), SmartGuardian.createAttributes().build());
         event.put(TENKSIT.get(), Tenksit.createAttributes().build());
     }

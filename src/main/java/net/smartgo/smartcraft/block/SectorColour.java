@@ -20,7 +20,8 @@ public enum SectorColour {
     /** Sector IV, the laboratories. */ TOXIC,
     /** Sector V, the factory. */ EMBER,
     /** Sector VI, the containment. */ VIOLET,
-    /** Sector VII, the archive. */ NIGHT;
+    /** Sector VII, the archive. */ NIGHT,
+    /** Sector VIII, the command centre. */ SCARLET;
 
     private RegistryObject<Block> stone, bricks, pavement, light;
 

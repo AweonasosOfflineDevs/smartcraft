@@ -13,12 +13,12 @@ como hilo común: marcos de puertas, tuberías y el camino principal.
 | 5 Fábrica de guardianes | Naranja fuego (más rojo que el ámbar) | Brasas, ceniza, llamas sueltas | Hecho (v20) |
 | 6 Contención fracturada | Violeta | Polvo y chispas que suben | Hecho (v21) |
 | 7 Archivo del Offline | Azul noche y dorado | Polvo dorado y letras que flotan, sin sonido | Hecho (v22) |
-| 8 Centro de mando | Rojo puro | El rojo más intenso | Propuesto |
+| 8 Centro de mando | Rojo puro | Neblina y polvo rojos, chispas; en el puente, aire limpio para ver el Cubo | Hecho (v23) |
 
 ## Bloques
 
-Cuatro por color: `smart_<amber|turquoise|frost|toxic|ember|violet|night>_<stone|bricks|pavement|resonator>` (Darkgolith, Darkbricks, Darkcreto y
-Darksonance de color). Receta: 8 del bloque normal alrededor de un tinte (naranja, cian, azul claro, lima, morado, azul; el ígneo, polvo de blaze) dan 8.
+Cuatro por color: `smart_<amber|turquoise|frost|toxic|ember|violet|night|scarlet>_<stone|bricks|pavement|resonator>` (Darkgolith, Darkbricks, Darkcreto y
+Darksonance de color). Receta: 8 del bloque normal alrededor de un tinte (naranja, cian, azul claro, lima, morado, azul, rojo; el ígneo, polvo de blaze) dan 8.
 
 ## Cómo funciona
 

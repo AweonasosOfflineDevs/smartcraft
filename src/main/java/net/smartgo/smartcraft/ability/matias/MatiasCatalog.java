@@ -125,6 +125,8 @@ public final class MatiasCatalog {
         register("smartcraft:darkgo", (e, d) -> { add(d, "special", "Jefe de tres fases"); add(d, "behaviour", "Usa La Fuerza para atraerte"); });
         register("smartcraft:alanreyes", (e, d) -> { add(d, "special", "Se disfraza de objetos y cofres en la Sapofuerte"); });
         register("smartcraft:rift_stalker", (e, d) -> add(d, "behaviour", "Sale de la grieta del anillo; aparece a tu espalda"));
+        register("smartcraft:sentinel_drone", (e, d) -> add(d, "behaviour", "Apunta un segundo antes de disparar; escóndete y falla"));
+        register("smartcraft:smart_commander", (e, d) -> { add(d, "special", "Jefe del Centro de mando"); add(d, "behaviour", "A media vida se escuda hasta que caen sus cuatro drones"); });
         register("smartcraft:silent_keeper", (e, d) -> add(d, "behaviour", "Es ciego: caza por el oído. Agachado no te oye"));
         register("smartcraft:smart_guardian", (e, d) -> add(d, "behaviour", "Sale de la fábrica del anillo; el acorazado golpea el suelo"));
         register("smartcraft:smart_creeper", (e, d) -> add(d, "behaviour", "Lanza bombas"));

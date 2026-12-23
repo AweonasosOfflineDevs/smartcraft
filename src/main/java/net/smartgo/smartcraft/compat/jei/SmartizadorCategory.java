@@ -27,13 +27,11 @@ import net.smartgo.smartcraft.recipe.SmartizadorRecipe;
 public class SmartizadorCategory implements IRecipeCategory<SmartizadorRecipe> {
     public static final RecipeType<SmartizadorRecipe> TYPE = RecipeType.create(SmartCraft.MOD_ID, "smartizador", SmartizadorRecipe.class);
     private static final ResourceLocation FURNACE_GUI = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/gui/container/furnace.png");
-    private final IDrawable background;
     private final IDrawable icon;
     private final IDrawableStatic slot;
     private final IDrawableStatic arrow;
 
     public SmartizadorCategory(IGuiHelper gui) {
-        background = gui.createBlankDrawable(96, 42);
         icon = gui.createDrawableIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ModBlocks.SMARTIZADOR.get()));
         slot = gui.getSlotDrawable();
         arrow = gui.createDrawable(FURNACE_GUI, 79, 34, 24, 17);
@@ -41,7 +39,8 @@ public class SmartizadorCategory implements IRecipeCategory<SmartizadorRecipe> {
 
     @Override public RecipeType<SmartizadorRecipe> getRecipeType() { return TYPE; }
     @Override public Component getTitle() { return Component.translatable("block.smartcraft.smartizador"); }
-    @Override public IDrawable getBackground() { return background; }
+    @Override public int getWidth() { return 96; }
+    @Override public int getHeight() { return 42; }
     @Override public IDrawable getIcon() { return icon; }
 
     @Override
@@ -50,7 +49,7 @@ public class SmartizadorCategory implements IRecipeCategory<SmartizadorRecipe> {
                 .addIngredients(recipe.getIngredients().get(0));
         builder.addSlot(RecipeIngredientRole.INPUT, 1, 23).setBackground(slot, -1, -1)
                 .addItemStack(new ItemStack(ModItems.SMARTCORE.get()))
-                .addTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.smartizador.fuel")));
+                .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.smartizador.fuel")));
         var output = builder.addSlot(RecipeIngredientRole.OUTPUT, 71, 12).setBackground(slot, -1, -1);
         var level = Minecraft.getInstance().level;
         if (level != null) {

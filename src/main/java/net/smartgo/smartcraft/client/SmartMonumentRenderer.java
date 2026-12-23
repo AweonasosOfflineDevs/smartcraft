@@ -117,7 +117,7 @@ public final class SmartMonumentRenderer {
         return new float[]{tone, tone, tone};
     }
     /** Tiles are TILE x TILE_HEIGHT x TILE: the band is far taller than vanilla draws vertically, so tiles split by height too. */
-    private static final int TILE = 64, TILE_HEIGHT = 64, UPLOADS_PER_FRAME = 16;
+    private static final int TILE = 64, TILE_HEIGHT = 64, UPLOADS_PER_FRAME = 16, SAMPLES = 8;
     private static final List<Tile> tiles = new ArrayList<>();
     private static final ArrayDeque<List<Map.Entry<BlockPos, BlockState>>> uploads = new ArrayDeque<>();
     private static CompletableFuture<Map<Long, List<Map.Entry<BlockPos, BlockState>>>> bake;
@@ -133,7 +133,7 @@ public final class SmartMonumentRenderer {
         final VertexBuffer buffer;
         /** Only the glowing faces, drawn again after the veil so the lights pierce the mist; null when the tile has none. */
         final VertexBuffer glow;
-        final BlockPos[] samples;
+        final BlockPos[][] samples;
         /** Vertical extent of everything in the tile: towers and spires reach far above and below the samples. */
         final int minY, maxY;
         /** Centre of the tile's contents, in world coordinates, for its distance haze. */
@@ -141,7 +141,7 @@ public final class SmartMonumentRenderer {
         float near, previousNear;
         /** Ticks the tile has been ready apart from section compilation (see ready()). */
         int waiting;
-        Tile(VertexBuffer buffer, VertexBuffer glow, BlockPos[] samples, int minY, int maxY, double cx, double cz) {
+        Tile(VertexBuffer buffer, VertexBuffer glow, BlockPos[][] samples, int minY, int maxY, double cx, double cz) {
             this.buffer = buffer; this.glow = glow; this.samples = samples; this.minY = minY; this.maxY = maxY;
             this.cx = cx; this.cy = (minY + maxY + 1) * 0.5; this.cz = cz;
         }
@@ -188,7 +188,7 @@ public final class SmartMonumentRenderer {
             var tile = uploads.poll();
             builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             GLOW_BUILDER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            Map<Long, BlockPos> samples = new HashMap<>();
+            Map<Long, List<BlockPos>> samples = new HashMap<>();
             int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
             int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
             for (var entry : tile) {
@@ -196,9 +196,13 @@ public final class SmartMonumentRenderer {
                 minY = Math.min(minY, p.getY()); maxY = Math.max(maxY, p.getY() + step - 1);
                 minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX() + step);
                 minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ() + step);
-                // One real-block sample per chunk column; the core marker is handled separately.
+                // A few real-block samples per chunk column (the coarse plan is not exact: some have only air behind,
+                // as where the ring is torn or a sector opens something); the core marker is handled separately.
                 // Hall filler only exists in the coarse plan: real blocks there are air, never use it as a sample.
-                if (!p.equals(SmartMonument.CORE_MARKER) && !entry.getValue().is(net.minecraft.world.level.block.Blocks.DEEPSLATE)) { samples.putIfAbsent(net.minecraft.world.level.ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4), p); }
+                if (!p.equals(SmartMonument.CORE_MARKER) && !entry.getValue().is(net.minecraft.world.level.block.Blocks.DEEPSLATE)) {
+                    var some = samples.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4), ignored -> new ArrayList<>());
+                    if (some.size() < SAMPLES) { some.add(p); }
+                }
                 // One dedicated far-view material for the whole ring, the same in every biome: a soft, low-detail
                 // stone (or a plain light for anything glowing), tinted per cell. It never depends on block textures.
                 BlockState state = entry.getValue();
@@ -233,7 +237,7 @@ public final class SmartMonumentRenderer {
                 glowVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
                 glowVbo.bind(); glowVbo.upload(glowData); VertexBuffer.unbind();
             }
-            tiles.add(new Tile(vbo, glowVbo, samples.values().toArray(BlockPos[]::new), minY, maxY,
+            tiles.add(new Tile(vbo, glowVbo, samples.values().stream().map(some -> some.toArray(BlockPos[]::new)).toArray(BlockPos[][]::new), minY, maxY,
                     (minX + maxX) * 0.5, (minZ + maxZ) * 0.5));
         }
         if (uploads.isEmpty()) {
@@ -260,13 +264,14 @@ public final class SmartMonumentRenderer {
         if (dy > vertical) { tile.waiting = 0; return false; }
         double far = depthFar() * 0.7;
         boolean compiled = true;
-        for (BlockPos sample : tile.samples) {
+        for (BlockPos[] chunk : tile.samples) {
+            BlockPos sample = chunk[0];
             double dx = sample.getX() + 0.5 - camera.x, dz = sample.getZ() + 0.5 - camera.z;
             double flat = Math.sqrt(dx * dx + dz * dz);
             // Terrain fog is cylindrical: whichever of horizontal or vertical distance is larger.
             if (flat >= horizontal || Math.max(flat, dy) > clearDistance || flat * flat + dy * dy > far * far) { tile.waiting = 0; return false; }
             BlockPos top = new BlockPos(sample.getX(), tile.maxY, sample.getZ()), bottom = new BlockPos(sample.getX(), tile.minY, sample.getZ());
-            if (!level.hasChunkAt(sample) || !built(level, sample)) { tile.waiting = 0; return false; }
+            if (!level.hasChunkAt(sample) || !built(level, chunk)) { tile.waiting = 0; return false; }
             // Vanilla only compiles sections it can see (frustum and occlusion culling): sections behind the
             // camera, or far above or below the view, stay uncompiled. Requiring those kept nearby tiles drawn
             // forever. Only what lies in front of the camera must be compiled, so no hole ever shows there.
@@ -288,9 +293,9 @@ public final class SmartMonumentRenderer {
         return !visible || minecraft.levelRenderer.isChunkCompiled(pos);
     }
 
-    /** A coarse cell covers LOD_STEP blocks vertically; any of them proves the chunk is generated. */
-    private static boolean built(ClientLevel level, BlockPos cell) {
-        for (int dy = 0; dy < SmartMonument.LOD_STEP; dy++) { if (!level.isEmptyBlock(cell.above(dy))) { return true; } }
+    /** A coarse cell covers LOD_STEP blocks vertically; any of them, in any of the cells, proves the chunk is generated. */
+    private static boolean built(ClientLevel level, BlockPos[] cells) {
+        for (BlockPos cell : cells) { for (int dy = 0; dy < SmartMonument.LOD_STEP; dy++) { if (!level.isEmptyBlock(cell.above(dy))) { return true; } } }
         return false;
     }
 

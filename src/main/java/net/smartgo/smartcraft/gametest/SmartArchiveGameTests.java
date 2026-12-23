@@ -97,7 +97,7 @@ public final class SmartArchiveGameTests {
         helper.succeed();
     }
 
-    /** Stairs are for going up too: from the lowest floor under every room of sectors IV to VII, all those over it. */
+    /** Stairs are for going up too: from the lowest floor under every room of sectors IV to VIII, all those over it. */
     @GameTest(template = "test/empty", batch = "smart_archive", timeoutTicks = 1200)
     public static void oneCanWalkUpFromTheBottomOfEveryRoom(GameTestHelper helper) {
         var problems = new StringBuilder();
@@ -107,6 +107,7 @@ public final class SmartArchiveGameTests {
             int h = half;
             up(new RingWalk(-700, -290, -200, -60, 290, 700), problems, 4, java.util.Arrays.stream(SmartLabsGameTests.ROOMS).filter(r -> r[0] == h).map(r -> java.util.Arrays.copyOfRange(r, 1, r.length)).toArray(int[][]::new), (u, v) -> h == 0 ? new int[]{-1 - u, v} : new int[]{-1 - v, u});
             up(new RingWalk(-700, -290, -218, -60, -700, -290), problems, 6, java.util.Arrays.stream(SmartContainmentGameTests.ROOMS).filter(r -> r[0] == h).map(r -> java.util.Arrays.copyOfRange(r, 1, r.length)).toArray(int[][]::new), (u, v) -> h == 0 ? new int[]{-1 - u, -1 - v} : new int[]{-1 - v, -1 - u});
+            up(new RingWalk(290, 700, -60, 95, -700, -290), problems, 8, java.util.Arrays.stream(SmartCommandGameTests.ROOMS).filter(r -> r[0] == h).map(r -> java.util.Arrays.copyOfRange(r, 1, r.length)).toArray(int[][]::new), (u, v) -> h == 0 ? new int[]{u, -1 - v} : new int[]{v, -1 - u});
         }
         helper.assertTrue(problems.length() == 0, "Stairs:" + problems);
         helper.succeed();

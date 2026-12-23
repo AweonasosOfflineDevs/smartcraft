@@ -35,13 +35,11 @@ public class SmartRitualCategory implements IRecipeCategory<SmartRitualCategory.
 
     public static final RecipeType<Ritual> TYPE = RecipeType.create(SmartCraft.MOD_ID, "anillo_smart", Ritual.class);
     private static final ResourceLocation FURNACE_GUI = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/gui/container/furnace.png");
-    private final IDrawable background;
     private final IDrawable icon;
     private final IDrawableStatic slot;
     private final IDrawableStatic arrow;
 
     public SmartRitualCategory(IGuiHelper gui) {
-        background = gui.createBlankDrawable(170, 56);
         icon = gui.createDrawableIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ModItems.UNSTABLE_SMARTCORE.get()));
         slot = gui.getSlotDrawable();
         arrow = gui.createDrawable(FURNACE_GUI, 79, 34, 24, 17);
@@ -49,7 +47,8 @@ public class SmartRitualCategory implements IRecipeCategory<SmartRitualCategory.
 
     @Override public RecipeType<Ritual> getRecipeType() { return TYPE; }
     @Override public Component getTitle() { return Component.translatable("jei.smartcraft.ritual.title"); }
-    @Override public IDrawable getBackground() { return background; }
+    @Override public int getWidth() { return 170; }
+    @Override public int getHeight() { return 56; }
     @Override public IDrawable getIcon() { return icon; }
 
     @Override
@@ -61,17 +60,17 @@ public class SmartRitualCategory implements IRecipeCategory<SmartRitualCategory.
         for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++) {
             var baseSlot = builder.addSlot(RecipeIngredientRole.INPUT, 1 + col * 18, 2 + row * 18).setBackground(slot, -1, -1);
             if (row != 1 && col != 1) {
-                baseSlot.addItemStacks(heads).addTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.ritual.corner")));
+                baseSlot.addItemStacks(heads).addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.ritual.corner")));
             } else {
                 baseSlot.addItemStack(smartgorita);
             }
         }
         builder.addSlot(RecipeIngredientRole.INPUT, 64, 2).setBackground(slot, -1, -1)
                 .addItemStack(new ItemStack(ModBlocks.SMARTIZADOR.get()))
-                .addTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.ritual.machine")));
+                .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.ritual.machine")));
         builder.addSlot(RecipeIngredientRole.INPUT, 64, 38).setBackground(slot, -1, -1)
                 .addItemStack(new ItemStack(ModItems.UNSTABLE_SMARTCORE.get()))
-                .addTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.ritual.activate")));
+                .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei.smartcraft.ritual.activate")));
     }
 
     @Override

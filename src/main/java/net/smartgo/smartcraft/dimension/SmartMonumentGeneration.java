@@ -43,6 +43,7 @@ import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV18;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV19;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV20;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV21;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV22;
 import net.smartgo.smartcraft.worldgen.SmartMonument;
 import net.smartgo.smartcraft.worldgen.SmartMonumentPalette;
 
@@ -53,7 +54,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonumentPalette;
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartMonumentGeneration {
-    public static final int VERSION = 22;
+    public static final int VERSION = 23;
     private static final long TICK_BUDGET_NANOS = 4_000_000L;
     private static final Map<ServerLevel, Queue<ChunkPos>> pending = new ConcurrentHashMap<>();
     private static final Map<ServerLevel, Set<Long>> queued = new ConcurrentHashMap<>();
@@ -66,6 +67,7 @@ public final class SmartMonumentGeneration {
 
     public static final class Data extends SavedData {
         private final Set<Long> generated = new HashSet<>();
+        private final Set<Long> emptyCommand = new HashSet<>();  // version 22: Sector VIII still empty
         private final Set<Long> emptyArchive = new HashSet<>();  // version 21: Sector VII still empty
         private final Set<Long> emptyContainment = new HashSet<>();  // version 20: Sector VI still empty
         private final Set<Long> emptyFactory = new HashSet<>();  // version 19: Sector V still empty
@@ -92,6 +94,7 @@ public final class SmartMonumentGeneration {
             int version = tag.getInt("Version");
             for (long key : tag.getLongArray("Chunks")) {
                 if (version >= VERSION) { data.generated.add(key); }
+                else if (version == 22) { data.emptyCommand.add(key); }
                 else if (version == 21) { data.emptyArchive.add(key); }
                 else if (version == 20) { data.emptyContainment.add(key); }
                 else if (version == 19) { data.emptyFactory.add(key); }
@@ -114,6 +117,7 @@ public final class SmartMonumentGeneration {
                 else if (version == 2) { data.previous.add(key); }
                 else { data.legacy.add(key); }
             }
+            for (long key : tag.getLongArray("EmptyCommand")) { data.emptyCommand.add(key); }
             for (long key : tag.getLongArray("EmptyArchive")) { data.emptyArchive.add(key); }
             for (long key : tag.getLongArray("EmptyContainment")) { data.emptyContainment.add(key); }
             for (long key : tag.getLongArray("EmptyFactory")) { data.emptyFactory.add(key); }
@@ -139,6 +143,7 @@ public final class SmartMonumentGeneration {
         }
         @Override public CompoundTag save(CompoundTag tag) {
             tag.putLongArray("Chunks", generated.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("EmptyCommand", emptyCommand.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyArchive", emptyArchive.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyContainment", emptyContainment.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyFactory", emptyFactory.stream().mapToLong(Long::longValue).toArray());
@@ -182,6 +187,13 @@ public final class SmartMonumentGeneration {
             return false;
         }
         var plan = SmartMonument.blueprint(chunk);
+        if (data.emptyCommand.remove(chunk.toLong())) {
+            // Sector VIII got its rooms and its bridge; the rest is left alone.
+            if (LegacySmartMonumentV22.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV22.chunk(chunk), plan); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
         if (data.emptyArchive.remove(chunk.toLong())) {
             // Sector VII got its rooms, and the stairs of sectors IV to VI their first step; the rest is left alone.
             if (LegacySmartMonumentV21.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV21.chunk(chunk), plan); }

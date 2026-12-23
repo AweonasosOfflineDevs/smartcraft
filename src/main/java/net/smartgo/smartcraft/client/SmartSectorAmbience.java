@@ -33,7 +33,8 @@ import org.joml.Vector3f;
  * The air of the ring's sectors (docs/colores-sectores.md): a haze of the sector's colour, motes floating in it and a
  * low sound. It changes gently, so it blends from one sector to the next while crossing the tower between them. The
  * plant starts grey and gains its colour with each valve; the prison turns red on the way down its pit; the laboratories breathe green and their light sags;
- * the factory is full of sparks; in the containment the dust falls upwards; in the archive letters drift among golden dust, and nothing is heard.
+ * the factory is full of sparks; in the containment the dust falls upwards; in the archive letters drift among golden dust, and nothing is heard;
+ * the command centre glimmers red, and on its bridge there is no haze: the Cube has to be seen.
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID, value = Dist.CLIENT)
 public final class SmartSectorAmbience {
@@ -44,8 +45,8 @@ public final class SmartSectorAmbience {
         Air to(Air other, float k) { return new Air(Mth.lerp(k, near, other.near), Mth.lerp(k, far, other.far), Mth.lerp(k, red, other.red), Mth.lerp(k, green, other.green), Mth.lerp(k, blue, other.blue)); }
     }
     private static final Air HANGAR = new Air(10, 190, .36F, .22F, .08F), PLANT_DEAD = new Air(4, 105, .10F, .12F, .13F), PLANT = new Air(8, 165, .05F, .32F, .31F),
-            PRISON = new Air(6, 125, .24F, .30F, .37F), PIT = new Air(5, 95, .24F, .04F, .05F), LABS = new Air(8, 150, .20F, .27F, .07F), FACTORY = new Air(8, 170, .33F, .13F, .04F), CONTAINMENT = new Air(7, 160, .17F, .07F, .30F), ARCHIVE = new Air(8, 160, .05F, .08F, .21F);
-    private static final ParticleOptions AMBER = dust(1, .68F, .25F, .7F), TURQUOISE = dust(.3F, .95F, .88F, .7F), GREY = dust(.45F, .48F, .5F, .6F), PALE = dust(.78F, .88F, .97F, .7F), SPORE = dust(.6F, .95F, .25F, .7F), EMBER = dust(1, .42F, .08F, .8F), VIOLET = dust(.68F, .38F, 1, .8F), GOLD = dust(1, .84F, .4F, .6F);
+            PRISON = new Air(6, 125, .24F, .30F, .37F), PIT = new Air(5, 95, .24F, .04F, .05F), LABS = new Air(8, 150, .20F, .27F, .07F), FACTORY = new Air(8, 170, .33F, .13F, .04F), CONTAINMENT = new Air(7, 160, .17F, .07F, .30F), ARCHIVE = new Air(8, 160, .05F, .08F, .21F), COMMAND = new Air(9, 175, .26F, .03F, .045F);
+    private static final ParticleOptions AMBER = dust(1, .68F, .25F, .7F), TURQUOISE = dust(.3F, .95F, .88F, .7F), GREY = dust(.45F, .48F, .5F, .6F), PALE = dust(.78F, .88F, .97F, .7F), SPORE = dust(.6F, .95F, .25F, .7F), EMBER = dust(1, .42F, .08F, .8F), VIOLET = dust(.68F, .38F, 1, .8F), GOLD = dust(1, .84F, .4F, .6F), SCARLET = dust(1, .1F, .12F, .7F);
     private static final float EASE = .025F;
 
     private static float amount, plant, sag;
@@ -59,7 +60,7 @@ public final class SmartSectorAmbience {
     /** How far down the prison's pit a height is: 0 at its first tier, 1 at the bottom. */
     private static float depth(double y) { return Mth.clamp((float) (SmartMonument.CENTER.getY() - 40 - y) / 65, 0, 1); }
     private static Air of(int sector, double y) {
-        return switch (sector) { case 1 -> HANGAR; case 2 -> PLANT_DEAD.to(PLANT, plant); case 4 -> LABS; case 5 -> FACTORY; case 6 -> CONTAINMENT; case 7 -> ARCHIVE; default -> PRISON.to(PIT, depth(y)); };
+        return switch (sector) { case 1 -> HANGAR; case 2 -> PLANT_DEAD.to(PLANT, plant); case 4 -> LABS; case 5 -> FACTORY; case 6 -> CONTAINMENT; case 7 -> ARCHIVE; case 8 -> COMMAND; default -> PRISON.to(PIT, depth(y)); };
     }
 
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
@@ -76,9 +77,10 @@ public final class SmartSectorAmbience {
         }
         // The power of the laboratories never came back whole: now and then it sags for a moment.
         sag = Mth.approach(sag, sector == 4 && mc.level.getGameTime() % 260 < 14 ? .35F : 0, .04F);
-        amount = Mth.approach(amount, sector > 0 ? 1 : 0, EASE);
+        boolean clear = sector == 8 && net.smartgo.smartcraft.worldgen.SmartMonumentSectorEight.aboard(eye.x, eye.y, eye.z);
+        amount = Mth.approach(amount, sector > 0 && !clear ? 1 : 0, EASE);
         SoundEvent sound = switch (sector) { case 1 -> SoundEvents.AMBIENT_BASALT_DELTAS_LOOP.value(); case 2 -> plant > 0 ? SoundEvents.AMBIENT_WARPED_FOREST_LOOP.value() : null;
-            case 3 -> SoundEvents.AMBIENT_SOUL_SAND_VALLEY_LOOP.value(); case 4 -> SoundEvents.AMBIENT_CRIMSON_FOREST_LOOP.value(); case 5 -> SoundEvents.AMBIENT_NETHER_WASTES_LOOP.value(); case 6 -> SoundEvents.AMBIENT_WARPED_FOREST_LOOP.value(); default -> null; };
+            case 3 -> SoundEvents.AMBIENT_SOUL_SAND_VALLEY_LOOP.value(); case 4 -> SoundEvents.AMBIENT_CRIMSON_FOREST_LOOP.value(); case 5 -> SoundEvents.AMBIENT_NETHER_WASTES_LOOP.value(); case 6 -> SoundEvents.AMBIENT_WARPED_FOREST_LOOP.value(); case 8 -> SoundEvents.AMBIENT_BASALT_DELTAS_LOOP.value(); default -> null; };
         if (loop != null && (loop.isStopped() || !loop.getLocation().equals(sound == null ? null : sound.getLocation()))) { loop.leaving = true; loop = null; }
         if (loop == null && sound != null) { loop = new Loop(sound); mc.getSoundManager().play(loop); }
     }
@@ -110,6 +112,7 @@ public final class SmartSectorAmbience {
                     if (random.nextInt(4) == 0) { level.addParticle(ParticleTypes.REVERSE_PORTAL, x, y, z, 0, .06, 0); }
                     else { level.addParticle(VIOLET, x, y, z, 0, .05, 0); }
                 }
+                case 8 -> level.addParticle(random.nextInt(30) == 0 ? ParticleTypes.ELECTRIC_SPARK : SCARLET, x, y, z, 0, 0, 0);
                 case 7 -> {
                     if (random.nextInt(3) == 0) { level.addParticle(ParticleTypes.ENCHANT, x, y, z, (random.nextDouble() - .5) * .6, -.4, (random.nextDouble() - .5) * .6); }
                     else { level.addParticle(GOLD, x, y, z, 0, -.02, 0); }

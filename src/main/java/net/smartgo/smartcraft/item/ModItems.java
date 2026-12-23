@@ -109,6 +109,12 @@ public class ModItems {
     public static final RegistryObject<Item> RIFT_STALKER_SPAWN_EGG = ITEMS.register("rift_stalker_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.smartgo.smartcraft.entity.ModEntities.RIFT_STALKER,
                     0x140A24, 0xB46CFF, new Item.Properties()));
+    public static final RegistryObject<Item> SENTINEL_DRONE_SPAWN_EGG = ITEMS.register("sentinel_drone_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.smartgo.smartcraft.entity.ModEntities.SENTINEL_DRONE,
+                    0x2A2A30, 0xFF1C22, new Item.Properties()));
+    public static final RegistryObject<Item> SMART_COMMANDER_SPAWN_EGG = ITEMS.register("smart_commander_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.smartgo.smartcraft.entity.ModEntities.SMART_COMMANDER,
+                    0x121216, 0xA8181F, new Item.Properties()));
     public static final RegistryObject<Item> SILENT_KEEPER_SPAWN_EGG = ITEMS.register("silent_keeper_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.smartgo.smartcraft.entity.ModEntities.SILENT_KEEPER,
                     0x15244E, 0xEEBB30, new Item.Properties()));

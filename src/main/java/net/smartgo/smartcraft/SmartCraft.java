@@ -127,6 +127,8 @@ public class SmartCraft
             event.registerLayerDefinition(net.smartgo.smartcraft.client.HeadCrawlerRenderer.LAYER, net.smartgo.smartcraft.client.HeadCrawlerRenderer::layer);
             event.registerLayerDefinition(net.smartgo.smartcraft.client.RiftStalkerRenderer.LAYER, net.smartgo.smartcraft.client.RiftStalkerRenderer::body);
             event.registerLayerDefinition(net.smartgo.smartcraft.client.SilentKeeperRenderer.LAYER, net.smartgo.smartcraft.client.SilentKeeperRenderer::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.SentinelDroneRenderer.LAYER, net.smartgo.smartcraft.client.SentinelDroneRenderer::body);
+            event.registerLayerDefinition(net.smartgo.smartcraft.client.SmartCommanderRenderer.LAYER, net.smartgo.smartcraft.client.SmartCommanderRenderer::body);
             event.registerLayerDefinition(net.smartgo.smartcraft.client.SmartGuardianRenderer.LAYER, net.smartgo.smartcraft.client.SmartGuardianRenderer::body);
             event.registerLayerDefinition(net.smartgo.smartcraft.client.HeadCrawlerRenderer.LEGS, net.smartgo.smartcraft.client.HeadCrawlerRenderer::legs);
             event.registerLayerDefinition(net.smartgo.smartcraft.client.EsocheemsRenderer.LAYER,
@@ -160,6 +162,8 @@ public class SmartCraft
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.ALANREYES_KING.get(), net.smartgo.smartcraft.client.AlanreyesKingRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.RIFT_STALKER.get(), net.smartgo.smartcraft.client.RiftStalkerRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SILENT_KEEPER.get(), net.smartgo.smartcraft.client.SilentKeeperRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SENTINEL_DRONE.get(), net.smartgo.smartcraft.client.SentinelDroneRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_COMMANDER.get(), net.smartgo.smartcraft.client.SmartCommanderRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_GUARDIAN.get(), net.smartgo.smartcraft.client.SmartGuardianRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.HEAD_CRAWLER.get(), net.smartgo.smartcraft.client.HeadCrawlerRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SILK_COCOON.get(), net.smartgo.smartcraft.client.SilkCocoonRenderer::new);

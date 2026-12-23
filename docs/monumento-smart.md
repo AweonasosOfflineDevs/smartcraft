@@ -1,4 +1,4 @@
-# Monumento Smart gigante (versión 22)
+# Monumento Smart gigante (versión 23)
 
 El centro del cubo está en **(1280,1536,-1792)** de smartcraft:smart. En la versión 11 todo el
 monumento, junto con la capa de nubes y su niebla, volvió a su altura original: entre las
@@ -137,6 +137,8 @@ Para visitar el tramo oriental del anillo:
   `docs/sector-6-contencion.md`.
 - **Sector VII, el Archivo del Offline** (versión 22): 30 plantas, el Gran Libro y cuatro tomos, al norte. Detalle en
   `docs/sector-7-archivo.md`.
+- **Sector VIII, el Centro de mando** (versión 23): 24 plantas y el Puente de mando, tres terminales y el Comandante, al noreste.
+  Detalle en `docs/sector-8-mando.md`.
 - **Sector V, la Fábrica de guardianes** (versión 20): 30 plantas, el Titán y tres líneas de producción, al oeste. Detalle en
   `docs/sector-5-fabrica.md`.
 - **Sector IV, los Laboratorios** (versión 19): 23 plantas y una esfera de contención en el tramo roto. Detalle en

@@ -82,21 +82,17 @@ public final class SmartMonumentGameTests {
                 0, SmartMonument.CENTER.getZ() + 8)));
         helper.assertTrue(east.keySet().stream().anyMatch(pos -> pos.getX() == SmartMonument.CENTER.getX() + SmartMonument.RADIUS - 80),
                 "The ring band must be monumental: masonry 80 blocks inward from its outer face");
-        // Two-level hollow band: roof, upper hall, middle floor, lower hall, floor, deep keel.
-        // On the northeast side, between the seventh tower and the bridge at 315 degrees: a sector that has no rooms yet.
+        // The band under its roof: the four floors of one of the rooms, and a deep keel.
+        // On the northeast side, between the seventh tower and the bridge at 315 degrees.
         int hallX = SmartMonument.CENTER.getX() + 378, hallZ = SmartMonument.CENTER.getZ() - 612;
         int deck = SmartMonument.CENTER.getY() + (int) Math.floor(378 * 0.16);
         var hallChunk = SmartMonument.blueprint(new ChunkPos(new BlockPos(hallX, 0, hallZ)));
         helper.assertTrue(hallChunk.containsKey(new BlockPos(hallX, deck, hallZ))
-                        && hallChunk.containsKey(new BlockPos(hallX, deck - 46, hallZ))
-                        && hallChunk.containsKey(new BlockPos(hallX, deck - 92, hallZ))
+                        && java.util.stream.IntStream.of(27, 5, -17, -41).allMatch(floor -> hallChunk.containsKey(new BlockPos(hallX, SmartMonument.CENTER.getY() + floor - 1, hallZ)))
                         && hallChunk.containsKey(new BlockPos(hallX, deck - 160, hallZ)),
-                "The band keeps a walkable roof, a middle floor, a lower floor and a deep keel");
-        for (int dy = -43; dy <= -4; dy++) {
-            helper.assertTrue(!hallChunk.containsKey(new BlockPos(hallX, deck + dy, hallZ)), "The upper hall must be hollow and 40 blocks high");
-        }
-        for (int dy = -89; dy <= -50; dy++) {
-            helper.assertTrue(!hallChunk.containsKey(new BlockPos(hallX, deck + dy, hallZ)), "The lower hall must be hollow and 40 blocks high");
+                "The band keeps a walkable roof, its four floors and a deep keel");
+        for (int floor : new int[]{27, 5, -17, -41}) {
+            for (int up = 0; up <= 14; up++) { helper.assertTrue(!SmartMonument.blueprint(new ChunkPos(new BlockPos(hallX + 26, 0, hallZ + 6))).containsKey(new BlockPos(hallX + 26, SmartMonument.CENTER.getY() + floor + up, hallZ + 6)), "Each floor must be hollow and 15 blocks high"); }
         }
         for (int height = 1000; height <= 1100; height += 10) {
             var transition = new net.minecraft.world.phys.Vec3(SmartMonument.CENTER.getX(), height, SmartMonument.CENTER.getZ());
@@ -167,7 +163,7 @@ public final class SmartMonumentGameTests {
             helper.assertTrue(stand > 100 && reached > stand * 0.8, "Room not open to walkers: " + r[0] + " " + reached + "/" + stand);
         }
         for (int side = -1; side <= 1; side += 2) {
-            int up = side > 0 ? 62 : 55;   // the plant, on level floors, to the south; the north sector still follows the tilt
+            int up = 62;   // the plant to the south and the command centre to the north, both on level floors
             helper.assertTrue(ring.reachedNear(618, up, side * 335, 6) && ring.reachedNear(618, up - 46, side * 335, 6), "The tower must lead on to the next sector, on both halls: side " + side);
         }
         // The gate to the sky is open right through the outer wall.

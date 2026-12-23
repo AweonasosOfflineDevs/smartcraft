@@ -42,7 +42,7 @@ los **límites** (22,5° + 45°·k). Los tramos rotos del anillo están en el ce
 | 05 | Fábrica de guardianes | Cadenas de ensamblaje, hornos, brazos mecánicos; enemigos que se generan hasta apagar la maquinaria. **Construida** (versión 20, oeste): `docs/sector-5-fabrica.md`. |
 | 07 | Archivo del Offline | Biblioteca ancestral con registros, artefactos y referencias al iceberg; cámaras secretas. (Propuesto al norte, tramo entero.) **Construida** (versión 22, norte): `docs/sector-7-archivo.md`. |
 | 06 | Sector de contención fracturado | Devastado por el Darkgocum, pisos rotos, mutantes, caminos por el exterior de la muralla. **Construida** (versión 21, noroeste): `docs/sector-6-contencion.md`. |
-| 08 | Centro de mando | Ventanales hacia el Cubo Smart, mapas, terminales; el mecanismo que abre la batalla final. |
+| 08 | Centro de mando | Ventanales hacia el Cubo Smart, mapas, terminales; el mecanismo que abre la batalla final. **Construido** (versión 23, noreste): `docs/sector-8-mando.md`. |
 
 (El diagrama del usuario ponía Hangar arriba, luego Energía, Prisión, Laboratorios, Fábrica, Archivos,
 Contención y Mando en sentido horario; el orden exacto de los sectores 2–8 aún no está fijado en el

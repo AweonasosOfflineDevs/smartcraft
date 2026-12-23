@@ -180,6 +180,17 @@ public class ModBlocks {
             .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartTomeBlock.OPEN) ? 13 : 5)));
     public static final RegistryObject<Block> SMART_STAR = registerBlock("smart_star", () -> new net.smartgo.smartcraft.block.custom.SmartStarBlock(sealed().noOcclusion().sound(net.minecraft.world.level.block.SoundType.AMETHYST)
             .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartStarBlock.LIT) ? 14 : 4)));
+    /** The Command Centre (Sector VIII): its terminals, the dials of its code, the relays of its board and the console's seven sockets. */
+    public static final RegistryObject<Block> SMART_TERMINAL = registerBlock("smart_terminal", () -> new net.smartgo.smartcraft.block.custom.SmartTerminalBlock(sealed().noOcclusion()
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartTerminalBlock.LIT) ? 13 : 7)));
+    public static final RegistryObject<Block> SMART_DIAL = registerBlock("smart_dial", () -> new net.smartgo.smartcraft.block.custom.SmartDialBlock(sealed().lightLevel(state -> 9)));
+    public static final RegistryObject<Block> SMART_RELAY = registerBlock("smart_relay", () -> new net.smartgo.smartcraft.block.custom.SmartRelayBlock(sealed()
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartRelayBlock.LIT) ? 14 : 2)));
+    public static final RegistryObject<Block> SMART_SOCKET = registerBlock("smart_socket", () -> new net.smartgo.smartcraft.block.custom.SmartSocketBlock(sealed().noOcclusion()
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartSocketBlock.LIT) ? 14 : 3)));
+    /** The great window of the bridge: nearly nothing to be seen but what is behind. */
+    public static final RegistryObject<Block> SMART_CLEAR_GLASS = registerBlock("smart_clear_glass", () -> new net.minecraft.world.level.block.GlassBlock(sealed().noOcclusion().lightLevel(state -> 0)
+            .sound(net.minecraft.world.level.block.SoundType.GLASS).isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)));
     private static BlockBehaviour.Properties sealed() {
         return BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).strength(-1, 3600000).noLootTable()
                 .sound(net.minecraft.world.level.block.SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(state -> 5);

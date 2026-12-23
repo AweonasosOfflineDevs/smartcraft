@@ -894,7 +894,7 @@ public final class MatiasForeign {
         var ball = event.getProjectile();
         if (!(ball.level() instanceof ServerLevel level) || !marked(ball) || !(ball.getOwner() instanceof ServerPlayer p)) return;
         if (ball.getPersistentData().getBoolean(STRIKE) && event.getRayTraceResult() instanceof EntityHitResult hit) {
-            event.setCanceled(true);
+            event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY);
             if (!(hit.getEntity() instanceof LivingEntity e) || MatiasAbilities.friend(p, e)) return;
             e.invulnerableTime = 0;
             e.hurt(p.damageSources().indirectMagic(ball, p), ball.getPersistentData().getFloat(HIT));

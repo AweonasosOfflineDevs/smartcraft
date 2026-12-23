@@ -42,7 +42,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonumentSectorFour;
 @PrefixGameTestTemplate(false)
 public final class SmartLabsGameTests {
     /** {half (0 A, 1 B), u0, u1, v0, v1, first free layer...} of the six rooms; x = -1 - u, z = v in half A and x = -1 - v, z = u in B. */
-    private static final int[][] ROOMS = {{0, 324, 359, 604, 691, -88, -99, -111, -134}, {0, 362, 407, 556, 643, -94, -110, -125, -142}, {0, 410, 455, 532, 619, -102, -120, -150},
+    static final int[][] ROOMS = {{0, 324, 359, 604, 691, -88, -99, -111, -134}, {0, 362, 407, 556, 643, -94, -110, -125, -142}, {0, 410, 455, 532, 619, -102, -120, -150},
             {1, 324, 359, 604, 691, -149, -161, -173, -195}, {1, 362, 407, 556, 643, -143, -160, -176, -189}, {1, 410, 455, 532, 619, -137, -154, -170, -185}};
 
     private static int x(int half, int u, int v) { return -1 - (half == 0 ? u : v); }

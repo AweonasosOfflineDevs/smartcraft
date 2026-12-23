@@ -46,7 +46,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonumentSectorFive;
 @PrefixGameTestTemplate(false)
 public final class SmartFactoryGameTests {
     /** {u0, u1, v0, v1, first free layer...}: z = u, x = -1 - v. */
-    private static final int[][] ROOMS = {{194, 239, 652, 739, -149, -162, -173, -195, -213}, {144, 191, 652, 739, -145, -162, -178, -197, -214}, {62, 141, 676, 763, -151, -172, -192, -214},
+    static final int[][] ROOMS = {{194, 239, 652, 739, -149, -162, -173, -195, -213}, {144, 191, 652, 739, -145, -162, -178, -197, -214}, {62, 141, 676, 763, -151, -172, -192, -214},
             {-60, 59, 676, 763, -151, -172, -196, -214}, {-142, -63, 676, 763, -151, -172, -192, -214}, {-192, -145, 652, 739, -145, -162, -178, -197, -214}, {-240, -195, 652, 739, -149, -162, -173, -195, -213}};
 
     @GameTest(template = "test/empty", batch = "smart_factory", timeoutTicks = 600)

@@ -30,6 +30,8 @@ abstract class SmartMonumentFrame {
         fwd = a ? Direction.WEST : along; out = a ? along : Direction.WEST; back = fwd.getOpposite(); in = out.getOpposite();
     }
     static BlockState b(Block block) { return block.defaultBlockState(); }
+    /** The glowing trim of doors, rims and machines: the ring's red pipe, unless the sector has its own. */
+    Block pipe() { return SmartMonumentShape.pipe(); }
     static BlockState gocum() { return b(ModBlocks.DARKGOCUM.get()); }
     final BlockState light() { return b(colour.light()); }
     /** Every other lamp of the ceilings, which a sector may link to its mission. */
@@ -100,7 +102,7 @@ abstract class SmartMonumentFrame {
             int at = u + dir * i;
             box(at, at, low + i, i >= n - 9 ? high - 1 : high - 5, v, v + 4, AIR);
             box(at, at, low + i, low + i, v, v + 4, stairs(dir > 0 ? fwd : back));
-            box(at, at, Math.max(low, low + i - 2), low + i - 1, v, v + 4, i == 0 ? AIR : b(polished()));
+            if (i > 0) { box(at, at, Math.max(low, low + i - 2), low + i - 1, v, v + 4, polished()); } else if (c.stepless) { box(at, at, low - 1, low, v, v + 4, AIR); }
         }
         box(u, u, low - 1, low - 1, v, v + 4, polished());
         paint(hole - dir, end, high, high + 1, v - 1, v + 5, (pu, y, pv) -> {

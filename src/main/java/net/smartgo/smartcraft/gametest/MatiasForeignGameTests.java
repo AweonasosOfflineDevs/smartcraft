@@ -66,7 +66,7 @@ public final class MatiasForeignGameTests {
         return p;
     }
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 700, batch = "matias_foreign_real")
+    @GameTest(template = TEMPLATE, timeoutTicks = 2000, batch = "matias_foreign_real")
     public static void everyRealAttackWorksAndKeepsTheRules(GameTestHelper helper) {
         var level = helper.getLevel();
         var stages = new ArrayList<Stage>();
@@ -86,6 +86,16 @@ public final class MatiasForeignGameTests {
             for (var pos : BlockPos.betweenClosed(s.at.offset(-10, -2, -9), s.at.offset(22, 6, 9))) s.before.put(pos.immutable(), level.getBlockState(pos));
             double x = s.at.getX() + .5, z = s.at.getZ() + .5;
             s.p = player(level, x, Y, z);
+        }
+        // The mobs come once every arena runs: before that a slow computer may unload them and load other copies.
+        helper.startSequence().thenWaitUntil(() -> {
+            for (var s : stages) for (var at : new BlockPos[]{s.at, s.at.offset(3, 0, 0), s.at.offset(7, 0, 0), s.at.offset(5, 0, 2)}) helper.assertTrue(level.isPositionEntityTicking(at) && level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at)), "The arenas are not running yet");
+        }).thenExecute(() -> castAll(helper, level, stages, view, simulated));
+    }
+    private static void castAll(GameTestHelper helper, ServerLevel level, java.util.List<Stage> stages, int view, int simulated) {
+        var players = level.getServer().getPlayerList();
+        for (var s : stages) {
+            double x = s.at.getX() + .5, z = s.at.getZ() + .5;
             s.near = dummy(level, x + 3.5, Y, z); s.far = dummy(level, x + 6.5, Y, z);
             s.wolf = EntityType.WOLF.create(level);
             s.wolf.tame(s.p); s.wolf.setNoAi(true); s.wolf.moveTo(x + 5, Y, z + 1.6); s.wolf.setHealth(s.wolf.getMaxHealth());

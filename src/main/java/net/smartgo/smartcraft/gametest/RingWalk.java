@@ -66,6 +66,9 @@ final class RingWalk {
         return pass(x, y, z) && pass(x, y + 1, z) && (here == CLIMB || under == SOLID || under == CLIMB);
     }
 
+    /** Forgets where one had walked. */
+    void forget() { seen.clear(); }
+
     /** Starts from the first place to stand at or below y in that column. */
     void walkFrom(int x, int y, int z) {
         while (!stand(x, y, z) && y > y0) { y--; }

@@ -26,7 +26,7 @@ public final class SmartMonumentPalette {
     /** The sector (1 to 8, or 0) a column of the ring belongs to, of those already built. */
     static int sector(int x, int z) { return sector(x, z, LAYOUT); }
     private static int sector(int x, int z, int layout) {
-        return !inBandAt(x, z) ? 0 : SmartMonumentSectorOne.contains(x, z) ? 1 : SmartMonumentSectorTwo.contains(x, z) ? 2 : SmartMonumentSectorThree.contains(x, z) ? 3 : layout >= 19 && SmartMonumentSectorFour.contains(x, z) ? 4 : layout >= 20 && SmartMonumentSectorFive.contains(x, z) ? 5 : layout >= 21 && SmartMonumentSectorSix.contains(x, z) ? 6 : 0;
+        return !inBandAt(x, z) ? 0 : SmartMonumentSectorOne.contains(x, z) ? 1 : SmartMonumentSectorTwo.contains(x, z) ? 2 : SmartMonumentSectorThree.contains(x, z) ? 3 : layout >= 19 && SmartMonumentSectorFour.contains(x, z) ? 4 : layout >= 20 && SmartMonumentSectorFive.contains(x, z) ? 5 : layout >= 21 && SmartMonumentSectorSix.contains(x, z) ? 6 : layout >= 22 && SmartMonumentSectorSeven.contains(x, z) ? 7 : 0;
     }
     /** The same, and the layer of wall that closes each sector's rooms at both ends, against the towers: 240 and 311 blocks from the axes. */
     private static int lined(int x, int z, int layout) {
@@ -34,6 +34,7 @@ public final class SmartMonumentPalette {
         if (sector > 0 || !inBandAt(x, z)) { return sector; }
         if (layout >= 19 && z > 0 && Math.min(-1 - x, z) == 311) { return 4; }
         if (layout >= 21 && x < 0 && z < 0 && Math.min(-1 - x, -1 - z) == 311) { return 6; }
+        if (layout >= 22 && z < -INNER / 2 && (x == 240 || x == -241)) { return 7; }
         if (layout >= 20 && x < -INNER / 2 && (z == 240 || z == -241)) { return 5; }
         return near == 311 ? 2 : x > z && (z == 240 || z == -241) ? 1 : z > x && (x == 240 || x == -241) ? 3 : 0;
     }
@@ -47,7 +48,7 @@ public final class SmartMonumentPalette {
     }
 
     static void dress(Map<BlockPos, BlockState> blocks, ChunkPos chunk, int layout) {
-        if (!SmartMonumentSectorOne.near(chunk) && !SmartMonumentSectorTwo.near(chunk) && !SmartMonumentSectorThree.near(chunk) && !(layout >= 19 && SmartMonumentSectorFour.near(chunk)) && !(layout >= 20 && SmartMonumentSectorFive.near(chunk)) && !(layout >= 21 && SmartMonumentSectorSix.near(chunk))) { return; }
+        if (!SmartMonumentSectorOne.near(chunk) && !SmartMonumentSectorTwo.near(chunk) && !SmartMonumentSectorThree.near(chunk) && !(layout >= 19 && SmartMonumentSectorFour.near(chunk)) && !(layout >= 20 && SmartMonumentSectorFive.near(chunk)) && !(layout >= 21 && SmartMonumentSectorSix.near(chunk)) && !(layout >= 22 && SmartMonumentSectorSeven.near(chunk))) { return; }
         Map<BlockPos, BlockState> changes = new HashMap<>();
         for (int wx = chunk.getMinBlockX(); wx <= chunk.getMaxBlockX(); wx++) {
             for (int wz = chunk.getMinBlockZ(); wz <= chunk.getMaxBlockZ(); wz++) {
@@ -58,6 +59,7 @@ public final class SmartMonumentPalette {
                 if (sector == 4) { low = Math.min(low, SmartMonumentSectorFour.lowest(x, z)); }
                 if (sector == 5) { low = Math.min(low, SmartMonumentSectorFive.lowest(x, z)); }
                 if (sector == 6) { low = Math.min(low, SmartMonumentSectorSix.lowest(x, z)); }
+                if (sector == 7) { low = Math.min(low, SmartMonumentSectorSeven.lowest(x, z)); }
                 column(blocks, changes, new BlockPos.MutableBlockPos(wx, 0, wz), CENTER.getY() + low, CENTER.getY() + base + UPPER_TOP, colour(sector));
             }
         }

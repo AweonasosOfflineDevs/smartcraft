@@ -35,6 +35,8 @@ final class SmartMonumentCanvas {
     SmartMonumentCanvas(Map<BlockPos, BlockState> blocks, int minX, int maxX, int minZ, int maxZ, int step) {
         this.blocks = blocks; this.minX = minX; this.maxX = maxX; this.minZ = minZ; this.maxZ = maxZ; this.step = step;
     }
+    /** Up to version 21 the western sectors' stairs lacked their first step (SmartMonumentFrame.climb): one could go down them, but not up. */
+    boolean stepless;
     boolean preview() { return step > 1; }
     /** Whether any of this area is within the given bounds. */
     boolean touches(int x0, int x1, int z0, int z1) { return maxX >= x0 && minX <= x1 && maxZ >= z0 && minZ <= z1; }

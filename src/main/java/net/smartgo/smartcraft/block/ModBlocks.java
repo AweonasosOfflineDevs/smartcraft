@@ -171,6 +171,15 @@ public class ModBlocks {
             .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartAnchorBlock.LIT) ? 14 : 5)));
     public static final RegistryObject<Block> SMART_RIFT = registerBlock("smart_rift", () -> new net.smartgo.smartcraft.block.custom.SmartRiftBlock(sealed().noOcclusion().noCollission()
             .mapColor(net.minecraft.world.level.material.MapColor.COLOR_PURPLE).sound(net.minecraft.world.level.block.SoundType.AMETHYST).lightLevel(state -> 11)));
+    /** The Archive of the Offline (Sector VII): its shelves (the sealed and the secret ones are the maze's), its tomes and its stars. */
+    public static final RegistryObject<Block> SMART_ARCHIVE_SHELF = registerBlock("smart_archive_shelf", () -> new Block(BlockBehaviour.Properties.copy(Blocks.BOOKSHELF).mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLUE)));
+    public static final RegistryObject<Block> SMART_SEALED_SHELF = registerBlock("smart_sealed_shelf", () -> new Block(sealed().mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLUE).sound(net.minecraft.world.level.block.SoundType.WOOD).lightLevel(state -> 0)));
+    public static final RegistryObject<Block> SMART_SECRET_SHELF = registerBlock("smart_secret_shelf", () -> new net.smartgo.smartcraft.block.custom.SmartSecretShelfBlock(sealed().noOcclusion()
+            .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLUE).sound(net.minecraft.world.level.block.SoundType.WOOD).lightLevel(state -> 3)));
+    public static final RegistryObject<Block> SMART_TOME = registerBlock("smart_tome", () -> new net.smartgo.smartcraft.block.custom.SmartTomeBlock(sealed().noOcclusion()
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartTomeBlock.OPEN) ? 13 : 5)));
+    public static final RegistryObject<Block> SMART_STAR = registerBlock("smart_star", () -> new net.smartgo.smartcraft.block.custom.SmartStarBlock(sealed().noOcclusion().sound(net.minecraft.world.level.block.SoundType.AMETHYST)
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartStarBlock.LIT) ? 14 : 4)));
     private static BlockBehaviour.Properties sealed() {
         return BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).strength(-1, 3600000).noLootTable()
                 .sound(net.minecraft.world.level.block.SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(state -> 5);

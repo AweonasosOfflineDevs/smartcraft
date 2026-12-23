@@ -64,7 +64,7 @@ final class SmartMonumentShape {
     private static Map<BlockPos, BlockState> preview;
 
     /** Current layout version (see {@link #chunk(ChunkPos, int)}). */
-    static final int LAYOUT = 21;
+    static final int LAYOUT = 22;
 
     static Map<BlockPos, BlockState> chunk(ChunkPos chunk) { return chunk(chunk, LAYOUT); }
 
@@ -76,7 +76,9 @@ final class SmartMonumentShape {
      * (SmartMonumentSectorOne) and the inside of the towers, with their gates (SmartMonumentTowerHalls) | 16 the inside of
      * Sector II, the Energy Distribution Plant (SmartMonumentSectorTwo) | 17 Sector III, the Prison (SmartMonumentSectorThree)
      * | 18 the inside of the sectors in their own colours (SmartMonumentPalette) | 19 Sector IV, the Laboratories (SmartMonumentSectorFour)
-     * | 20 Sector V, the Guardian Factory (SmartMonumentSectorFive) | 21 Sector VI, the Fractured Containment (SmartMonumentSectorSix).
+     * | 20 Sector V, the Guardian Factory (SmartMonumentSectorFive) | 21 Sector VI, the Fractured Containment (SmartMonumentSectorSix)
+     * | 22 Sector VII, the Archive of the Offline (SmartMonumentSectorSeven), and the first step
+     * of the stairs of sectors IV, V and VI, which had been left out.
      */
     static Map<BlockPos, BlockState> chunk(ChunkPos chunk, int layout) {
         Map<BlockPos, BlockState> result = new LinkedHashMap<>();
@@ -86,12 +88,14 @@ final class SmartMonumentShape {
         if (layout >= 15) {
             var canvas = new SmartMonumentCanvas(result, chunk.getMinBlockX() - CENTER.getX(), chunk.getMaxBlockX() - CENTER.getX(),
                     chunk.getMinBlockZ() - CENTER.getZ(), chunk.getMaxBlockZ() - CENTER.getZ(), 1);
+            canvas.stepless = layout < 22;
             SmartMonumentSectorOne.build(canvas);
             if (layout >= 16) { SmartMonumentSectorTwo.build(canvas); }
             if (layout >= 17) { SmartMonumentSectorThree.build(canvas); }
             if (layout >= 19) { SmartMonumentSectorFour.build(canvas); }
             if (layout >= 20) { SmartMonumentSectorFive.build(canvas); }
             if (layout >= 21) { SmartMonumentSectorSix.build(canvas); }
+            if (layout >= 22) { SmartMonumentSectorSeven.build(canvas); }
             if (layout >= 18) { SmartMonumentPalette.dress(result, chunk, layout); }
             SmartMonumentTowerHalls.build(canvas, layout);
         }
@@ -141,6 +145,7 @@ final class SmartMonumentShape {
         if (layout <= 18 && SmartMonumentSectorFour.near(chunk)) { return true; }
         if (layout <= 19 && SmartMonumentSectorFive.near(chunk)) { return true; }
         if (layout <= 20 && SmartMonumentSectorSix.near(chunk)) { return true; }
+        if (layout <= 21 && (SmartMonumentSectorSeven.near(chunk) || SmartMonumentSectorFour.near(chunk) || SmartMonumentSectorFive.near(chunk) || SmartMonumentSectorSix.near(chunk))) { return true; }
         if (layout >= 13) { return false; }   // since version 13 only the hangar and the inside of the towers changed
         return nearTower(chunk, layout) || nearGap(chunk, false) || nearGap(chunk, true);
     }
@@ -239,7 +244,7 @@ final class SmartMonumentShape {
                 }
             }
         }
-        // The hangar's windows, its launch gate and the platform outside it; the plant's windows, and its walkways over the void; the same of the laboratories, and their sphere; the factory's windows; the containment's, and its broken chamber.
+        // The hangar's windows, its launch gate and the platform outside it; the plant's windows, and its walkways over the void; the same of the laboratories, and their sphere; the factory's windows; the containment's, and its broken chamber; the archive's.
         scratch.clear();
         int reach = RADIUS + MARGIN;
         SmartMonumentSectorOne.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
@@ -247,6 +252,7 @@ final class SmartMonumentShape {
         SmartMonumentSectorFour.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
         SmartMonumentSectorFive.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
         SmartMonumentSectorSix.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
+        SmartMonumentSectorSeven.build(new SmartMonumentCanvas(scratch, -reach, reach, -reach, reach, LOD_STEP));
         for (var entry : scratch.entrySet()) {
             BlockPos p = entry.getKey(), cell = new BlockPos(p.getX(), Math.floorDiv(p.getY(), LOD_STEP) * LOD_STEP, p.getZ());
             var old = result.get(cell);
@@ -463,7 +469,7 @@ final class SmartMonumentShape {
             // Broken spans are decided per giant block too, so their ends are blocky.
             double cellTheta = (Math.toDegrees(Math.atan2(cellCentre(cellZ), cellCentre(cellX))) + 360) % 360;
             double gap = gapDistance(cellTheta, cellRadius(cellX, cellZ), layout >= 13 ? GAPS : GAPS_V12);
-            if (gap >= 0) { band(blocks, worldX, worldZ, x, z, base, gap, preview, layout < 14 ? 0 : layout == 14 ? SmartMonumentHangar.contains(x, z) ? 14 : 0 : SmartMonumentSectorOne.contains(x, z) || layout >= 16 && SmartMonumentSectorTwo.contains(x, z) || layout >= 17 && SmartMonumentSectorThree.contains(x, z) || layout >= 19 && SmartMonumentSectorFour.contains(x, z) || layout >= 20 && SmartMonumentSectorFive.contains(x, z) || layout >= 21 && SmartMonumentSectorSix.contains(x, z) ? layout : 0); }
+            if (gap >= 0) { band(blocks, worldX, worldZ, x, z, base, gap, preview, layout < 14 ? 0 : layout == 14 ? SmartMonumentHangar.contains(x, z) ? 14 : 0 : SmartMonumentSectorOne.contains(x, z) || layout >= 16 && SmartMonumentSectorTwo.contains(x, z) || layout >= 17 && SmartMonumentSectorThree.contains(x, z) || layout >= 19 && SmartMonumentSectorFour.contains(x, z) || layout >= 20 && SmartMonumentSectorFive.contains(x, z) || layout >= 21 && SmartMonumentSectorSix.contains(x, z) || layout >= 22 && SmartMonumentSectorSeven.contains(x, z) ? layout : 0); }
         }
         if (layout <= 11) { towerV11(blocks, worldX, worldZ, x, z, theta, preview); }
         else if (layout == 12) { towerV12(blocks, worldX, worldZ, x, z, theta, preview); }

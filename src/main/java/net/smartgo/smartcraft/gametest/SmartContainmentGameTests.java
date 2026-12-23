@@ -46,7 +46,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonumentSectorSix;
 @PrefixGameTestTemplate(false)
 public final class SmartContainmentGameTests {
     /** {half (0 A, 1 B), u0, u1, v0, v1, first free layer...}; x = -1 - u, z = -1 - v in half A and the other way round in B. */
-    private static final int[][] ROOMS = {{0, 324, 359, 604, 691, -88, -111, -134, -158}, {0, 362, 407, 556, 643, -112, -138, -160}, {0, 410, 455, 532, 619, -102, -126, -152},
+    static final int[][] ROOMS = {{0, 324, 359, 604, 691, -88, -111, -134, -158}, {0, 362, 407, 556, 643, -112, -138, -160}, {0, 410, 455, 532, 619, -102, -126, -152},
             {1, 324, 359, 604, 691, -149, -172, -195, -213}, {1, 362, 407, 556, 643, -143, -166, -189, -207}, {1, 410, 455, 532, 619, -137, -160, -183}};
     private static int x(int half, int u, int v) { return -1 - (half == 0 ? u : v); }
     private static int z(int half, int u, int v) { return -1 - (half == 0 ? v : u); }

@@ -83,9 +83,9 @@ public final class SmartMonumentGameTests {
         helper.assertTrue(east.keySet().stream().anyMatch(pos -> pos.getX() == SmartMonument.CENTER.getX() + SmartMonument.RADIUS - 80),
                 "The ring band must be monumental: masonry 80 blocks inward from its outer face");
         // Two-level hollow band: roof, upper hall, middle floor, lower hall, floor, deep keel.
-        // On the north side, beside the bridge at 270 degrees: a sector that has no rooms yet.
-        int hallX = SmartMonument.CENTER.getX() + 60, hallZ = SmartMonument.CENTER.getZ() - 720;
-        int deck = SmartMonument.CENTER.getY() + (int) Math.floor(60 * 0.16);
+        // On the northeast side, between the seventh tower and the bridge at 315 degrees: a sector that has no rooms yet.
+        int hallX = SmartMonument.CENTER.getX() + 378, hallZ = SmartMonument.CENTER.getZ() - 612;
+        int deck = SmartMonument.CENTER.getY() + (int) Math.floor(378 * 0.16);
         var hallChunk = SmartMonument.blueprint(new ChunkPos(new BlockPos(hallX, 0, hallZ)));
         helper.assertTrue(hallChunk.containsKey(new BlockPos(hallX, deck, hallZ))
                         && hallChunk.containsKey(new BlockPos(hallX, deck - 46, hallZ))

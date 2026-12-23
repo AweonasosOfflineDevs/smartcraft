@@ -171,5 +171,7 @@ public abstract class SmartCircuits {
             refresh(level, chunk);
         }
     }
+    /** Ticks left until the last circuit, or less than 0 while it is not coming. */
+    protected final int remaining() { return countdown; }
     protected final void clear() { pending.clear(); countdown = -1; }
 }

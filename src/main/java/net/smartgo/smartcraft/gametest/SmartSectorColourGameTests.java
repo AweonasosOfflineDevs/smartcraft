@@ -31,7 +31,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonumentSectorTwo;
 @PrefixGameTestTemplate(false)
 public final class SmartSectorColourGameTests {
     /** {x0, x1, z0, z1}: a slice of each sector that goes through the band, from the hole to the outside. */
-    private static final int[][] SLICES = {{576, 800, 40, 100}, {576, 720, 312, 372}, {20, 110, 600, 800}};
+    private static final int[][] SLICES = {{576, 800, 48, 100}, {576, 720, 312, 372}, {20, 110, 600, 800}};
 
     @GameTest(template = "test/empty", batch = "smart_colours", timeoutTicks = 400)
     public static void sectorsAreColouredOnlyInside(GameTestHelper helper) {

@@ -33,7 +33,7 @@ import org.joml.Matrix4f;
 
 /**
  * Draws the sky ring as true 3D geometry from any altitude. A coarse mesh, baked off-thread and
- * split into 32x32 tiles, fills everything beyond the real chunks; each tile hands off to the real
+ * split into tiles, fills everything beyond the real chunks; chunk by chunk it hands off to the real
  * blocks only once they are loaded, generated, compiled and clearly visible through the fog.
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID, value = Dist.CLIENT)
@@ -117,11 +117,17 @@ public final class SmartMonumentRenderer {
         return new float[]{tone, tone, tone};
     }
     /** Tiles are TILE x TILE_HEIGHT x TILE: the band is far taller than vanilla draws vertically, so tiles split by height too. */
-    private static final int TILE = 64, TILE_HEIGHT = 64, UPLOADS_PER_FRAME = 16, SAMPLES = 8;
+    private static final int TILE = 64, TILE_HEIGHT = 64, SAMPLES = 8;
+    /** Time each frame may spend sending baked tiles to the graphics card. */
+    private static final long UPLOAD_BUDGET_NANOS = 3_000_000L;
+    /** Each tile looks at the real blocks once every so many ticks, a few tiles in each. */
+    private static final int CHECK_EVERY = 4;
+    /** Ticks after which a loaded chunk counts as built even if none of its samples has a block: the coarse plan is not exact. */
+    private static final int SETTLED = 80;
     private static final List<Tile> tiles = new ArrayList<>();
-    private static final ArrayDeque<List<Map.Entry<BlockPos, BlockState>>> uploads = new ArrayDeque<>();
-    private static CompletableFuture<Map<Long, List<Map.Entry<BlockPos, BlockState>>>> bake;
-    private static Map<BlockPos, BlockState> plan;
+    private static final ArrayDeque<Baked> uploads = new ArrayDeque<>();
+    private static CompletableFuture<List<Baked>> bake;
+    private static int clock;
     private static ClientLevel observed;
     private static float nearCore, previousNearCore;
     private static float meshFade, previousMeshFade;
@@ -129,159 +135,208 @@ public final class SmartMonumentRenderer {
     /** Distance at which real terrain is still essentially unfogged; refreshed every frame. */
     private static double clearDistance = 48;
 
+    /** A tile as the worker leaves it: its visible faces, sorted by column. */
+    private static final class Baked {
+        long[] cells = new long[256];
+        byte[] sides = new byte[256];
+        int[] colours = new int[256];
+        boolean[] glows = new boolean[256];
+        int faces, glowing;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        final List<Column> columns = new ArrayList<>();
+        void add(long cell, int side, int colour, boolean glow) {
+            if (faces == cells.length) {
+                cells = java.util.Arrays.copyOf(cells, faces * 2); sides = java.util.Arrays.copyOf(sides, faces * 2);
+                colours = java.util.Arrays.copyOf(colours, faces * 2); glows = java.util.Arrays.copyOf(glows, faces * 2);
+            }
+            cells[faces] = cell; sides[faces] = (byte) side; colours[faces] = colour; glows[faces++] = glow;
+            if (glow) { glowing++; }
+        }
+    }
+
+    /** The part of a tile in one chunk: the unit that is handed off to the real blocks. */
+    private static final class Column {
+        final int chunkX, chunkZ;
+        /** Its range of faces in the tile's buffer, and in that of the glowing ones. */
+        int first, faces, glowFirst, glowing;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        BlockPos[] samples;
+        float near, previousNear;
+        /** Whether the real blocks may take over; ticks the chunk has been loaded; ticks it has only been waiting for compilation. */
+        boolean ready;
+        int loaded, waiting;
+        Column(int chunkX, int chunkZ) { this.chunkX = chunkX; this.chunkZ = chunkZ; }
+        float hidden(float partialTick) { return Mth.lerp(partialTick, previousNear, near); }
+    }
+
     private static final class Tile {
         final VertexBuffer buffer;
         /** Only the glowing faces, drawn again after the veil so the lights pierce the mist; null when the tile has none. */
         final VertexBuffer glow;
-        final BlockPos[][] samples;
-        /** Vertical extent of everything in the tile: towers and spires reach far above and below the samples. */
-        final int minY, maxY;
-        /** Centre of the tile's contents, in world coordinates, for its distance haze. */
+        final int faces, glowing;
+        final Column[] columns;
+        /** Extent of everything in the tile, in world coordinates, and its centre, for its distance haze. */
+        final int minX, minY, minZ, maxX, maxY, maxZ;
         final double cx, cy, cz;
-        float near, previousNear;
-        /** Ticks the tile has been ready apart from section compilation (see ready()). */
-        int waiting;
-        Tile(VertexBuffer buffer, VertexBuffer glow, BlockPos[][] samples, int minY, int maxY, double cx, double cz) {
-            this.buffer = buffer; this.glow = glow; this.samples = samples; this.minY = minY; this.maxY = maxY;
-            this.cx = cx; this.cy = (minY + maxY + 1) * 0.5; this.cz = cz;
+        /** Whether nothing of it is handed off, not even in part; whether it is on the screen in this frame. */
+        boolean whole = true, inView;
+        Tile(VertexBuffer buffer, VertexBuffer glow, Baked from) {
+            this.buffer = buffer; this.glow = glow; faces = from.faces; glowing = from.glowing; columns = from.columns.toArray(Column[]::new);
+            minX = from.minX; minY = from.minY; minZ = from.minZ; maxX = from.maxX; maxY = from.maxY + 1; maxZ = from.maxZ;
+            cx = (minX + maxX) * 0.5; cy = (minY + maxY) * 0.5; cz = (minZ + maxZ) * 0.5;
+        }
+        void look(org.joml.FrustumIntersection frustum) {
+            float x = SmartMonument.CENTER.getX() + 0.5F, y = SmartMonument.CENTER.getY() + 0.5F, z = SmartMonument.CENTER.getZ() + 0.5F;
+            inView = frustum.testAab(minX - x, minY - y, minZ - z, maxX - x, maxY - y, maxZ - z);
         }
     }
-    /** Second builder for the glowing faces (the tesselator's own builder holds the whole tile meanwhile). */
-    private static final BufferBuilder GLOW_BUILDER = new BufferBuilder(1 << 16);
 
     public static void clearMeshes() {
-        for (Tile tile : tiles) { tile.buffer.close(); if (tile.glow != null) { tile.glow.close(); } }
+        for (Tile tile : tiles) { if (tile.buffer != null) { tile.buffer.close(); } if (tile.glow != null) { tile.glow.close(); } }
         tiles.clear(); uploads.clear();
         if (bake != null) { bake.cancel(false); bake = null; }
-        plan = null; baked = false; meshFade = previousMeshFade = 0;
+        baked = false; meshFade = previousMeshFade = 0;
     }
 
     private static boolean meshReady() { return baked; }
 
-    /** Starts the expensive plan computation on a worker thread; the render thread only uploads. */
+    /** Starts the expensive plan and face computation on a worker thread; the render thread only uploads. */
     private static void startBake() {
-        if (bake != null || plan != null || baked) { return; }
-        bake = CompletableFuture.supplyAsync(() -> {
-            Map<Long, List<Map.Entry<BlockPos, BlockState>>> grouped = new HashMap<>();
-            for (var entry : SmartMonument.blueprint().entrySet()) {
-                BlockPos p = entry.getKey();
-                long key = ((long) (Math.floorDiv(p.getX(), TILE) & 0x1FFFFF) << 42) | ((long) (Math.floorDiv(p.getY(), TILE_HEIGHT) & 0x1FFFFF) << 21)
-                        | (Math.floorDiv(p.getZ(), TILE) & 0x1FFFFF);
-                grouped.computeIfAbsent(key, ignored -> new ArrayList<>()).add(entry);
+        if (bake == null && !baked && uploads.isEmpty()) { bake = CompletableFuture.supplyAsync(SmartMonumentRenderer::bake); }
+    }
+
+    private static List<Baked> bake() {
+        Map<BlockPos, BlockState> plan = SmartMonument.blueprint();
+        Map<Long, Map<Long, List<Map.Entry<BlockPos, BlockState>>>> grouped = new HashMap<>();
+        for (var entry : plan.entrySet()) {
+            BlockPos p = entry.getKey();
+            long key = ((long) (Math.floorDiv(p.getX(), TILE) & 0x1FFFFF) << 42) | ((long) (Math.floorDiv(p.getY(), TILE_HEIGHT) & 0x1FFFFF) << 21)
+                    | (Math.floorDiv(p.getZ(), TILE) & 0x1FFFFF);
+            grouped.computeIfAbsent(key, ignored -> new HashMap<>())
+                    .computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4), ignored -> new ArrayList<>()).add(entry);
+        }
+        int step = SmartMonument.LOD_STEP;
+        Direction[] sides = Direction.values();
+        var beside = new BlockPos.MutableBlockPos();
+        List<Baked> result = new ArrayList<>(grouped.size());
+        for (var chunks : grouped.values()) {
+            Baked tile = new Baked();
+            for (var chunk : chunks.entrySet()) {
+                Column column = new Column(net.minecraft.world.level.ChunkPos.getX(chunk.getKey()), net.minecraft.world.level.ChunkPos.getZ(chunk.getKey()));
+                column.first = tile.faces; column.glowFirst = tile.glowing;
+                List<BlockPos> samples = new ArrayList<>();
+                for (var entry : chunk.getValue()) {
+                    BlockPos p = entry.getKey();
+                    BlockState state = entry.getValue();
+                    column.minY = Math.min(column.minY, p.getY()); column.maxY = Math.max(column.maxY, p.getY() + step - 1);
+                    tile.minX = Math.min(tile.minX, p.getX()); tile.maxX = Math.max(tile.maxX, p.getX() + step);
+                    tile.minZ = Math.min(tile.minZ, p.getZ()); tile.maxZ = Math.max(tile.maxZ, p.getZ() + step);
+                    // A few real-block samples per chunk (the coarse plan is not exact: some have only air behind,
+                    // as where the ring is torn or a sector opens something); the core marker is handled separately.
+                    // Hall filler only exists in the coarse plan: real blocks there are air, never use it as a sample.
+                    if (samples.size() < SAMPLES && !p.equals(SmartMonument.CORE_MARKER) && !state.is(net.minecraft.world.level.block.Blocks.DEEPSLATE)) { samples.add(p); }
+                    // One dedicated far-view material for the whole ring, the same in every biome: a soft, low-detail
+                    // stone (or a plain light for anything glowing), tinted per cell. It never depends on block textures.
+                    boolean glow = state.getLightEmission() >= 7;
+                    float[] tint = farTint(state);
+                    for (Direction face : sides) {
+                        if (plan.containsKey(beside.setWithOffset(p, face.getStepX() * step, face.getStepY() * step, face.getStepZ() * step))) { continue; }
+                        float shade = glow ? 1 : face == Direction.UP ? 0.9F : face == Direction.DOWN ? 0.55F : face.getAxis() == Direction.Axis.X ? 0.60F : 0.72F;
+                        tile.add(p.asLong(), face.ordinal(), (int) (shade * tint[0] * 255) << 16 | (int) (shade * tint[1] * 255) << 8 | (int) (shade * tint[2] * 255), glow);
+                    }
+                }
+                column.faces = tile.faces - column.first; column.glowing = tile.glowing - column.glowFirst;
+                column.samples = samples.toArray(BlockPos[]::new);
+                tile.minY = Math.min(tile.minY, column.minY); tile.maxY = Math.max(tile.maxY, column.maxY);
+                tile.columns.add(column);
             }
-            return grouped;
-        });
+            result.add(tile);
+        }
+        // The million-cell coarse plan is not needed any more.
+        SmartMonument.releaseBlueprint();
+        return result;
     }
 
     private static void continueBake() {
         if (bake != null && bake.isDone()) {
-            try { uploads.addAll(bake.join().values()); plan = SmartMonument.blueprint(); }
-            catch (RuntimeException failure) { com.mojang.logging.LogUtils.getLogger().error("Could not bake the Smart monument mesh", failure); }
+            try { uploads.addAll(bake.join()); }
+            catch (RuntimeException failure) { com.mojang.logging.LogUtils.getLogger().error("Could not bake the Smart monument mesh", failure); baked = true; }
             bake = null;
         }
-        if (plan == null) { return; }
+        if (uploads.isEmpty()) { return; }
         var builder = Tesselator.getInstance().getBuilder();
-        int step = SmartMonument.LOD_STEP;
         var stone = FAR_STONE.get();
         var light = FAR_LIGHT.get();
-        for (int n = 0; n < UPLOADS_PER_FRAME && !uploads.isEmpty(); n++) {
-            var tile = uploads.poll();
-            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            GLOW_BUILDER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            Map<Long, List<BlockPos>> samples = new HashMap<>();
-            int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-            int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
-            for (var entry : tile) {
-                BlockPos p = entry.getKey();
-                minY = Math.min(minY, p.getY()); maxY = Math.max(maxY, p.getY() + step - 1);
-                minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX() + step);
-                minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ() + step);
-                // A few real-block samples per chunk column (the coarse plan is not exact: some have only air behind,
-                // as where the ring is torn or a sector opens something); the core marker is handled separately.
-                // Hall filler only exists in the coarse plan: real blocks there are air, never use it as a sample.
-                if (!p.equals(SmartMonument.CORE_MARKER) && !entry.getValue().is(net.minecraft.world.level.block.Blocks.DEEPSLATE)) {
-                    var some = samples.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4), ignored -> new ArrayList<>());
-                    if (some.size() < SAMPLES) { some.add(p); }
-                }
-                // One dedicated far-view material for the whole ring, the same in every biome: a soft, low-detail
-                // stone (or a plain light for anything glowing), tinted per cell. It never depends on block textures.
-                BlockState state = entry.getValue();
-                float glow = state.getLightEmission();
-                var sprite = glow >= 7 ? light : stone;
-                float[] tint = farTint(state);
-                float x = p.getX() - SmartMonument.CENTER.getX() - 0.5F;
-                float y = p.getY() - SmartMonument.CENTER.getY() - 0.5F;
-                float z = p.getZ() - SmartMonument.CENTER.getZ() - 0.5F;
-                for (Direction face : Direction.values()) {
-                    if (plan.containsKey(p.relative(face, step))) { continue; }
-                    float shade = glow >= 7 ? 1 : face == Direction.UP ? 0.9F : face == Direction.DOWN ? 0.55F
-                            : face.getAxis() == Direction.Axis.X ? 0.60F : 0.72F;
-                    float[][] corners = corners(face, x, y, z, step);
-                    float[] us = {sprite.getU0(), sprite.getU0(), sprite.getU1(), sprite.getU1()};
-                    float[] vs = {sprite.getV1(), sprite.getV0(), sprite.getV0(), sprite.getV1()};
-                    for (int i = 0; i < 4; i++) {
-                        builder.vertex(corners[i][0], corners[i][1], corners[i][2]).uv(us[i], vs[i])
-                                .color(shade * tint[0], shade * tint[1], shade * tint[2], 1).endVertex();
-                        if (glow >= 7) {
-                            GLOW_BUILDER.vertex(corners[i][0], corners[i][1], corners[i][2]).uv(us[i], vs[i])
-                                    .color(tint[0], tint[1], tint[2], 1).endVertex();
-                        }
-                    }
-                }
-            }
-            var vbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            vbo.bind(); vbo.upload(builder.end()); VertexBuffer.unbind();
-            var glowData = GLOW_BUILDER.endOrDiscardIfEmpty();
-            VertexBuffer glowVbo = null;
-            if (glowData != null) {
-                glowVbo = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                glowVbo.bind(); glowVbo.upload(glowData); VertexBuffer.unbind();
-            }
-            tiles.add(new Tile(vbo, glowVbo, samples.values().stream().map(some -> some.toArray(BlockPos[]::new)).toArray(BlockPos[][]::new), minY, maxY,
-                    (minX + maxX) * 0.5, (minZ + maxZ) * 0.5));
-        }
-        if (uploads.isEmpty()) {
-            // Everything is on the GPU: drop the million-cell coarse plan from memory.
-            plan = null; baked = true;
-            SmartMonument.releaseBlueprint();
-        }
+        long begin = System.nanoTime();
+        do {
+            Baked tile = uploads.poll();
+            VertexBuffer mesh = tile.faces == 0 ? null : upload(builder, tile, false, stone, light);
+            tiles.add(new Tile(mesh, tile.glowing == 0 ? null : upload(builder, tile, true, stone, light), tile));
+        } while (!uploads.isEmpty() && System.nanoTime() - begin < UPLOAD_BUDGET_NANOS);
+        if (uploads.isEmpty()) { baked = true; }
     }
+
+    private static VertexBuffer upload(BufferBuilder builder, Baked tile, boolean glowing, net.minecraft.client.renderer.texture.TextureAtlasSprite stone,
+            net.minecraft.client.renderer.texture.TextureAtlasSprite light) {
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        int step = SmartMonument.LOD_STEP;
+        for (int i = 0; i < tile.faces; i++) {
+            if (glowing && !tile.glows[i]) { continue; }
+            var sprite = tile.glows[i] ? light : stone;
+            float x = BlockPos.getX(tile.cells[i]) - SmartMonument.CENTER.getX() - 0.5F;
+            float y = BlockPos.getY(tile.cells[i]) - SmartMonument.CENTER.getY() - 0.5F;
+            float z = BlockPos.getZ(tile.cells[i]) - SmartMonument.CENTER.getZ() - 0.5F;
+            int colour = tile.colours[i], red = colour >> 16 & 255, green = colour >> 8 & 255, blue = colour & 255;
+            float[][] corners = CORNERS[tile.sides[i]];
+            for (int k = 0; k < 4; k++) {
+                builder.vertex(x + corners[k][0] * step, y + corners[k][1] * step, z + corners[k][2] * step)
+                        .uv(k < 2 ? sprite.getU0() : sprite.getU1(), k == 0 || k == 3 ? sprite.getV1() : sprite.getV0()).color(red, green, blue, 255).endVertex();
+            }
+        }
+        var buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        buffer.bind(); buffer.upload(builder.end()); VertexBuffer.unbind();
+        return buffer;
+    }
+    /** The corners of each side of a cube of one block. */
+    private static final float[][][] CORNERS = new float[6][][];
+    static { for (Direction face : Direction.values()) { CORNERS[face.ordinal()] = corners(face, 0, 0, 0, 1); } }
 
     private static double depthFar() { return Minecraft.getInstance().gameRenderer.getDepthFar(); }
 
-    /** Real blocks may replace a tile only where they render completely and nearly fog-free. */
-    private static boolean ready(ClientLevel level, Tile tile, Vec3 camera) {
+    /** Real blocks may replace a column only where they are drawn, and look like the projection does. */
+    private static boolean ready(ClientLevel level, Column column, Vec3 camera, double clear) {
         var minecraft = Minecraft.getInstance();
-        int distance = minecraft.options.getEffectiveRenderDistance() * 16;
-        double horizontal = Math.max(16, distance - 32);
-        // Vanilla only draws sections within the render distance VERTICALLY too
-        // (LevelRenderer.getRelativeFrom): out of that band real blocks are simply not drawn.
-        double vertical = Math.max(16, distance - 32);
-        if (tile.samples.length == 0) { tile.waiting = 0; return false; }
-        // While enlarged as decoration the projection no longer matches the real ring: keep it whole.
-        if (Vec3.atCenterOf(SmartMonument.CENTER).distanceTo(camera) > DECOR_DISTANCE) { tile.waiting = 0; return false; }
-        double dy = Math.max(Math.abs(tile.minY - camera.y), Math.abs(tile.maxY + 1 - camera.y));
-        if (dy > vertical) { tile.waiting = 0; return false; }
-        double far = depthFar() * 0.7;
+        column.loaded = level.getChunkSource().hasChunk(column.chunkX, column.chunkZ) ? Math.min(column.loaded + CHECK_EVERY, 1000) : 0;
+        // Vanilla only draws sections up to the render distance, counted in sections on each axis, VERTICALLY too
+        // (LevelRenderer.getRelativeFrom); Embeddium, those whose nearest side is within it. Out of that real blocks are
+        // simply not drawn; inside it they are, right up to the edge, so the projection must leave there too.
+        int reach = minecraft.options.getEffectiveRenderDistance();
+        double nearX = Math.max(Math.max((column.chunkX << 4) - camera.x, camera.x - ((column.chunkX << 4) + 16)), 0);
+        double nearZ = Math.max(Math.max((column.chunkZ << 4) - camera.z, camera.z - ((column.chunkZ << 4) + 16)), 0);
+        int sectionX = net.minecraft.util.Mth.floor(camera.x) >> 4, sectionY = net.minecraft.util.Mth.floor(camera.y) >> 4, sectionZ = net.minecraft.util.Mth.floor(camera.z) >> 4;
+        boolean drawn = Math.abs(column.chunkX - sectionX) <= reach && Math.abs(column.chunkZ - sectionZ) <= reach
+                && Math.abs((column.minY >> 4) - sectionY) <= reach && Math.abs((column.maxY >> 4) - sectionY) <= reach
+                && nearX * nearX + nearZ * nearZ < reach * reach * 256.0;
+        double dx = (column.chunkX << 4) + 8 - camera.x, dz = (column.chunkZ << 4) + 8 - camera.z;
+        double flat = Math.sqrt(dx * dx + dz * dz), far = depthFar() * 0.7;
+        double dy = Math.max(Math.abs(column.minY - camera.y), Math.abs(column.maxY + 1 - camera.y));
+        // Terrain fog is cylindrical: whichever of horizontal or vertical distance is larger.
+        if (!drawn || Math.max(flat, dy) > clear || flat * flat + dy * dy > far * far
+                // Sections are compiled once the chunks around theirs are there.
+                || column.loaded == 0 || !level.getChunkSource().hasChunk(column.chunkX - 1, column.chunkZ) || !level.getChunkSource().hasChunk(column.chunkX + 1, column.chunkZ)
+                || !level.getChunkSource().hasChunk(column.chunkX, column.chunkZ - 1) || !level.getChunkSource().hasChunk(column.chunkX, column.chunkZ + 1)
+                || column.loaded < SETTLED && !built(level, column.samples)) { column.waiting = 0; return false; }
+        // Vanilla only compiles sections it can see (frustum and occlusion culling): sections behind the
+        // camera, or far above or below the view, stay uncompiled. Requiring those kept nearby parts drawn
+        // forever. Only what lies in front of the camera must be compiled, so no hole ever shows there.
         boolean compiled = true;
-        for (BlockPos[] chunk : tile.samples) {
-            BlockPos sample = chunk[0];
-            double dx = sample.getX() + 0.5 - camera.x, dz = sample.getZ() + 0.5 - camera.z;
-            double flat = Math.sqrt(dx * dx + dz * dz);
-            // Terrain fog is cylindrical: whichever of horizontal or vertical distance is larger.
-            if (flat >= horizontal || Math.max(flat, dy) > clearDistance || flat * flat + dy * dy > far * far) { tile.waiting = 0; return false; }
-            BlockPos top = new BlockPos(sample.getX(), tile.maxY, sample.getZ()), bottom = new BlockPos(sample.getX(), tile.minY, sample.getZ());
-            if (!level.hasChunkAt(sample) || !built(level, chunk)) { tile.waiting = 0; return false; }
-            // Vanilla only compiles sections it can see (frustum and occlusion culling): sections behind the
-            // camera, or far above or below the view, stay uncompiled. Requiring those kept nearby tiles drawn
-            // forever. Only what lies in front of the camera must be compiled, so no hole ever shows there.
-            if (!compiledIfVisible(minecraft, sample, camera) || !compiledIfVisible(minecraft, top, camera)
-                    || !compiledIfVisible(minecraft, bottom, camera)) { compiled = false; }
+        for (int section = column.minY >> 4; compiled && section <= column.maxY >> 4; section++) {
+            compiled = compiledIfVisible(minecraft, new BlockPos((column.chunkX << 4) + 8, (section << 4) + 8, (column.chunkZ << 4) + 8), camera);
         }
         // Sections hidden behind walls are never compiled either: after 2 s with everything else in place,
         // hand off anyway (they are out of sight, and anything that comes into view compiles within frames).
-        tile.waiting = compiled ? 0 : Math.min(tile.waiting + 1, 1000);
-        return compiled || tile.waiting > 40;
+        column.waiting = compiled ? 0 : Math.min(column.waiting + CHECK_EVERY, 1000);
+        return compiled || column.waiting > 40;
     }
 
     private static boolean compiledIfVisible(Minecraft minecraft, BlockPos pos, Vec3 camera) {
@@ -316,9 +371,27 @@ public final class SmartMonumentRenderer {
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         previousMeshFade = meshFade;
         meshFade = Mth.approach(meshFade, meshReady() ? 1 : 0, 0.05F);
-        for (Tile tile : tiles) {
-            tile.previousNear = tile.near;
-            tile.near = Mth.approach(tile.near, ready(level, tile, camera) ? 1 : 0, 0.1F);
+        // Above the cloud sea, on the ring, real blocks and projection fade into the same haze over the same distances
+        // (highVeil): the real ones take over as far as they are drawn. Before, they only did where they were nearly free
+        // of fog, and past that the coarse ring showed behind them, through the halls and gaps of the broken spans.
+        double clear = SmartMonument.highAltitude(camera) >= 0.999F ? Double.MAX_VALUE : clearDistance;
+        // While enlarged as decoration the projection no longer matches the real ring: keep it whole.
+        boolean decoration = Vec3.atCenterOf(SmartMonument.CENTER).distanceTo(camera) > DECOR_DISTANCE;
+        double reach = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+        clock++;
+        for (int i = 0; i < tiles.size(); i++) {
+            Tile tile = tiles.get(i);
+            double dx = Math.max(Math.max(tile.minX - camera.x, camera.x - tile.maxX), 0), dz = Math.max(Math.max(tile.minZ - camera.z, camera.z - tile.maxZ), 0);
+            boolean away = decoration || dx * dx + dz * dz > reach * reach;
+            if (away && tile.whole) { continue; }
+            boolean check = away || (i + clock) % CHECK_EVERY == 0, whole = true;
+            for (Column column : tile.columns) {
+                if (away) { column.ready = false; column.loaded = column.waiting = 0; } else if (check) { column.ready = ready(level, column, camera, clear); }
+                column.previousNear = column.near;
+                column.near = Mth.approach(column.near, column.ready ? 1 : 0, 0.1F);
+                whole &= column.near == 0 && column.previousNear == 0;
+            }
+            tile.whole = whole;
         }
         previousNearCore = nearCore;
         nearCore = Mth.approach(nearCore, coreReady(level, camera) ? 1 : 0, 0.1F);
@@ -369,6 +442,9 @@ public final class SmartMonumentRenderer {
         }
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
         var shader = GameRenderer.getPositionTexColorShader();
+        Matrix4f matrix = pose.last().pose();
+        var frustum = new org.joml.FrustumIntersection(new Matrix4f(projection).mul(matrix));
+        for (Tile tile : tiles) { tile.look(frustum); }
         float atmosphere = Mth.clamp((float) ((relative.length() - 800) / 15000), 0, 0.25F);
         float opacity = 1 - Mth.lerp(partialTick, previousNearCore, nearCore);
         RenderSystem.enableDepthTest(); RenderSystem.depthMask(true); RenderSystem.enableCull();
@@ -376,25 +452,14 @@ public final class SmartMonumentRenderer {
         try {
             // Depth-only pass avoids seeing the backs of distant ruins through their front faces.
             if (mesh > 0.005F) {
-                for (Tile tile : tiles) {
-                    if (Mth.lerp(partialTick, tile.previousNear, tile.near) > 0.995F) { continue; }
-                    tile.buffer.bind(); tile.buffer.drawWithShader(pose.last().pose(), projection, shader);
-                }
-                VertexBuffer.unbind();
+                pass(matrix, projection, shader, false, partialTick, 1, 1, 1, tile -> 1);
             }
             if (opacity > 0.005F) { renderCore(pose, time, 1); }
         } finally { RenderSystem.colorMask(true, true, true, true); }
         RenderSystem.depthMask(false);
         RenderSystem.enableCull(); RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-        for (Tile tile : tiles) {
-            float tileOpacity = mesh * (1 - Mth.lerp(partialTick, tile.previousNear, tile.near))
-                    * (0.97F - atmosphere) * (1 - cloud * 0.7F);
-            if (tileOpacity < 0.005F) { continue; }
-            RenderSystem.setShaderColor(1, 0.96F, 1, tileOpacity);
-            tile.buffer.bind();
-            tile.buffer.drawWithShader(pose.last().pose(), projection, shader);
-        }
-        VertexBuffer.unbind();
+        float shown = mesh * (1 - cloud * 0.7F);
+        pass(matrix, projection, shader, false, partialTick, 1, 0.96F, 1, tile -> shown * (0.97F - atmosphere));
         // Aerial perspective: one flat coat of the sky colour around the ring, over the same geometry (same depth, so
         // it only covers the visible faces), partly see-through so the structure still reads. The mesh's vertex
         // colours (per-material tint and per-face shading) must not reach it, or the veil would copy the ring's own
@@ -402,30 +467,13 @@ public final class SmartMonumentRenderer {
         // and UV from the buffer.
         RenderSystem.setShaderTexture(0, HAZE);
         if (veil > 0.005F || high > 0) {
-            var flat = GameRenderer.getPositionTexShader();
-            for (Tile tile : tiles) {
-                float tileVeil = high <= 0 || enlarged ? veil : Mth.lerp(high, groundVeil,
-                        highVeil(Math.sqrt(eye.distanceToSqr(tile.cx, tile.cy, tile.cz)), fractured));
-                float tileOpacity = mesh * (1 - Mth.lerp(partialTick, tile.previousNear, tile.near)) * (1 - cloud * 0.7F) * tileVeil;
-                if (tileOpacity < 0.005F) { continue; }
-                RenderSystem.setShaderColor(skyColour[0], skyColour[1], skyColour[2], tileOpacity);
-                tile.buffer.bind();
-                tile.buffer.drawWithShader(pose.last().pose(), projection, flat);
-            }
-            VertexBuffer.unbind();
+            pass(matrix, projection, GameRenderer.getPositionTexShader(), false, partialTick, skyColour[0], skyColour[1], skyColour[2], tile -> shown
+                    * (high <= 0 || enlarged ? veil : Mth.lerp(high, groundVeil, highVeil(Math.sqrt(eye.distanceToSqr(tile.cx, tile.cy, tile.cz)), fractured))));
         }
         // Lights pierce the mist, as glowing things do in the Nether: the glowing faces are drawn again on top of the
         // veil (same depth), at full strength, so the red pipes and resonators stay vivid from any distance.
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-        for (Tile tile : tiles) {
-            if (tile.glow == null) { continue; }
-            float tileOpacity = mesh * (1 - Mth.lerp(partialTick, tile.previousNear, tile.near)) * (1 - cloud * 0.7F);
-            if (tileOpacity < 0.005F) { continue; }
-            RenderSystem.setShaderColor(1, 1, 1, tileOpacity);
-            tile.glow.bind();
-            tile.glow.drawWithShader(pose.last().pose(), projection, shader);
-        }
-        VertexBuffer.unbind();
+        pass(matrix, projection, shader, true, partialTick, 1, 1, 1, tile -> shown);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         // The planet stays clearly visible in every biome: it takes only a small share of the veil.
@@ -436,6 +484,45 @@ public final class SmartMonumentRenderer {
         RenderSystem.depthMask(true); RenderSystem.clear(256, Minecraft.ON_OSX);
         RenderSystem.depthMask(false); RenderSystem.disableDepthTest(); RenderSystem.disableCull();
         RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    /**
+     * One coat over all the tiles in view. The shader is set up once and only its colour changes from tile to tile. A tile
+     * with some chunks handed off to the real blocks is drawn in ranges, leaving those out.
+     */
+    private static void pass(Matrix4f matrix, Matrix4f projection, net.minecraft.client.renderer.ShaderInstance shader, boolean glow, float partialTick,
+            float red, float green, float blue, java.util.function.ToDoubleFunction<Tile> opacity) {
+        for (int i = 0; i < 12; i++) { shader.setSampler("Sampler" + i, RenderSystem.getShaderTexture(i)); }
+        if (shader.MODEL_VIEW_MATRIX != null) { shader.MODEL_VIEW_MATRIX.set(matrix); }
+        if (shader.PROJECTION_MATRIX != null) { shader.PROJECTION_MATRIX.set(projection); }
+        if (shader.COLOR_MODULATOR != null) { shader.COLOR_MODULATOR.set(red, green, blue, 1F); }
+        shader.apply();
+        var type = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS).type();
+        for (Tile tile : tiles) {
+            VertexBuffer buffer = glow ? tile.glow : tile.buffer;
+            if (buffer == null || !tile.inView) { continue; }
+            float all = (float) opacity.applyAsDouble(tile);
+            if (all < 0.005F) { continue; }
+            buffer.bind();
+            if (tile.whole) { draw(shader, type, red, green, blue, all, 0, glow ? tile.glowing : tile.faces); continue; }
+            int from = 0, count = 0;
+            float was = 0;
+            for (Column column : tile.columns) {
+                float hidden = column.hidden(partialTick), alpha = hidden > 0.995F ? 0 : all * (1 - hidden);
+                int first = glow ? column.glowFirst : column.first, faces = glow ? column.glowing : column.faces;
+                if (alpha != was) { draw(shader, type, red, green, blue, was, from, count); from = first; count = 0; was = alpha; }
+                count += faces;
+            }
+            draw(shader, type, red, green, blue, was, from, count);
+        }
+        shader.clear();
+        VertexBuffer.unbind();
+    }
+    /** Draws a range of the faces of the buffer that is bound. */
+    private static void draw(net.minecraft.client.renderer.ShaderInstance shader, VertexFormat.IndexType type, float red, float green, float blue, float alpha, int first, int faces) {
+        if (faces == 0 || alpha < 0.005F) { return; }
+        if (shader.COLOR_MODULATOR != null) { shader.COLOR_MODULATOR.set(red, green, blue, alpha); shader.COLOR_MODULATOR.upload(); }
+        com.mojang.blaze3d.platform.GlStateManager._drawElements(VertexFormat.Mode.QUADS.asGLMode, faces * 6, type.asGLType, (long) first * 6 * type.bytes);
     }
 
     private static void orientPanorama(PoseStack pose, Vec3 observer) {

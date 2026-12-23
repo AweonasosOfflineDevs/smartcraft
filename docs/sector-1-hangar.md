@@ -253,7 +253,41 @@ desbloqueables, rutas secundarias y salas opcionales.
 
 ---
 
-## 7. Mobs del sector (pendientes, aún no implementados)
+## 6b. La misión: el último despegue (hecha, versión 24)
+
+La nave **Humildadcraft** espera ante la puerta de lanzamiento cerrada, con una bóveda sellada debajo. Coordenadas del mundo:
+
+| Preparativo | Dónde | Prueba |
+|---|---|---|
+| Combustible | 2033 1553 -1906 (sala de bombas, abajo al norte) | Parar la aguja en verde 3 veces, cada vez más rápida. Fallar quita 2 de vida y vuelve a empezar |
+| Escudo | 1993 y 2007 1615 -1884 (galería del extremo norte, delante de Control) | Grúa de 19 posiciones: un mando avanza 7, el otro retrocede 4. De la 5 a la 10 sin salirse del riel |
+| Corriente | 1970 1553 -1758 (talleres, abajo al sur) | Tablero de 5 × 4 conductos que se giran hasta que la luz sale por la derecha |
+| Seguridad | Plataforma sur del hangar | Con lo anterior listo, el **caminante de asedio** de la plataforma se levanta y pelea |
+| Lanzamiento | 2000 1615 -1884, entre los dos mandos | Cuenta atrás de 10 s: se abre la puerta, la nave sale volando y queda abierta la bóveda (4 cofres de tesoro) |
+
+Usar el mando de lanzamiento antes de tiempo escribe en el chat lo que falta. **Solución de la grúa:** +7 −4 −4 +7 −4 −4 +7.
+La del tablero está en `SmartMonumentLaunch.SOLVED`. En pacífico el caminante se desarma solo. La consola del Sector VIII ya
+enciende la ranura del hangar.
+
+**Caminante de asedio (`siege_walker`):** 320 de vida, con barra de jefe y golpeable por partes.
+
+| Parte | Daño que recibe |
+|---|---|
+| Blindaje y torreta | Un cuarto |
+| Patas | La mitad; con 55 de daño acumulado **se arrodilla** 7,5 s |
+| Resonador de abajo | × 1,25, o × 2 arrodillado |
+
+Ataques, siempre con aviso: **cañón** (12; lo paran las máquinas del hangar), **hilera** de explosiones (10; esquivar de lado) y
+**pisotón** si te acercas (9; la onda se salta). A media vida descansa la mitad. Tras 15 s sin rival recupera la vida.
+
+**Código:** `worldgen/SmartMonumentLaunch` (geometría y pruebas), `dimension/SmartLaunch` (misión), `entity/SiegeWalker`,
+`entity/SmartMachine` (grúa y nave en movimiento; no se guarda, la misión la repone), `client/SmartBlockShapes` (dibuja una entidad
+con los mismos bloques del plano), arte en `tools/launch-textures.cjs`, tests en `SmartLaunchGameTests`. La posición de la grúa
+vuelve a la 5 si se reinicia el servidor. Mundos existentes: `LegacySmartMonumentV23`.
+
+---
+
+## 7. Mobs del sector (ideas; hechos solo el caminante y, en el Sector VIII, los drones y el Comandante)
 
 | Mob | Tipo | Comportamiento | Salud |
 |---|---|---|---|

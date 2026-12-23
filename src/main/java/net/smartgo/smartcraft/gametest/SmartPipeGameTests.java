@@ -92,6 +92,33 @@ public final class SmartPipeGameTests {
         helper.succeed();
     }
 
+    /** The quads the game draws have the frame joined: fewer of them, over exactly the same surface. */
+    @GameTest(template = "test/empty", timeoutTicks = 100)
+    public static void drawnPipesCoverTheSameSurfaceWithFewerFaces(GameTestHelper helper) {
+        var random = net.minecraft.util.RandomSource.create(7);
+        for (int n = 0; n < 60; n++) {
+            int mask = n == 0 ? SmartPipeShape.SELF : n == 1 ? SmartPipeShape.SELF | SmartPipeShape.bit(0, 1, 0) | SmartPipeShape.bit(0, -1, 0)
+                    : random.nextInt(1 << 27) & random.nextInt(1 << 27) | SmartPipeShape.SELF;
+            var plain = SmartPipeShape.build(mask); var drawn = SmartPipeShape.drawn(mask);
+            helper.assertTrue(pixels(plain).equals(pixels(drawn)), "Pipe " + mask + " draws another surface once joined");
+            helper.assertTrue(n > 1 || drawn.size() < plain.size() * 0.75, "Pipe " + mask + " still draws " + drawn.size() + " of " + plain.size() + " faces");
+        }
+        helper.succeed();
+    }
+
+    /** Every pixel covered, with its material, side, plane, cull side and how many times. */
+    private static java.util.Map<String, Integer> pixels(List<SmartPipeShape.Face> faces) {
+        java.util.Map<String, Integer> result = new java.util.HashMap<>();
+        for (var face : faces) {
+            int axis = face.direction().getAxis().ordinal(), u = (axis + 1) % 3, v = (axis + 2) % 3;
+            float plane = face.direction().getAxisDirection().getStep() > 0 ? face.to()[axis] : face.from()[axis];
+            for (int a = Math.round(face.from()[u]); a < face.to()[u]; a++) for (int b = Math.round(face.from()[v]); b < face.to()[v]; b++) {
+                result.merge(face.material() + " " + face.direction() + " " + plane + " " + face.cull() + " " + a + " " + b, 1, Integer::sum);
+            }
+        }
+        return result;
+    }
+
     @GameTest(template = "test/empty", timeoutTicks = 20)
     public static void neonGradientFollowsTheMergedTube(GameTestHelper helper) {
         int all = SmartPipeShape.EDGE_U_LOW | SmartPipeShape.EDGE_U_HIGH | SmartPipeShape.EDGE_V_LOW | SmartPipeShape.EDGE_V_HIGH;

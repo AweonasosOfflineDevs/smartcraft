@@ -1,0 +1,1 @@
+{"variants":{"good=false,lit=false":{"model":"smartcraft:block/smart_gauge"},"good=false,lit=true":{"model":"smartcraft:block/smart_gauge_lit"},"good=true,lit=false":{"model":"smartcraft:block/smart_gauge_good"},"good=true,lit=true":{"model":"smartcraft:block/smart_gauge_good_lit"}}}

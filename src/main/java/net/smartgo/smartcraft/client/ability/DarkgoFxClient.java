@@ -306,16 +306,26 @@ public final class DarkgoFxClient {
             }
             VertexConsumer dark = buffers.getBuffer(ModerationRenderType.SPECTRAL);
             for (Fx f : CUBE_FX) cubeFx(m, dark, f, time, false);
-            for (Fx r : RIFTS) rift(m, dark, r, time, false);
             for (Fx d : DOMES) dome(m, dark, d, time, false);
             for (Fx w : WAVES) wave(m, dark, w, time, false);
             buffers.endBatch(ModerationRenderType.SPECTRAL);
-            VertexConsumer glow = buffers.getBuffer(ModerationRenderType.GLOW);
+            if (!RIFTS.isEmpty()) {
+                VertexConsumer black = buffers.getBuffer(ModerationRenderType.BLACK_UNSORTED);
+                for (Fx r : RIFTS) rift(m, black, r, time, false);
+                buffers.endBatch(ModerationRenderType.BLACK_UNSORTED);
+                VertexConsumer fading = buffers.getBuffer(ModerationRenderType.SPECTRAL);
+                for (Fx r : RIFTS) {
+                    float age = time - r.start;
+                    if (age >= 0 && age <= r.end - r.start && armFade(age, (float)r.z2) < 1) arm(m, fading, tear(r, age), age, (float)r.z2, time, false);
+                }
+                buffers.endBatch(ModerationRenderType.SPECTRAL);
+            }
+            VertexConsumer glow = buffers.getBuffer(ModerationRenderType.GLOW_UNSORTED);
             for (Fx f : CUBE_FX) cubeFx(m, glow, f, time, true);
             for (Fx r : RIFTS) rift(m, glow, r, time, true);
             for (Fx d : DOMES) dome(m, glow, d, time, true);
             for (Fx w : WAVES) wave(m, glow, w, time, true);
-            buffers.endBatch(ModerationRenderType.GLOW);
+            buffers.endBatch(ModerationRenderType.GLOW_UNSORTED);
         }
         if (!CRACKS.isEmpty() || !COLUMNS.isEmpty()) {
             VertexConsumer dark = buffers.getBuffer(ModerationRenderType.SPECTRAL);
@@ -675,8 +685,8 @@ public final class DarkgoFxClient {
             // Fragments of reality (black voxel cubes, drawn in the opaque pass): their red edges.
             if (glow) fragmentsGlow(m, out, r, t, age, time, life);
         }
-        // (Its dark body is drawn opaque with the depths, unless it is fading away.)
-        if (glow || armFade(age, cut) < 1) arm(m, out, t, age, cut, time, glow);
+        // (Its dark body is drawn opaque with the depths, or sorted on its own while it fades away: see render.)
+        if (glow) arm(m, out, t, age, cut, time, true);
     }
     private static float armFade(float age, float cut) {
         return 1 - Mth.clamp((age - cut - net.smartgo.smartcraft.entity.DarkgoBalance.RIFT_SWING_TICKS - 8) / 20, 0, 1);
@@ -846,15 +856,20 @@ public final class DarkgoFxClient {
     /** A soft ellipse of light round c on axes u, v: full in the middle, nothing at the rim. */
     private static void puff(Matrix4f m, VertexConsumer out, Vec3 c, Vec3 u, Vec3 v, float ru, float rv, float red, float g, float bl, float al) {
         if (al <= 0) return;
-        float x = (float)c.x, y = (float)c.y, z = (float)c.z;
-        int seg = 12;
-        for (int s = 0; s < seg; s++) {
-            float a0 = Mth.TWO_PI * s / seg, a1 = Mth.TWO_PI * (s + 1) / seg;
-            Vec3 p = u.scale(Mth.cos(a0) * ru).add(v.scale(Mth.sin(a0) * rv)), q = u.scale(Mth.cos(a1) * ru).add(v.scale(Mth.sin(a1) * rv));
+        fan(m, out, (float)c.x, (float)c.y, (float)c.z, (float)u.x * ru, (float)u.y * ru, (float)u.z * ru, (float)v.x * rv, (float)v.y * rv, (float)v.z * rv, red, g, bl, al);
+    }
+    private static final int FAN = 12;
+    private static final float[] FAN_COS = new float[FAN + 1], FAN_SIN = new float[FAN + 1];
+    static { for (int s = 0; s <= FAN; s++) { FAN_COS[s] = Mth.cos(Mth.TWO_PI * s / FAN); FAN_SIN[s] = Mth.sin(Mth.TWO_PI * s / FAN); } }
+    /** Twelve triangles round a centre, two to a quad (centre, rim, rim, rim: it splits into exactly those two). */
+    private static void fan(Matrix4f m, VertexConsumer out, float x, float y, float z, float ux, float uy, float uz, float vx, float vy, float vz,
+                            float red, float g, float bl, float al) {
+        for (int s = 0; s < FAN; s += 2) {
             out.vertex(m, x, y, z).color(red, g, bl, al).endVertex();
-            out.vertex(m, x + (float)p.x, y + (float)p.y, z + (float)p.z).color(red, g, bl, 0).endVertex();
-            out.vertex(m, x + (float)q.x, y + (float)q.y, z + (float)q.z).color(red, g, bl, 0).endVertex();
-            out.vertex(m, x, y, z).color(red, g, bl, al).endVertex();
+            for (int k = s; k <= s + 2; k++) {
+                float cos = FAN_COS[k], sin = FAN_SIN[k];
+                out.vertex(m, x + ux * cos + vx * sin, y + uy * cos + vy * sin, z + uz * cos + vz * sin).color(red, g, bl, 0).endVertex();
+            }
         }
     }
     /** A soft ellipse of light in the portal's plane: full in the middle, nothing at the rim. */
@@ -862,15 +877,7 @@ public final class DarkgoFxClient {
         if (al <= 0) return;
         float ax = (float)t.along.x, ay = (float)t.along.y, az = (float)t.along.z, cx = (float)t.across.x, cy = (float)t.across.y, cz = (float)t.across.z;
         float x = (float)(t.c.x + t.f.x * front) + ax * a + cx * b, y = (float)(t.c.y + t.f.y * front) + ay * a + cy * b, z = (float)(t.c.z + t.f.z * front) + az * a + cz * b;
-        int seg = 12;
-        for (int s = 0; s < seg; s++) {
-            float a0 = Mth.TWO_PI * s / seg, a1 = Mth.TWO_PI * (s + 1) / seg;
-            float m0 = Mth.cos(a0) * ra, n0 = Mth.sin(a0) * rb, m1 = Mth.cos(a1) * ra, n1 = Mth.sin(a1) * rb;
-            out.vertex(m, x, y, z).color(red, g, bl, al).endVertex();
-            out.vertex(m, x + ax * m0 + cx * n0, y + ay * m0 + cy * n0, z + az * m0 + cz * n0).color(red, g, bl, 0).endVertex();
-            out.vertex(m, x + ax * m1 + cx * n1, y + ay * m1 + cy * n1, z + az * m1 + cz * n1).color(red, g, bl, 0).endVertex();
-            out.vertex(m, x, y, z).color(red, g, bl, al).endVertex();
-        }
+        fan(m, out, x, y, z, ax * ra, ay * ra, az * ra, cx * rb, cy * rb, cz * rb, red, g, bl, al);
     }
     /** Light pass: the dim bulge, nebulae, currents, stars and dust. */
     private static void galaxyGlow(Matrix4f m, VertexConsumer out, Fx r, Tear t, float age, float cut, float time, float life) {

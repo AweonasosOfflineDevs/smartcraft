@@ -1,4 +1,4 @@
-# Monumento Smart gigante (versión 23)
+# Monumento Smart gigante (versión 24)
 
 El centro del cubo está en **(1280,1536,-1792)** de smartcraft:smart. En la versión 11 todo el
 monumento, junto con la capa de nubes y su niebla, volvió a su altura original: entre las
@@ -139,6 +139,8 @@ Para visitar el tramo oriental del anillo:
   `docs/sector-7-archivo.md`.
 - **Sector VIII, el Centro de mando** (versión 23): 24 plantas y el Puente de mando, tres terminales y el Comandante, al noreste.
   Detalle en `docs/sector-8-mando.md`.
+- **Misión del hangar, el último despegue** (versión 24): nave, grúa, puerta de lanzamiento y el caminante que se levanta.
+  Detalle en `docs/sector-1-hangar.md`, apartado 6b.
 - **Sector V, la Fábrica de guardianes** (versión 20): 30 plantas, el Titán y tres líneas de producción, al oeste. Detalle en
   `docs/sector-5-fabrica.md`.
 - **Sector IV, los Laboratorios** (versión 19): 23 plantas y una esfera de contención en el tramo roto. Detalle en
@@ -239,10 +241,22 @@ Desde cualquier altura se ve el anillo en **3D**: una malla simplificada (celdas
 de 4×4×4) generada en segundo plano al entrar en la dimensión. Mientras se prepara
 (unos instantes), se muestra `ring_structure.png` como sustituto.
 
-La malla se divide en baldosas de 32×32. Cada baldosa cede a los bloques reales
-solo cuando sus chunks están cargados, generados y compilados, dentro de la
-distancia de renderizado, del plano lejano y de la zona sin niebla. Así nunca
-queda un hueco donde los bloques reales aún no existen o se perderían en la niebla.
+La malla se divide en baldosas de 64×64×64, y cada una en **columnas de un chunk**. Cada columna cede a los
+bloques reales por su cuenta, en cuanto se dibujan de verdad: su chunk y los cuatro vecinos cargados, generados y
+compilados, dentro de la distancia de renderizado (contada en secciones, también en vertical) y del plano lejano.
+Así no queda un hueco donde los bloques reales aún no existen.
+
+- **Sobre las nubes** (en el anillo) la proyección se retira hasta donde llegan los bloques reales. Antes solo lo
+  hacía hasta unos 100 bloques, donde casi no hay niebla, y más allá se veía **detrás** de los bloques: en los
+  cuatro tramos rotos, sin muros que la taparan, parecía otro anillo flotando a lo lejos.
+- **Bajo las nubes** sigue mandando también la zona sin niebla (`clearDistance`).
+- `ClientLevel.hasChunk` devuelve siempre `true`: para saber si un chunk está, `getChunkSource().hasChunk`.
+
+**Rendimiento** (medido el 2026-12-23): las caras de la malla se calculan en otro hilo y se suben a la tarjeta
+gráfica con un tope de 3 ms por fotograma; solo se dibujan las baldosas que mira la cámara. Las cúpulas del cielo, el
+resplandor y el mar de nubes son mallas fijas (`SmartSkyMesh`) que se giran o desplazan, en vez de calcularse vértice
+a vértice en cada fotograma (era más de la mitad del trabajo). Las tuberías se dibujan con los marcos unidos
+(`SmartPipeShape.drawn`), con la misma superficie y menos caras.
 
 **Tamaño de decoración:** a más de 1.500 bloques del centro (`DECOR_DISTANCE`), la
 proyección conserva el tamaño aparente que tiene a esa distancia: no se encoge al

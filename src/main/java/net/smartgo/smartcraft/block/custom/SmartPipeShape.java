@@ -51,17 +51,20 @@ public final class SmartPipeShape {
         bars(mask, faces);
         corners(mask, faces);
         fluid(mask, faces);
-        return merge(faces);
+        return merge(faces, false);
     }
+
+    /** build(mask) as the game draws it: the frame joined too. It looks the same with fewer quads, and the ring has pipes by the thousand. */
+    public static List<Face> drawn(int mask) { return merge(build(mask), true); }
 
     /**
      * Joins coplanar glass and water pieces that share a whole side into single rectangles. Inside a
      * merged run, each block face is otherwise 9 glass pieces and 9 water pieces; joined, it is one of
      * each, which keeps the chunk meshes light. Water pieces only join where their shared side is not a
-     * border and their other borders agree, so the neon gradient is unchanged. Frame faces are left as
-     * they are (opaque, cheap, and counted by the tests).
+     * border and their other borders agree, so the neon gradient is unchanged. Frame faces only join
+     * when asked (the tests count them one by one).
      */
-    static List<Face> merge(List<Face> faces) {
+    static List<Face> merge(List<Face> faces, boolean frames) {
         List<Face> result = new ArrayList<>(faces);
         boolean changed = true;
         while (changed) {
@@ -69,7 +72,7 @@ public final class SmartPipeShape {
             outer:
             for (int i = 0; i < result.size(); i++) {
                 Face a = result.get(i);
-                if (a.material() == Material.FRAME) { continue; }
+                if (a.material() == Material.FRAME && !frames) { continue; }
                 for (int j = i + 1; j < result.size(); j++) {
                     Face joined = join(a, result.get(j));
                     if (joined != null) { result.set(i, joined); result.remove(j); changed = true; break outer; }

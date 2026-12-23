@@ -25,6 +25,8 @@ public final class AweonasoGrooveWaterMigration {
     private static final class Work {
         final ConcurrentLinkedQueue<ChunkPos> queue = new ConcurrentLinkedQueue<>();
         final Set<Long> queued = ConcurrentHashMap.newKeySet();
+        /** Looked through since the world was opened, with nothing to convert: not again when they load once more. */
+        final Set<Long> clean = new HashSet<>();
         Job current;
     }
     private static final class Job {
@@ -58,20 +60,21 @@ public final class AweonasoGrooveWaterMigration {
         var work = PENDING.get(level);
         if (work == null) { return; }
         var data = level.getDataStorage().computeIfAbsent(Data::load, Data::new, "smartcraft_forest_water_v10");
-        long deadline = System.nanoTime() + 4_000_000L;
+        long deadline = System.nanoTime() + 1_500_000L;
         int scanned = 0, changed = 0;
         while (scanned < 8192 && changed < 768 && System.nanoTime() < deadline) {
             if (work.current == null) {
                 var pos = work.queue.poll();
                 if (pos == null) { return; }
-                if (data.done.contains(pos.toLong())) { work.queued.remove(pos.toLong()); continue; }
+                if (data.done.contains(pos.toLong()) || work.clean.contains(pos.toLong())) { work.queued.remove(pos.toLong()); continue; }
                 work.current = new Job(pos);
             }
             var job = work.current;
             var chunk = level.getChunkSource().getChunkNow(job.pos.x, job.pos.z);
             if (chunk == null) { work.queued.remove(job.pos.toLong()); work.current = null; continue; }
             if (job.section >= chunk.getSections().length) {
-                if (job.modified && data.done.add(job.pos.toLong())) { data.setDirty(); }
+                if (!job.modified) { work.clean.add(job.pos.toLong()); }
+                else if (data.done.add(job.pos.toLong())) { data.setDirty(); }
                 work.queued.remove(job.pos.toLong()); work.current = null; continue;
             }
             var section = chunk.getSections()[job.section];

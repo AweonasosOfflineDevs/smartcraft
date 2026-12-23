@@ -22,6 +22,9 @@ public final class ModSounds {
     /** Matiasmanco's ultimate, the whole time the book is open (sounds/matias/offliners_secret.ogg, 3:19, stereo, starts on the first note). */
     public static final RegistryObject<SoundEvent> OFFLINERS_SECRET = SOUNDS.register("offliners_secret",
             () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "offliners_secret")));
+    /** Franco's "La Pulga", from the intro to the shot (sounds/franco/rin.ogg: the song's first 20 s, cut by tools/cut-song.cjs). */
+    public static final RegistryObject<SoundEvent> RIN = SOUNDS.register("rin",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "rin")));
     private ModSounds() {}
     public static void register(IEventBus bus) { SOUNDS.register(bus); }
 }

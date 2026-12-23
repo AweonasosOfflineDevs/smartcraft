@@ -37,6 +37,8 @@ final class SmartMonumentCanvas {
     }
     /** Up to version 21 the western sectors' stairs lacked their first step (SmartMonumentFrame.climb): one could go down them, but not up. */
     boolean stepless;
+    /** From version 24 on the hangar has its mission (SmartMonumentLaunch): its walker can go, and the load of its northern crane moves. */
+    boolean launch;
     boolean preview() { return step > 1; }
     /** Whether any of this area is within the given bounds. */
     boolean touches(int x0, int x1, int z0, int z1) { return maxX >= x0 && minX <= x1 && maxZ >= z0 && minZ <= z1; }

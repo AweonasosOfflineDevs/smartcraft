@@ -125,14 +125,14 @@ public final class SmartCommand {
 
     // ---------------------------------------------------------------- the sockets
 
-    /** Whether the mission of one of the first seven sectors is done; the hangar has none yet. */
+    /** Whether the mission of one of the first seven sectors is done. */
     public static boolean done(ServerLevel level, int sector) {
-        SmartCircuits circuits = switch (sector) { case 2 -> SmartPlant.CIRCUITS; case 3 -> SmartPrison.CIRCUITS; case 4 -> SmartLabs.CIRCUITS; case 5 -> SmartFactory.CIRCUITS; case 6 -> SmartContainment.CIRCUITS; case 7 -> SmartArchive.CIRCUITS; default -> null; };
+        SmartCircuits circuits = switch (sector) { case 1 -> SmartLaunch.CIRCUITS; case 2 -> SmartPlant.CIRCUITS; case 3 -> SmartPrison.CIRCUITS; case 4 -> SmartLabs.CIRCUITS; case 5 -> SmartFactory.CIRCUITS; case 6 -> SmartContainment.CIRCUITS; case 7 -> SmartArchive.CIRCUITS; default -> null; };
         return circuits != null && (circuits.state(level) & circuits.running()) != 0;
     }
     public static void socket(ServerLevel level, int sector, Player player) {
         boolean done = here(level) && done(level, sector);
-        player.displayClientMessage(Component.translatable("message.smartcraft.command.socket." + (done ? "done" : sector == 1 ? "none" : "waits"), Component.translatable("message.smartcraft.command.sector." + sector)).withStyle(done ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        player.displayClientMessage(Component.translatable("message.smartcraft.command.socket." + (done ? "done" : "waits"), Component.translatable("message.smartcraft.command.sector." + sector)).withStyle(done ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
         level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.7F, done ? 1.5F : 0.7F);
     }
     /** Lights the sockets of the sectors that are done. */
@@ -189,7 +189,7 @@ public final class SmartCommand {
             if (drone != null) { drone.getPersistentData().putInt(POST, index); drone.setPersistenceRequired(); }
         }
     }
-    private static boolean loaded(ServerLevel level, AABB area) {
+    static boolean loaded(ServerLevel level, AABB area) {
         ChunkPos low = new ChunkPos(BlockPos.containing(area.minX, 0, area.minZ)), high = new ChunkPos(BlockPos.containing(area.maxX, 0, area.maxZ));
         for (int x = low.x; x <= high.x; x++) { for (int z = low.z; z <= high.z; z++) { if (!level.hasChunk(x, z) || !level.areEntitiesLoaded(ChunkPos.asLong(x, z)) || !SmartMonumentGeneration.ready(level, new ChunkPos(x, z))) { return false; } } }
         return true;

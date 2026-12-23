@@ -11,6 +11,18 @@ final class ModerationRenderType extends RenderType {
                     .setShaderState(RENDERTYPE_LIGHTNING_SHADER).setTransparencyState(LIGHTNING_TRANSPARENCY)
                     .setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false));
+    /** GLOW for big effects: light that adds up looks the same in any order, so thousands of quads are not sorted each frame. */
+    static final RenderType GLOW_UNSORTED=create("smartcraft_glow_unsorted",DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,262144,false,false,CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER).setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
+    /** SPECTRAL for the rift's blacks: layers of one same black also darken alike in any order. */
+    static final RenderType BLACK_UNSORTED=create("smartcraft_black_unsorted",DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,262144,false,false,CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LIGHTNING_SHADER).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_WRITE)
+                    .createCompositeState(false));
     /** Opaque vertex-coloured geometry with depth (La Pulga's ball). No culling: depth sorts the back faces out. */
     static final RenderType SOLID=create("smartcraft_solid_color",DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS,4096,false,false,CompositeState.builder()

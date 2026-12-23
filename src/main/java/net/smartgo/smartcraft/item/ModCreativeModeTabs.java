@@ -146,6 +146,8 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.SMART_TERMINAL.get());
                         output.accept(ModBlocks.SMART_DIAL.get());
                         output.accept(ModBlocks.SMART_RELAY.get());
+                        output.accept(ModBlocks.SMART_GAUGE.get());
+                        output.accept(ModBlocks.SMART_WIRE.get());
                         output.accept(ModBlocks.SMART_SOCKET.get());
                         output.accept(ModBlocks.SMART_CLEAR_GLASS.get());
                         output.accept(ModBlocks.SMART_PIPE.get());
@@ -182,6 +184,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SILENT_KEEPER_SPAWN_EGG.get());
                         output.accept(ModItems.SENTINEL_DRONE_SPAWN_EGG.get());
                         output.accept(ModItems.SMART_COMMANDER_SPAWN_EGG.get());
+                        output.accept(ModItems.SIEGE_WALKER_SPAWN_EGG.get());
                         output.accept(ModItems.DARKGO_SPAWN_EGG.get());
                         output.accept(ModItems.CUY_SPAWN_EGG.get());
                         output.accept(ModItems.TENKSIT_SPAWN_EGG.get());

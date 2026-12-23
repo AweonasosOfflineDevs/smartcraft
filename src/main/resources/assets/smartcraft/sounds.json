@@ -48,6 +48,15 @@
       }
     ]
   },
+  "rin": {
+    "subtitle": "subtitles.smartcraft.rin",
+    "sounds": [
+      {
+        "name": "smartcraft:franco/rin",
+        "stream": true
+      }
+    ]
+  },
   "m16_shot": {
     "subtitle": "subtitles.smartcraft.m16_shot",
     "sounds": [

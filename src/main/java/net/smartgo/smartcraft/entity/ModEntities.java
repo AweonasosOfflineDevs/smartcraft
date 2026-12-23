@@ -82,6 +82,13 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<SmartCommander>> SMART_COMMANDER = TYPES.register("smart_commander",
             () -> EntityType.Builder.of(SmartCommander::new, MobCategory.MONSTER).sized(1.2F, 3.2F).fireImmune()
                     .clientTrackingRange(10).build(SmartCraft.MOD_ID + ":smart_commander"));
+    /** The siege walker of the ring's hangar, and its machines while they move: the crane's load and the ship (docs/sector-1-hangar.md). */
+    public static final RegistryObject<EntityType<SiegeWalker>> SIEGE_WALKER = TYPES.register("siege_walker",
+            () -> EntityType.Builder.of(SiegeWalker::new, MobCategory.MONSTER).sized(5, 9).fireImmune()
+                    .clientTrackingRange(10).updateInterval(1).build(SmartCraft.MOD_ID + ":siege_walker"));
+    public static final RegistryObject<EntityType<SmartMachine>> SMART_MACHINE = TYPES.register("smart_machine",
+            () -> EntityType.Builder.<SmartMachine>of(SmartMachine::new, MobCategory.MISC).sized(4, 4).fireImmune().noSave().noSummon()
+                    .clientTrackingRange(16).updateInterval(1).build(SmartCraft.MOD_ID + ":smart_machine"));
     /** A keeper of the silence in the ring's Sector VII: blindfolded, it hunts by ear (docs/sector-7-archivo.md). */
     public static final RegistryObject<EntityType<SilentKeeper>> SILENT_KEEPER = TYPES.register("silent_keeper",
             () -> EntityType.Builder.of(SilentKeeper::new, MobCategory.MONSTER).sized(0.8F, 2.6F)
@@ -131,6 +138,7 @@ public final class ModEntities {
         event.put(SILENT_KEEPER.get(), SilentKeeper.createAttributes().build());
         event.put(SENTINEL_DRONE.get(), SentinelDrone.createAttributes().build());
         event.put(SMART_COMMANDER.get(), SmartCommander.createAttributes().build());
+        event.put(SIEGE_WALKER.get(), SiegeWalker.createAttributes().build());
         event.put(SMART_GUARDIAN.get(), SmartGuardian.createAttributes().build());
         event.put(TENKSIT.get(), Tenksit.createAttributes().build());
     }

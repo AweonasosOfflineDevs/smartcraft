@@ -36,6 +36,12 @@ temporales con textura de cuero hasta que existan los modelos). Tecla **J**.
    queda excluido de la descarga: nadie recibe doble daño.
 6. **Fin:** se quitan filtro, cámara lenta y velocidad; empieza la recarga de 90 s (también si se interrumpe).
 
+**Música** (`PulgaMusic`, `sounds/franco/rin.ogg`, elegida por el usuario: «RIN»): empieza con el primer instante de la intro
+y dura lo que dure la jugada (14 s como mucho); al acabar, o si se interrumpe, se apaga en 0,6 s. La oyen también los que
+estén a menos de 48 bloques, más fuerte cuanto más cerca. Va en el volumen «Bloques musicales». Si suena un duelo de Exio
+se calla, y la del libro de Matiasmanco espera debajo. El archivo son los primeros 20 s de la canción:
+`node tools/cut-song.cjs RIN.ogg 20 franco/rin`.
+
 ## Enemigos válidos
 
 Mobs hostiles (`Enemy`) y jugadores rivales. Nunca: aliados (mismo equipo), mascotas, animales pasivos,

@@ -140,7 +140,7 @@ public final class SmartMonumentGameTests {
         RingWalk ring = new RingWalk(610, 800, 0, 135, -345, 345);
         ring.walkFrom(620, 68, 0);   // on the bridge from the arena
         Object[][] places = {
-                {"deployment gallery", 698, 97, 0}, {"Great Hangar", 720, 62, 0}, {"launch platform", 785, 62, 0}, {"north catwalk", 678, 79, -60}, {"south catwalk", 678, 79, 60},
+                {"deployment gallery", 698, 97, 0}, {"Great Hangar", 720, 62, 0}, {"north catwalk", 678, 79, -60}, {"south catwalk", 678, 79, 60},
                 {"north lower hall", 720, 16, -60}, {"core walk", 720, 16, -28}, {"workshops", 720, 16, 60}};
         for (Object[] place : places) { helper.assertTrue(ring.reachedNear((int) place[1], (int) place[2], (int) place[3], 4), "Not reachable on foot from the bridge: " + place[0]); }
         // Every room of both halls, and the neighbouring sectors behind both towers: most of the floor can be walked on.
@@ -166,8 +166,8 @@ public final class SmartMonumentGameTests {
             int up = 62;   // the plant to the south and the command centre to the north, both on level floors
             helper.assertTrue(ring.reachedNear(618, up, side * 335, 6) && ring.reachedNear(618, up - 46, side * 335, 6), "The tower must lead on to the next sector, on both halls: side " + side);
         }
-        // The gate to the sky is open right through the outer wall.
-        for (int x = 756; x <= 772; x++) { helper.assertTrue(ring.air(x, 68, 0) && ring.air(x, 68, 15), "The Great Hangar opens to the sky through its outer wall"); }
+        // The way to the sky goes right through the outer wall; only its gate shuts it, until the launch.
+        for (int x = 757; x <= 772; x++) { if (x == 765) { continue; } helper.assertTrue(ring.air(x, 68, 0) && ring.air(x, 68, 15), "The Great Hangar opens to the sky through its outer wall"); }
         helper.succeed();
     }
 

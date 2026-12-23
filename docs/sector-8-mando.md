@@ -25,8 +25,8 @@ Paneles del código: radar (1624 1521 -2470), vigilancia (1679 1526 -2436), cons
 - Con las barreras puestas se pasa de una mitad a otra por la **pasarela exterior**, delante del ventanal.
 - Al caer el Comandante, a los 3 segundos **se abren los blindajes del ventanal y aparece el Cubo Smart**. También se abre la
   jaula que hay detrás del trono (4 cofres de tesoro).
-- La consola tiene **7 ranuras**, una por sector, que se encienden cuando la misión de ese sector está completada. La del hangar no
-  se enciende: todavía no tiene misión. Los fragmentos de acceso llegarán después (`docs/plan-final-anillo.md`).
+- La consola tiene **7 ranuras**, una por sector, que se encienden cuando la misión de ese sector está completada. La del hangar
+  funciona desde la versión 24. Los fragmentos de acceso llegarán después (`docs/plan-final-anillo.md`).
 
 ## Comandante Smart (`smart_commander`)
 

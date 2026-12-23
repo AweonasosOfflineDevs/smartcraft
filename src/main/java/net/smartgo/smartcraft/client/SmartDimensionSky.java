@@ -102,20 +102,17 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         pose.pushPose();
         try {
-            // Darken the atmospheric backdrop, preserving stars and emissive celestial objects.
-            RenderSystem.setShaderColor(Mth.lerp(ruins, 0.73F, 0.94F), Mth.lerp(ruins, 0.73F, 0.92F),
-                    Mth.lerp(ruins, 0.79F, 0.98F), 1);
-            dome(pose, PANORAMA, 0, 1.0F, false);
             // Cross-fade the cloudy lower sky into the clean upper sky across the cloud bank.
             float skyTransition = Mth.clamp((float) ((camera.getPosition().y - SmartMonument.CLOUD_BOTTOM)
                     / (SmartMonument.CLOUD_TOP - SmartMonument.CLOUD_BOTTOM)), 0, 1);
             skyTransition = skyTransition * skyTransition * (3 - 2 * skyTransition);
-            if (skyTransition < 1) {
-                dome(pose, BELOW_PANORAMA, 0, 1 - skyTransition, false);
-            }
-            if (ruins > 0) { dome(pose, RUINS_PANORAMA, 0, ruins, false); }
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-            dome(pose, STARS, 0.13, 0.12F + 0.025F * (float) Math.sin(time * 0.008), false);
+            // Darken the atmospheric backdrop, preserving stars and emissive celestial objects. The three panoramas are
+            // opaque: one that another covers completely is not drawn at all.
+            float red = Mth.lerp(ruins, 0.73F, 0.94F), green = Mth.lerp(ruins, 0.73F, 0.92F), blue = Mth.lerp(ruins, 0.79F, 0.98F);
+            if (ruins < 1 && skyTransition > 0) { dome(pose, PANORAMA, Dome.FULL, 0, red, green, blue, 1); }
+            if (ruins < 1 && skyTransition < 1) { dome(pose, BELOW_PANORAMA, Dome.FULL, 0, red, green, blue, 1 - skyTransition); }
+            if (ruins > 0) { dome(pose, RUINS_PANORAMA, Dome.FULL, 0, red, green, blue, ruins); }
+            dome(pose, STARS, Dome.STARS, 0.13, 1, 1, 1, 1 + 0.025F / Dome.STARS.opacity * (float) Math.sin(time * 0.008));
             // The planet's crimson glow (first seen from the fractured lands) now shines over the whole
             // dimension; the fractured lands still brighten it to full strength.
             solarGlow(pose, camera, Math.max(ruins, PLANET_GLOW));
@@ -125,14 +122,14 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
             ascent = ascent * ascent * (3 - 2 * ascent);
             if (ascent < 1) {
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-                dome(pose, CLOUD_PANORAMA, (time * 0.000002) % 1, 0.45F * (1 - ascent) * (1 - ruins), true);
+                dome(pose, CLOUD_PANORAMA, Dome.CLOUDS, (time * 0.000002) % 1, 1, 1, 1, (1 - ascent) * (1 - ruins));
             }
             SmartMonumentClouds.renderSea(pose, camera, time, true);
             // Last sky layer: world-aligned horizon silhouettes, independent of chunk loading.
             // Real terrain is rendered afterward and naturally occludes this distant backdrop.
             if (skyTransition < 1) {
                 RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-                dome(pose, DISTANT_LANDSCAPE, 0, 0.35F * (1 - skyTransition), false);
+                dome(pose, DISTANT_LANDSCAPE, Dome.LANDSCAPE, 0, 1, 1, 1, 1 - skyTransition);
             }
             // The monument projection goes last: no cloud dome or cloud sea may veil it, from any altitude.
             // (Above the clouds the whole ring lies above the sea, so this order is also geometrically right.)
@@ -160,69 +157,81 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
         direction = direction.normalize();
         Vec3 reference = Math.abs(direction.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         Vec3 right = direction.cross(reference).normalize(), up = right.cross(direction).normalize();
-        Vec3 center = direction.scale(100);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        if (!GLOW.built()) {
+            GLOW.build(DefaultVertexFormat.POSITION_COLOR, buffer -> {
+                for (int ring = 0; ring < 24; ring++) {
+                    float inner = ring / 24F, outer = (ring + 1) / 24F;
+                    for (int segment = 0; segment < 64; segment++) {
+                        double a = segment * Math.PI * 2 / 64, b = (segment + 1) * Math.PI * 2 / 64;
+                        sunlightVertex(buffer, inner, a);
+                        sunlightVertex(buffer, outer, a);
+                        sunlightVertex(buffer, outer, b);
+                        sunlightVertex(buffer, inner, b);
+                    }
+                }
+            });
+        }
+        // The disc is built facing Z: turn it to the planet, 100 blocks away.
+        Matrix4f facing = new Matrix4f(pose.last().pose()).mul(new Matrix4f((float) right.x, (float) right.y, (float) right.z, 0,
+                (float) up.x, (float) up.y, (float) up.z, 0, (float) direction.x, (float) direction.y, (float) direction.z, 0,
+                (float) direction.x * 100, (float) direction.y * 100, (float) direction.z * 100, 1));
         RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
                 com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
-        try {
-            BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            Matrix4f matrix = pose.last().pose();
-            for (int ring = 0; ring < 24; ring++) {
-                float inner = ring / 24F, outer = (ring + 1) / 24F;
-                for (int segment = 0; segment < 64; segment++) {
-                    double a = segment * Math.PI * 2 / 64, b = (segment + 1) * Math.PI * 2 / 64;
-                    sunlightVertex(buffer, matrix, center, right, up, inner, a, strength);
-                    sunlightVertex(buffer, matrix, center, right, up, outer, a, strength);
-                    sunlightVertex(buffer, matrix, center, right, up, outer, b, strength);
-                    sunlightVertex(buffer, matrix, center, right, up, inner, b, strength);
-                }
-            }
-            Tesselator.getInstance().end();
-        } finally {
+        RenderSystem.setShaderColor(1, 1, 1, strength);
+        try { GLOW.draw(facing, GameRenderer.getPositionColorShader()); }
+        finally {
+            RenderSystem.setShaderColor(1, 1, 1, 1);
             RenderSystem.defaultBlendFunc();
             RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         }
     }
+    private static final SmartSkyMesh GLOW = new SmartSkyMesh();
 
-    private static void sunlightVertex(BufferBuilder buffer, Matrix4f matrix, Vec3 center, Vec3 right,
-            Vec3 up, float radius, double angle, float strength) {
-        Vec3 point = center.add(right.scale(Math.cos(angle) * radius * 65))
-                .add(up.scale(Math.sin(angle) * radius * 65));
+    private static void sunlightVertex(BufferBuilder buffer, float radius, double angle) {
         float fade = (float) Math.exp(-radius * radius * 6) * (1 - radius * radius);
-        buffer.vertex(matrix, (float) point.x, (float) point.y, (float) point.z)
-                .color(1F, 0.22F, 0.48F, strength * fade * 0.6F).endVertex();
+        buffer.vertex(Math.cos(angle) * radius * 65, Math.sin(angle) * radius * 65, 0).color(1F, 0.22F, 0.48F, fade * 0.6F).endVertex();
     }
 
-    private static void dome(PoseStack pose, ResourceLocation texture, double scroll, float opacity, boolean clouds) {
+    /** The kinds of sphere around the observer. Their opacity is in the vertices: the shader drops what is fainter than 0.1. */
+    private enum Dome {
+        FULL(1), STARS(0.12F), CLOUDS(0.45F), LANDSCAPE(0.35F);
+        final float opacity;
+        final SmartSkyMesh mesh = new SmartSkyMesh();
+        Dome(float opacity) { this.opacity = opacity; }
+    }
+
+    /** @param scroll how much of a turn the picture has moved round, which is the same as turning the sphere back */
+    private static void dome(PoseStack pose, ResourceLocation texture, Dome dome, double scroll, float red, float green, float blue, float opacity) {
+        if (opacity < 0.002F) { return; }
+        if (!dome.mesh.built()) { dome.mesh.build(DefaultVertexFormat.POSITION_TEX_COLOR, buffer -> sphere(buffer, dome)); }
         RenderSystem.setShaderTexture(0, texture);
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        Matrix4f matrix = pose.last().pose();
-        int bands = 24;
-        boolean landscape = texture.equals(DISTANT_LANDSCAPE);
-        int columns = landscape ? 128 : 64;
+        RenderSystem.setShaderColor(red, green, blue, opacity);
+        Matrix4f matrix = scroll == 0 ? pose.last().pose() : new Matrix4f(pose.last().pose()).rotateY((float) (scroll * Math.PI * 2));
+        dome.mesh.draw(matrix, GameRenderer.getPositionTexColorShader());
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+    }
+
+    private static void sphere(BufferBuilder buffer, Dome dome) {
+        int bands = 24, columns = dome == Dome.LANDSCAPE ? 128 : 64;
         for (int row = 0; row < bands; row++) {
             double low = -Math.PI / 2 + row * Math.PI / bands;
             double high = -Math.PI / 2 + (row + 1) * Math.PI / bands;
             for (int col = 0; col < columns; col++) {
                 double a = col * Math.PI * 2 / columns, b = (col + 1) * Math.PI * 2 / columns;
-                sphereVertex(buffer, matrix, a, low, col / (double) columns, scroll, opacity, clouds, landscape);
-                sphereVertex(buffer, matrix, b, low, (col + 1) / (double) columns, scroll, opacity, clouds, landscape);
-                sphereVertex(buffer, matrix, b, high, (col + 1) / (double) columns, scroll, opacity, clouds, landscape);
-                sphereVertex(buffer, matrix, a, high, col / (double) columns, scroll, opacity, clouds, landscape);
+                sphereVertex(buffer, a, low, col / (double) columns, dome);
+                sphereVertex(buffer, b, low, (col + 1) / (double) columns, dome);
+                sphereVertex(buffer, b, high, (col + 1) / (double) columns, dome);
+                sphereVertex(buffer, a, high, col / (double) columns, dome);
             }
         }
-        Tesselator.getInstance().end();
     }
 
-    private static void sphereVertex(BufferBuilder buffer, Matrix4f matrix, double longitude, double latitude,
-                                      double u, double scroll, float opacity, boolean clouds, boolean landscape) {
+    private static void sphereVertex(BufferBuilder buffer, double longitude, double latitude, double u, Dome dome) {
         double horizontal = Math.cos(latitude) * 100;
         // The panorama's bright horizon is at approximately 80% of its image height.
         double v = latitude >= 0 ? 0.8 * (1 - latitude / (Math.PI / 2)) : 0.8 - 0.2 * latitude / (Math.PI / 2);
-        float alpha = opacity;
-        if (landscape) {
+        float alpha = dome.opacity;
+        if (dome == Dome.LANDSCAPE) {
             // Virtual transparent padding above the original PNG lowers its skyline.
             v = (v - 0.20) / 0.80;
             if (v < 0 || v > 1) { alpha = 0; }
@@ -231,13 +240,9 @@ public final class SmartDimensionSky extends DimensionSpecialEffects {
             float seam = Mth.clamp((float) (Math.min(u, 1 - u) / 0.08), 0, 1);
             alpha *= seam * seam * (3 - 2 * seam);
         }
-        if (clouds) {
-            u += scroll;
-            // Match the sky panorama's horizon, without duplicating the 360-degree image.
-            alpha *= (float) Math.min(1, Math.cos(latitude) * 4);
-        } else { u += scroll; }
-        buffer.vertex(matrix, (float) (Math.sin(longitude) * horizontal), (float) (Math.sin(latitude) * 100),
-                (float) (-Math.cos(longitude) * horizontal)).uv((float) u, (float) v)
+        // Match the sky panorama's horizon, without duplicating the 360-degree image.
+        if (dome == Dome.CLOUDS) { alpha *= (float) Math.min(1, Math.cos(latitude) * 4); }
+        buffer.vertex(Math.sin(longitude) * horizontal, Math.sin(latitude) * 100, -Math.cos(longitude) * horizontal).uv((float) u, (float) v)
                 .color(1, 1, 1, alpha).endVertex();
     }
 

@@ -19,8 +19,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.smartgo.smartcraft.dimension.SmartCommand;
+import net.smartgo.smartcraft.dimension.SmartLaunch;
 
-/** A terminal of the Command Centre (Sector VIII of the Smart Monument). Four of them matter there; one placed anywhere else just goes on and off. */
+/** A terminal of the Command Centre (Sector VIII of the Smart Monument). Four of them matter there and four more in the hangar (Sector I); one placed anywhere else just goes on and off. */
 public class SmartTerminalBlock extends HorizontalDirectionalBlock {
     /** Unlocked. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -32,8 +33,9 @@ public class SmartTerminalBlock extends HorizontalDirectionalBlock {
     @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level instanceof ServerLevel server) {
-            int index = SmartCommand.terminal(server, pos);
-            if (index < 0) { SmartCommand.light(server, pos, !state.getValue(LIT)); }
+            int index = SmartCommand.terminal(server, pos), launch = SmartLaunch.terminal(server, pos);
+            if (launch >= 0) { SmartLaunch.touch(server, launch, player); }
+            else if (index < 0) { SmartCommand.light(server, pos, !state.getValue(LIT)); }
             else if (state.getValue(LIT)) { SmartCommand.CIRCUITS.tell(server, player); }
             else { SmartCommand.touch(server, index, player); }
         }

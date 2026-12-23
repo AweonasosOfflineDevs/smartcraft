@@ -108,35 +108,55 @@ public final class SmartMonumentClouds {
             for (int layer = 0; layer < 2; layer++) {
                 float y = SmartMonument.CLOUD_DENSE_TOP + layer * 45 - SmartMonument.CENTER.getY() - 0.5F;
                 // Solid, softly faded mist underlay, followed by drifting cloud detail.
-                RenderSystem.setShader(GameRenderer::getPositionColorShader);
-                cloudGrid(pose, camera, time, y, opacity * (layer == 0 ? 1 : 0.35F), false);
-                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+                if (!MIST.built()) { MIST.build(DefaultVertexFormat.POSITION_COLOR, buffer -> cloudGrid(buffer, 0, 0, 1, false)); }
+                RenderSystem.setShaderColor(1, 1, 1, opacity * (layer == 0 ? 1 : 0.35F));
+                MIST.draw(new org.joml.Matrix4f(pose.last().pose()).translate(0, y, 0), GameRenderer.getPositionColorShader());
+                RenderSystem.setShaderColor(1, 1, 1, 1);
                 RenderSystem.setShaderTexture(0, CLOUDS);
-                cloudGrid(pose, camera, time + layer * 1500,
+                DETAIL[layer].draw(pose, camera, time + layer * 1500,
                         y + (camera.getPosition().y >= SmartMonument.CLOUD_DENSE_TOP ? 0.15F : -0.15F),
-                        detailOpacity * (layer == 0 ? 1 : 0.28F), true);
+                        detailOpacity * (layer == 0 ? 1 : 0.28F));
             }
         } finally { pose.popPose(); RenderSystem.setShaderColor(1, 1, 1, 1); }
     }
 
-    private static void cloudGrid(PoseStack pose, Camera camera, double time, float y, float alpha, boolean textured) {
-        var buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, textured ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_COLOR);
+    private static final SmartSkyMesh MIST = new SmartSkyMesh();
+    private static final Detail[] DETAIL = {new Detail(), new Detail()};
+    /**
+     * The drifting clouds of one layer. Their picture is anchored to the world while their edge follows the observer, so
+     * the mesh is kept and only shifted, and it is built again after every few blocks, long before its edge looks off centre.
+     */
+    private static final class Detail {
+        private static final double SLACK = 6;
+        private final SmartSkyMesh mesh = new SmartSkyMesh();
+        private double atX, atZ;
+        private float opacity;
+        void draw(PoseStack pose, Camera camera, double time, float y, float alpha) {
+            double x = camera.getPosition().x + time * 0.000008 * 1500, z = camera.getPosition().z + time * 0.000003 * 750;
+            if (!mesh.built() || Math.abs(x - atX) > SLACK || Math.abs(z - atZ) > SLACK || Math.abs(alpha - opacity) > 0.004F) {
+                atX = x; atZ = z; opacity = alpha;
+                mesh.build(DefaultVertexFormat.POSITION_TEX_COLOR, buffer -> cloudGrid(buffer, atX, atZ, alpha, true));
+            }
+            mesh.draw(new org.joml.Matrix4f(pose.last().pose()).translate((float) (atX - x), y, (float) (atZ - z)), GameRenderer.getPositionTexColorShader());
+        }
+    }
+
+    private static void cloudGrid(BufferBuilder buffer, double atX, double atZ, float alpha, boolean textured) {
         int divisions = 32; float radius = SmartMonument.RADIUS + 900;
+        // The picture repeats: near zero, its coordinates stay exact however far from the world's centre this is.
+        double fromU = Math.floor(atX / 1500), fromV = Math.floor(atZ / 750);
         for (int z = 0; z < divisions; z++) {
             for (int x = 0; x < divisions; x++) {
                 for (int corner = 0; corner < 4; corner++) {
                     float px = -radius + (x + (corner == 1 || corner == 2 ? 1 : 0)) * radius * 2 / divisions;
                     float pz = -radius + (z + (corner >= 2 ? 1 : 0)) * radius * 2 / divisions;
                     float fade = Mth.clamp((1 - (float) Math.sqrt(px * px + pz * pz) / radius) / 0.25F, 0, 1);
-                    var vertex = buffer.vertex(pose.last().pose(), px, y, pz);
-                    if (textured) { vertex.uv((float) ((px + camera.getPosition().x) / 1500 + time * 0.000008),
-                            (float) ((pz + camera.getPosition().z) / 750 + time * 0.000003)); }
+                    var vertex = buffer.vertex(px, 0, pz);
+                    if (textured) { vertex.uv((float) ((px + atX) / 1500 - fromU), (float) ((pz + atZ) / 750 - fromV)); }
                     vertex.color(textured ? 0.85F : 0.36F, textured ? 0.80F : 0.24F, textured ? 0.85F : 0.29F, alpha * fade).endVertex();
                 }
             }
         }
-        Tesselator.getInstance().end();
     }
 
     @SubscribeEvent public static void seaBelow(RenderLevelStageEvent event) {

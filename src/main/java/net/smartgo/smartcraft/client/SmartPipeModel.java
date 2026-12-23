@@ -68,7 +68,7 @@ public final class SmartPipeModel implements IDynamicBakedModel {
         List<Map<Direction, List<BakedQuad>>> culled = new ArrayList<>();
         List<List<BakedQuad>> free = new ArrayList<>();
         for (int i = 0; i < 3; i++) { culled.add(new EnumMap<>(Direction.class)); free.add(new ArrayList<>()); }
-        for (var face : SmartPipeShape.build(mask)) {
+        for (var face : SmartPipeShape.drawn(mask)) {
             switch (face.material()) {
                 case FRAME -> place(bake(face, face.from(), face.to(), frame, true), face, culled.get(SOLID), free.get(SOLID));
                 case GLASS -> {

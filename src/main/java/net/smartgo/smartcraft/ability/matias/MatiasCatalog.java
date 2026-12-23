@@ -128,6 +128,7 @@ public final class MatiasCatalog {
         register("smartcraft:sentinel_drone", (e, d) -> add(d, "behaviour", "Apunta un segundo antes de disparar; escóndete y falla"));
         register("smartcraft:smart_commander", (e, d) -> { add(d, "special", "Jefe del Centro de mando"); add(d, "behaviour", "A media vida se escuda hasta que caen sus cuatro drones"); });
         register("smartcraft:silent_keeper", (e, d) -> add(d, "behaviour", "Es ciego: caza por el oído. Agachado no te oye"));
+        register("smartcraft:siege_walker", (e, d) -> { add(d, "special", "Jefe del Hangar"); add(d, "behaviour", "Golpea sus patas: se arrodilla y deja a la vista el resonador de abajo"); });
         register("smartcraft:smart_guardian", (e, d) -> add(d, "behaviour", "Sale de la fábrica del anillo; el acorazado golpea el suelo"));
         register("smartcraft:smart_creeper", (e, d) -> add(d, "behaviour", "Lanza bombas"));
         register("smartcraft:smart_skeleton", (e, d) -> add(d, "behaviour", "Dispara con un M16"));

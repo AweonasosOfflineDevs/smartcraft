@@ -188,6 +188,11 @@ public class ModBlocks {
             .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartRelayBlock.LIT) ? 14 : 2)));
     public static final RegistryObject<Block> SMART_SOCKET = registerBlock("smart_socket", () -> new net.smartgo.smartcraft.block.custom.SmartSocketBlock(sealed().noOcclusion()
             .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartSocketBlock.LIT) ? 14 : 3)));
+    /** The last launch, in the hangar (Sector I): the marks of its pressure gauge and the pieces of its board of wires. */
+    public static final RegistryObject<Block> SMART_GAUGE = registerBlock("smart_gauge", () -> new net.smartgo.smartcraft.block.custom.SmartGaugeBlock(sealed()
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartGaugeBlock.LIT) ? 14 : 3)));
+    public static final RegistryObject<Block> SMART_WIRE = registerBlock("smart_wire", () -> new net.smartgo.smartcraft.block.custom.SmartWireBlock(sealed()
+            .lightLevel(state -> state.getValue(net.smartgo.smartcraft.block.custom.SmartWireBlock.LIT) ? 12 : 4)));
     /** The great window of the bridge: nearly nothing to be seen but what is behind. */
     public static final RegistryObject<Block> SMART_CLEAR_GLASS = registerBlock("smart_clear_glass", () -> new net.minecraft.world.level.block.GlassBlock(sealed().noOcclusion().lightLevel(state -> 0)
             .sound(net.minecraft.world.level.block.SoundType.GLASS).isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)));

@@ -44,6 +44,7 @@ import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV19;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV20;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV21;
 import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV22;
+import net.smartgo.smartcraft.worldgen.LegacySmartMonumentV23;
 import net.smartgo.smartcraft.worldgen.SmartMonument;
 import net.smartgo.smartcraft.worldgen.SmartMonumentPalette;
 
@@ -54,7 +55,7 @@ import net.smartgo.smartcraft.worldgen.SmartMonumentPalette;
  */
 @Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartMonumentGeneration {
-    public static final int VERSION = 23;
+    public static final int VERSION = 24;
     private static final long TICK_BUDGET_NANOS = 4_000_000L;
     private static final Map<ServerLevel, Queue<ChunkPos>> pending = new ConcurrentHashMap<>();
     private static final Map<ServerLevel, Set<Long>> queued = new ConcurrentHashMap<>();
@@ -67,6 +68,7 @@ public final class SmartMonumentGeneration {
 
     public static final class Data extends SavedData {
         private final Set<Long> generated = new HashSet<>();
+        private final Set<Long> quietHangar = new HashSet<>();   // version 23: the hangar without its mission
         private final Set<Long> emptyCommand = new HashSet<>();  // version 22: Sector VIII still empty
         private final Set<Long> emptyArchive = new HashSet<>();  // version 21: Sector VII still empty
         private final Set<Long> emptyContainment = new HashSet<>();  // version 20: Sector VI still empty
@@ -94,6 +96,7 @@ public final class SmartMonumentGeneration {
             int version = tag.getInt("Version");
             for (long key : tag.getLongArray("Chunks")) {
                 if (version >= VERSION) { data.generated.add(key); }
+                else if (version == 23) { data.quietHangar.add(key); }
                 else if (version == 22) { data.emptyCommand.add(key); }
                 else if (version == 21) { data.emptyArchive.add(key); }
                 else if (version == 20) { data.emptyContainment.add(key); }
@@ -117,6 +120,7 @@ public final class SmartMonumentGeneration {
                 else if (version == 2) { data.previous.add(key); }
                 else { data.legacy.add(key); }
             }
+            for (long key : tag.getLongArray("QuietHangar")) { data.quietHangar.add(key); }
             for (long key : tag.getLongArray("EmptyCommand")) { data.emptyCommand.add(key); }
             for (long key : tag.getLongArray("EmptyArchive")) { data.emptyArchive.add(key); }
             for (long key : tag.getLongArray("EmptyContainment")) { data.emptyContainment.add(key); }
@@ -143,6 +147,7 @@ public final class SmartMonumentGeneration {
         }
         @Override public CompoundTag save(CompoundTag tag) {
             tag.putLongArray("Chunks", generated.stream().mapToLong(Long::longValue).toArray());
+            tag.putLongArray("QuietHangar", quietHangar.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyCommand", emptyCommand.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyArchive", emptyArchive.stream().mapToLong(Long::longValue).toArray());
             tag.putLongArray("EmptyContainment", emptyContainment.stream().mapToLong(Long::longValue).toArray());
@@ -186,91 +191,99 @@ public final class SmartMonumentGeneration {
             if (data.generated.add(chunk.toLong())) { data.setDirty(); }
             return false;
         }
-        var plan = SmartMonument.blueprint(chunk);
+        if (data.quietHangar.remove(chunk.toLong())) {
+            // The hangar got its ship and its controls; the rest is left alone.
+            if (LegacySmartMonumentV23.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV23.chunk(chunk), SmartMonument.blueprint(chunk)); }
+            data.generated.add(chunk.toLong());
+            data.setDirty();
+            return true;
+        }
         if (data.emptyCommand.remove(chunk.toLong())) {
             // Sector VIII got its rooms and its bridge; the rest is left alone.
-            if (LegacySmartMonumentV22.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV22.chunk(chunk), plan); }
+            if (LegacySmartMonumentV22.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV22.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.emptyArchive.remove(chunk.toLong())) {
             // Sector VII got its rooms, and the stairs of sectors IV to VI their first step; the rest is left alone.
-            if (LegacySmartMonumentV21.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV21.chunk(chunk), plan); }
+            if (LegacySmartMonumentV21.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV21.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.emptyContainment.remove(chunk.toLong())) {
             // Sector VI got its rooms; the rest is left alone.
-            if (LegacySmartMonumentV20.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV20.chunk(chunk), plan); }
+            if (LegacySmartMonumentV20.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV20.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.emptyFactory.remove(chunk.toLong())) {
             // Sector V got its rooms; the rest is left alone.
-            if (LegacySmartMonumentV19.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV19.chunk(chunk), plan); }
+            if (LegacySmartMonumentV19.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV19.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.emptyLabs.remove(chunk.toLong())) {
             // Sector IV got its rooms; the rest is left alone.
-            if (LegacySmartMonumentV18.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV18.chunk(chunk), plan); }
+            if (LegacySmartMonumentV18.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV18.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.uncoloured.remove(chunk.toLong())) {
             // The sectors got their colours; the rest is left alone.
-            if (LegacySmartMonumentV17.differs(chunk)) { var old = LegacySmartMonumentV17.chunk(chunk); upgrade(level, chunk, old, plan); SmartMonumentPalette.relight(level, chunk, old, SmartPlant.CIRCUITS.applied(level, chunk)); }
+            if (LegacySmartMonumentV17.differs(chunk)) { var old = LegacySmartMonumentV17.chunk(chunk); upgrade(level, chunk, old, SmartMonument.blueprint(chunk)); SmartMonumentPalette.relight(level, chunk, old, SmartPlant.CIRCUITS.applied(level, chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.emptyPrison.remove(chunk.toLong())) {
             // Sector III got its rooms; the rest is left alone.
-            if (LegacySmartMonumentV16.differs(chunk)) { var old = LegacySmartMonumentV16.chunk(chunk); upgrade(level, chunk, old, plan); SmartMonumentPalette.relight(level, chunk, old, SmartPlant.CIRCUITS.applied(level, chunk)); }
+            if (LegacySmartMonumentV16.differs(chunk)) { var old = LegacySmartMonumentV16.chunk(chunk); upgrade(level, chunk, old, SmartMonument.blueprint(chunk)); SmartMonumentPalette.relight(level, chunk, old, SmartPlant.CIRCUITS.applied(level, chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.emptyPlant.remove(chunk.toLong())) {
             // Sector II got its rooms; the rest is left alone.
-            if (LegacySmartMonumentV15.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV15.chunk(chunk), plan); }
+            if (LegacySmartMonumentV15.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV15.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.tiltedHangar.remove(chunk.toLong())) {
             // The hangar was rebuilt on level floors and the towers got their insides; the rest is left alone.
-            if (LegacySmartMonumentV14.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV14.chunk(chunk), plan); }
+            if (LegacySmartMonumentV14.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV14.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.emptySectors.remove(chunk.toLong())) {
             // Only the hangar sector's interior and the towers' are new; the rest is left alone.
-            if (LegacySmartMonumentV13.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV13.chunk(chunk), plan); }
+            if (LegacySmartMonumentV13.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV13.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.narrowTowers.remove(chunk.toLong())) {
             // The towers widened and moved onto the sector boundaries, and the broken spans moved; the rest is left alone.
-            if (LegacySmartMonumentV12.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV12.chunk(chunk), plan); }
+            if (LegacySmartMonumentV12.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV12.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
         if (data.plainPlatform.remove(chunk.toLong())) {
             // The central platform became the combat arena, the towers and the broken spans changed; the rest is left alone.
-            if (LegacySmartMonumentV11.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV11.chunk(chunk), plan); }
+            if (LegacySmartMonumentV11.differs(chunk)) { upgrade(level, chunk, LegacySmartMonumentV11.chunk(chunk), SmartMonument.blueprint(chunk)); }
             data.generated.add(chunk.toLong());
             data.setDirty();
             return true;
         }
+        // Worked out only from here on: most chunks of a recent world are the same as they were.
+        var plan = SmartMonument.blueprint(chunk);
         if (data.lowered.remove(chunk.toLong())) {
             // The same ring, 400 blocks lower: clear its untouched blocks there and build it back at Y 1536.
             upgrade(level, chunk, LegacySmartMonumentV10.chunk(chunk), plan);

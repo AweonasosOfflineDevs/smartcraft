@@ -164,6 +164,8 @@ public class SmartCraft
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SILENT_KEEPER.get(), net.smartgo.smartcraft.client.SilentKeeperRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SENTINEL_DRONE.get(), net.smartgo.smartcraft.client.SentinelDroneRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_COMMANDER.get(), net.smartgo.smartcraft.client.SmartCommanderRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SIEGE_WALKER.get(), net.smartgo.smartcraft.client.SiegeWalkerRenderer::new);
+            event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_MACHINE.get(), net.smartgo.smartcraft.client.SmartMachineRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SMART_GUARDIAN.get(), net.smartgo.smartcraft.client.SmartGuardianRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.HEAD_CRAWLER.get(), net.smartgo.smartcraft.client.HeadCrawlerRenderer::new);
             event.registerEntityRenderer(net.smartgo.smartcraft.entity.ModEntities.SILK_COCOON.get(), net.smartgo.smartcraft.client.SilkCocoonRenderer::new);

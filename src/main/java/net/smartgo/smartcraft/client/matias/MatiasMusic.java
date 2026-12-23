@@ -15,6 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
 import net.smartgo.smartcraft.client.ability.ExioClient;
 import net.smartgo.smartcraft.client.ability.MatiasUltCinematic;
+import net.smartgo.smartcraft.client.ability.PulgaMusic;
 import net.smartgo.smartcraft.sound.ModSounds;
 
 /**
@@ -58,7 +59,7 @@ public final class MatiasMusic extends AbstractTickableSoundInstance {
 
     /** How loud it should be now: only the nearest one's song sounds. */
     private float target() {
-        if (ExioClient.musicPlaying()) return 0;
+        if (ExioClient.musicPlaying() || PulgaMusic.playing()) return 0;
         float mine = distance(entity);
         for (int other : PLAYING.keySet()) if (other != entity && distance(other) < mine) return 0;
         return Mth.clamp((FAR - mine) / (FAR - NEAR), 0, 1);
@@ -75,7 +76,7 @@ public final class MatiasMusic extends AbstractTickableSoundInstance {
         if (closing) { volume -= 1F / FADE; if (volume <= 0) stop(); return; }
         if (lost > LOST) { PLAYING.remove(entity, this); stop(); return; }
         // Down gently once the film ends, so it stays under the fight.
-        volume = Mth.approach(volume, target() * (MatiasUltCinematic.posing(entity) ? 1 : AFTER), .02F);
+        volume = Mth.approach(volume, target() * (MatiasUltCinematic.posing(entity) ? 1 : AFTER), PulgaMusic.playing() ? .1F : .02F);
     }
 
     /** The game's background music does not start over the song. */

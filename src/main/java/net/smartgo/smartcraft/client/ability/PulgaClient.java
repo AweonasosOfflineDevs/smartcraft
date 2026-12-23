@@ -133,6 +133,7 @@ public final class PulgaClient {
             if (fresh && cast.running() && v.elapsed() < 3) EFFECTS.add(new Effect(RING, at, -1, now, 6));
             if (fresh && cast.running() && v.elapsed() < 0) {
                 cast.anchor = at;
+                PulgaMusic.start(cast);
                 var caster = mc.level.getEntity(v.caster());
                 cast.introYaw = caster != null ? caster.getYRot() : 0;
                 if (isLocal(v.caster())) ModerationCinematic.film(PulgaClient.class, PulgaBalance.INTRO_TICKS + v.elapsed(), PulgaBalance.INTRO_TICKS, INTRO_SHOT);

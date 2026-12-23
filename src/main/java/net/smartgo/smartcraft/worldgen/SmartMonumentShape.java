@@ -64,7 +64,7 @@ final class SmartMonumentShape {
     private static Map<BlockPos, BlockState> preview;
 
     /** Current layout version (see {@link #chunk(ChunkPos, int)}). */
-    static final int LAYOUT = 23;
+    static final int LAYOUT = 24;
 
     static Map<BlockPos, BlockState> chunk(ChunkPos chunk) { return chunk(chunk, LAYOUT); }
 
@@ -78,7 +78,8 @@ final class SmartMonumentShape {
      * | 18 the inside of the sectors in their own colours (SmartMonumentPalette) | 19 Sector IV, the Laboratories (SmartMonumentSectorFour)
      * | 20 Sector V, the Guardian Factory (SmartMonumentSectorFive) | 21 Sector VI, the Fractured Containment (SmartMonumentSectorSix)
      * | 22 Sector VII, the Archive of the Offline (SmartMonumentSectorSeven), and the first step
-     * of the stairs of sectors IV, V and VI, which had been left out | 23 Sector VIII, the Command Centre (SmartMonumentSectorEight).
+     * of the stairs of sectors IV, V and VI, which had been left out | 23 Sector VIII, the Command Centre (SmartMonumentSectorEight)
+     * | 24 the hangar's mission: its ship, its shut gate and its controls (SmartMonumentLaunch).
      */
     static Map<BlockPos, BlockState> chunk(ChunkPos chunk, int layout) {
         Map<BlockPos, BlockState> result = new LinkedHashMap<>();
@@ -89,6 +90,7 @@ final class SmartMonumentShape {
             var canvas = new SmartMonumentCanvas(result, chunk.getMinBlockX() - CENTER.getX(), chunk.getMaxBlockX() - CENTER.getX(),
                     chunk.getMinBlockZ() - CENTER.getZ(), chunk.getMaxBlockZ() - CENTER.getZ(), 1);
             canvas.stepless = layout < 22;
+            canvas.launch = layout >= 24;
             SmartMonumentSectorOne.build(canvas);
             if (layout >= 16) { SmartMonumentSectorTwo.build(canvas); }
             if (layout >= 17) { SmartMonumentSectorThree.build(canvas); }
@@ -148,6 +150,7 @@ final class SmartMonumentShape {
         if (layout <= 20 && SmartMonumentSectorSix.near(chunk)) { return true; }
         if (layout <= 21 && (SmartMonumentSectorSeven.near(chunk) || SmartMonumentSectorFour.near(chunk) || SmartMonumentSectorFive.near(chunk) || SmartMonumentSectorSix.near(chunk))) { return true; }
         if (layout <= 22 && SmartMonumentSectorEight.near(chunk)) { return true; }
+        if (layout <= 23 && SmartMonumentLaunch.near(chunk)) { return true; }
         if (layout >= 13) { return false; }   // since version 13 only the hangar and the inside of the towers changed
         return nearTower(chunk, layout) || nearGap(chunk, false) || nearGap(chunk, true);
     }

@@ -55,6 +55,7 @@ final class SmartMonumentSectorOne {
         }
         grandStair(c);
         core(c);
+        SmartMonumentLaunch.build(c);
     }
 
     /** One side of the sector, seen in w: the distance from its middle. */
@@ -297,12 +298,13 @@ final class SmartMonumentSectorOne {
         // Crane rail along the crown of the vault, with a trolley and its load.
         p.box(718, 721, 104, 105, 0, 95, polished()); p.paint(719, 720, 103, 103, 0, 95, (x, y, w) -> (w % 8 == 3 ? glow() : joint()).defaultBlockState());
         int load = p.s < 0 ? 40 : 78;
-        p.box(717, 722, 100, 103, load - 2, load + 2, metal());
-        for (int x : new int[]{717, 722}) { for (int w : new int[]{load - 2, load + 2}) { p.box(x, x, 92, 99, w, w, Blocks.CHAIN); } }
-        p.paint(716, 723, 86, 91, load - 4, load + 4, (x, y, w) -> {
+        boolean crane = p.s < 0 && c.launch;   // that load is the mission's (SmartMonumentLaunch)
+        if (!crane) { p.box(717, 722, 100, 103, load - 2, load + 2, metal()); }
+        for (int x : crane ? new int[0] : new int[]{717, 722}) { for (int w : new int[]{load - 2, load + 2}) { p.box(x, x, 92, 99, w, w, Blocks.CHAIN); } }
+        if (!crane) { p.paint(716, 723, 86, 91, load - 4, load + 4, (x, y, w) -> {
             boolean ex = x == 716 || x == 723, ew = w == load - 4 || w == load + 4, ey = y == 86 || y == 91;
             return (ex && ew || ex && ey || ew && ey ? polished() : ex && w % 3 == 0 ? pipe() : ModBlocks.SMART_RUINED_METAL.get()).defaultBlockState();
-        });
+        }); }
 
         // The nave: guiding lights from the end gate to the middle, and from the statue out to the launch gate.
         p.paint(714, 725, UP - 1, UP - 1, 14, 95, (x, y, w) -> x == 714 || x == 725 ? pipe().defaultBlockState() : fromLine(x, CENTRE) == Math.floorMod(w, 8) / 2 ? glow().defaultBlockState() : null);
@@ -318,7 +320,7 @@ final class SmartMonumentSectorOne {
         if (p.s < 0) {
             fighter(p, 740, 30, false); transport(p, 740, 58); fighter(p, 700, 58, true);
         } else {
-            fighter(p, 740, 30, false); walker(p, 740, 58);
+            fighter(p, 740, 30, false); if (!c.launch) { walker(p, 740, 58); }
             c.guardian(696, UP, p.z(52), Direction.EAST, true); c.guardian(696, UP, p.z(69), Direction.EAST, false);
         }
         // The corners by the far gate: cargo on the inner side, fuel on the outer one.
@@ -403,8 +405,11 @@ final class SmartMonumentSectorOne {
 
     /** A siege walker: four jointed legs, an armoured body, a turret with a long cannon and a burning resonator underneath. */
     private static void walker(Side p, int cx, int cw) {
-        p.paint(cx - 11, cx + 11, UP, UP + 14, cw - 9, cw + 8, (x, y, w) -> {
-            int f = x - cx, a = fromLine(w, cw), k = y - UP, af = Math.abs(f);
+        p.paint(cx - 11, cx + 11, UP, UP + 14, cw - 9, cw + 8, (x, y, w) -> walkerAt(x - cx, y - UP, fromLine(w, cw)));
+    }
+    /** One of its blocks: f forwards from its middle, k up from the floor, a to either side. */
+    static BlockState walkerAt(int f, int k, int a) {
+            int af = Math.abs(f);
             BlockState hull = Blocks.GRAY_CONCRETE.defaultBlockState(), trim = Blocks.RED_CONCRETE.defaultBlockState();
             if (k <= 8 && af >= 5 && af <= 9 && a >= 4) {
                 int foot = k <= 1 ? 8 : k <= 4 ? 8 : 7;   // legs lean in as they rise
@@ -414,7 +419,6 @@ final class SmartMonumentSectorOne {
             if (k >= 6 && k <= 9 && af <= 7 && a <= 5) { return (af == 7 && a == 5) ? null : k == 6 ? joint().defaultBlockState() : k == 8 && (af == 7 || a == 5) ? pipe().defaultBlockState() : k == 9 ? trim : hull; }
             if (k >= 10 && k <= 13 && af <= 3 && a <= 2) { return k == 13 && (af == 3 || a == 2) ? null : f == 3 && k == 12 ? glow().defaultBlockState() : k == 10 ? trim : hull; }
             return k == 11 && a == 0 && f > 3 ? (f == 11 ? glow().defaultBlockState() : f % 3 == 0 ? trim : pillarBlock().defaultBlockState()) : null;
-        });
     }
 
     /**

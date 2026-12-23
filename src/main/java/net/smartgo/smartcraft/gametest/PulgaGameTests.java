@@ -207,15 +207,15 @@ public final class PulgaGameTests {
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH + "_6", timeoutTicks = PulgaBalance.INTRO_TICKS + PulgaBalance.RUN_TICKS + PulgaBalance.SHOT_TICKS + 40)
-    public static void autoFinishAfterTenSeconds(GameTestHelper helper) {
+    public static void autoFinishWhenTheRunEnds(GameTestHelper helper) {
         PulgaAbility.cancelAll(); // a play left over by an earlier failed test would slow this one
         floor(helper);
         var p = franco(helper);
         helper.assertTrue(activate(p), "Activation");
         helper.runAfterDelay(PulgaBalance.INTRO_TICKS + PulgaBalance.RUN_TICKS - 5, () ->
-                helper.assertTrue(PulgaAbility.phase(p) == PulgaAbility.Phase.RUNNING, "The intro must not eat into the 10 s run"));
+                helper.assertTrue(PulgaAbility.phase(p) == PulgaAbility.Phase.RUNNING, "The intro must not eat into the run"));
         helper.runAfterDelay(PulgaBalance.INTRO_TICKS + PulgaBalance.RUN_TICKS + 2, () ->
-                helper.assertTrue(PulgaAbility.phase(p) == PulgaAbility.Phase.SHOOTING, "After 10 s the shot starts by itself"));
+                helper.assertTrue(PulgaAbility.phase(p) == PulgaAbility.Phase.SHOOTING, "After the run the shot starts by itself"));
         helper.runAfterDelay(PulgaBalance.INTRO_TICKS + PulgaBalance.RUN_TICKS + PulgaBalance.SHOT_TICKS + 5, () -> {
             helper.assertTrue(PulgaAbility.phase(p) == PulgaAbility.Phase.COOLDOWN, "Then cooldown");
             helper.assertFalse(WorldSlowdown.hasSources(), "Slow field removed");
@@ -254,7 +254,7 @@ public final class PulgaGameTests {
         helper.assertTrue(activate(p), "Activation");
         helper.assertTrue(PulgaAbility.intro(p), "Activation starts with the intro");
         helper.assertTrue(WorldSlowdown.factor(mob) < 1, "The world is already slowed during the intro");
-        helper.assertTrue(PulgaAbility.phaseRemaining(p) == PulgaBalance.RUN_TICKS, "The HUD shows the full 10 s");
+        helper.assertTrue(PulgaAbility.phaseRemaining(p) == PulgaBalance.RUN_TICKS, "The HUD shows the full run");
         helper.runAfterDelay(PulgaBalance.INTRO_TICKS / 2, () -> guard(() -> {
             helper.assertTrue(PulgaAbility.intro(p) && PulgaAbility.opportunity(p) == 0, "No dribble prompt while posing");
             helper.assertFalse(PulgaAbility.shoot(p), "No shot while posing");

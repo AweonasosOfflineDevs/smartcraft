@@ -1,7 +1,7 @@
 // Keeps the first seconds of an Ogg Vorbis song, from its very start. It copies the Ogg pages, so nothing is
 // re-encoded and no quality is lost; the game fades the end. Run from the repository root:
 //   node tools/cut-song.cjs <song.ogg> <seconds> <name under sounds/>
-// La Pulga's: node tools/cut-song.cjs RIN.ogg 20 franco/rin
+// La Pulga's: node tools/cut-song.cjs RIN.ogg 26 franco/rin
 const fs = require('fs');
 const path = require('path');
 const [source, seconds, name] = process.argv.slice(2);

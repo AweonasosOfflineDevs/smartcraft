@@ -9,13 +9,13 @@ public final class PulgaBalance {
 
     // ---------------------------------------------------------------- run phase
     /** Max length of the dribbling phase; when it runs out the shot fires on its own with the stored power. */
-    public static final int RUN_TICKS = 10 * 20;
+    public static final int RUN_TICKS = 16 * 20;
     /** Franco's movement speed bonus while running (+60 %, multiplies the total: sprint ~9 blocks/s). */
     public static final double SPEED_BONUS = .6;
     /** Ticks of the activation burst at the start of the run (animation only; Franco can already move). */
     public static final int ACTIVATION_TICKS = 8;
     /**
-     * Itoshi Sae intro before the run (Franco anchored, the world already slowed). The 10 s run starts after it.
+     * Itoshi Sae intro before the run (Franco anchored, the world already slowed). The run starts after it.
      * SPIN: the camera starts at his side and accelerates through two full turns while he gathers energy.
      * "Bum" at the end of the spin: he snaps into the pose, the camera brakes hard.
      * REVEAL: the last few degrees in slow motion, settling on his front. HOLD: a beat on his face, then go.

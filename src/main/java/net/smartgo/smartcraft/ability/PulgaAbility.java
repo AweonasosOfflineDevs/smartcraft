@@ -44,7 +44,7 @@ import org.joml.Vector3f;
 /**
  * Franco's special, "100 FPS: La Pulga". Server-authoritative state machine (nothing persisted except the cooldown):
  * <pre>
- * IDLE -R-> RUNNING (max 10 s: +80 % speed, world in slow motion, left-click dribbles)
+ * IDLE -R-> RUNNING (max 16 s: +60 % speed, world in slow motion, left-click dribbles)
  *        -R or timeout-> SHOOTING (rooted: wind-up, charge, ball set, kick, recovery) -> COOLDOWN (90 s) -> IDLE
  * </pre>
  * The client only asks ("shoot", "dribble opportunity N"); opportunities, the combo, aim and damage are decided here.

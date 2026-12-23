@@ -12,10 +12,10 @@ temporales con textura de cuero hasta que existan los modelos). Tecla **J**.
    - **¡Bum! (fin del giro):** la cámara frena en seco, temblor, golpe de FOV, destello, anillos y sonido; Franco
      encaja la pose (zancada baja, pie adelantado sobre la pelota, pierna trasera estirada, brazos abiertos atrás).
    - **Revelación (1 s):** los últimos 26° en cámara lenta (~4°/tick) acercándose hasta su frente.
-   - **Pausa (0,3 s)** mirándolo de frente y empieza la carrera de 10 s completa. Sin regates ni disparo en la intro.
+   - **Pausa (0,3 s)** mirándolo de frente y empieza la carrera de 16 s completa. Sin regates ni disparo en la intro.
    - Tiempos en `PulgaBalance` (`INTRO_SPIN_TICKS` 30, `INTRO_REVEAL_TICKS` 20, `INTRO_HOLD_TICKS` 6); ángulos y distancias
      de cámara en `PulgaClient` (`CAM_*`, `CHEST`).
-2. **Activación (J):** Franco +60 % de velocidad durante 10 s. Todo ser vivo y proyectil en 40 bloques (salvo Franco
+2. **Activación (J):** Franco +60 % de velocidad durante 16 s. Todo ser vivo y proyectil en 40 bloques (salvo Franco
    y sus propios proyectiles) va al **15 %**. Filtro azul tipo Flash, líneas de velocidad, estelas albicelestes y una
    pelota de energía rodando a sus pies (todo visible para los demás).
 3. **Regates manuales:** al acercarse (≤ 3,2 bloques, con línea de visión) a un enemigo válido aparece
@@ -28,7 +28,7 @@ temporales con textura de cuero hasta que existan los modelos). Tecla **J**.
      y **Bicicleta** (dos pasos por encima del balón y arranque). Cada una tiene cuerpo, recorrido y balón propios;
      el texto muestra su nombre («¡SOMBRERITO! +8 HP»).
    - El clic izquierdo solo se convierte en regate mientras hay oportunidad abierta; si no, ataca normal.
-4. **Disparo:** J otra vez (opción A, sin regates = 20 HP; opción B, tras regatear), o automático a los 10 s.
+4. **Disparo:** J otra vez (opción A, sin regates = 20 HP; opción B, tras regatear), o automático a los 16 s.
    Se detiene, coloca la pelota, carga, patea (pierna animada) y sale el proyectil albiceleste hacia la cabeza
    del enemigo apuntado (rayo de cámara o cono de 7°; si no hay, dirección de cámara). Se detiene en bloques.
    Explosión visual al impactar (no rompe bloques ni hace daño en área).
@@ -37,10 +37,10 @@ temporales con textura de cuero hasta que existan los modelos). Tecla **J**.
 6. **Fin:** se quitan filtro, cámara lenta y velocidad; empieza la recarga de 90 s (también si se interrumpe).
 
 **Música** (`PulgaMusic`, `sounds/franco/rin.ogg`, elegida por el usuario: «RIN»): empieza con el primer instante de la intro
-y dura lo que dure la jugada (14 s como mucho); al acabar, o si se interrumpe, se apaga en 0,6 s. La oyen también los que
+y dura lo que dure la jugada (20 s como mucho); al acabar, o si se interrumpe, se apaga en 0,6 s. La oyen también los que
 estén a menos de 48 bloques, más fuerte cuanto más cerca. Va en el volumen «Bloques musicales». Si suena un duelo de Exio
-se calla, y la del libro de Matiasmanco espera debajo. El archivo son los primeros 20 s de la canción:
-`node tools/cut-song.cjs RIN.ogg 20 franco/rin`.
+se calla, y la del libro de Matiasmanco espera debajo. El archivo son los primeros 26 s de la canción:
+`node tools/cut-song.cjs RIN.ogg 26 franco/rin`.
 
 ## Enemigos válidos
 
@@ -51,7 +51,7 @@ soportes de armadura ni tipos protegidos.
 
 | Valor | |
 |---|---|
-| Duración carrera | 200 ticks (10 s) |
+| Duración carrera | 320 ticks (16 s) |
 | Velocidad Franco | +60 % (sprint ~9 bloques/s) |
 | Radio / factor de cámara lenta | 40 bloques / 0,15 (15 %) |
 | Daño base / por regate / máximo | 20 / 8 / 100 |

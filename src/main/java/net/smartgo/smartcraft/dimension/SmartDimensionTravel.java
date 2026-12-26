@@ -14,10 +14,15 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.smartgo.smartcraft.SmartCraft;
 import net.smartgo.smartcraft.block.ModBlocks;
 import net.smartgo.smartcraft.block.custom.SmartPortalBlock;
@@ -25,6 +30,7 @@ import net.smartgo.smartcraft.block.custom.SmartizadorBlock;
 import net.smartgo.smartcraft.block.entity.SmartRingLayout;
 import net.smartgo.smartcraft.block.entity.SmartRingStructure;
 
+@Mod.EventBusSubscriber(modid = SmartCraft.MOD_ID)
 public final class SmartDimensionTravel {
     public static final ResourceKey<Level> SMART = ResourceKey.create(Registries.DIMENSION,
             ResourceLocation.fromNamespaceAndPath(SmartCraft.MOD_ID, "smart"));
@@ -38,6 +44,49 @@ public final class SmartDimensionTravel {
         CompoundTag tag = persisted.getCompound(DATA);
         persisted.put(DATA, tag);
         return tag;
+    }
+
+    private static void saveReturn(CompoundTag tag, ServerLevel from, BlockPos home, float yaw) {
+        tag.putString("ReturnDimension", from.dimension().location().toString());
+        tag.putLong("ReturnPosition", home.asLong());
+        tag.putFloat("ReturnYaw", yaw);
+    }
+
+    /** Commands, /tpa and other mods bring players here without the portal: they too must find their way back. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void leavingForSmart(EntityTravelToDimensionEvent event) {
+        if (event.getDimension().equals(SMART) && event.getEntity() instanceof ServerPlayer player
+                && !player.serverLevel().dimension().equals(SMART)) {
+            saveReturn(data(player), player.serverLevel(), player.blockPosition(), player.getYRot());
+        }
+    }
+
+    /** Moves the player leaving their way back as it is, instead of taking the place they are leaving now. */
+    public static void teleportKeepingReturn(ServerPlayer player, ServerLevel target, Vec3 to, float yaw) {
+        CompoundTag kept = data(player).copy();
+        player.teleportTo(target, to.x, to.y, to.z, yaw, 0);
+        player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).put(DATA, kept);
+    }
+
+    /** Where somebody goes whose way back is unknown or gone: their bed, or the surface at the world's spawn. */
+    private record Home(ServerLevel level, Vec3 landing) {}
+    private static Home home(ServerPlayer player) {
+        ServerLevel bedLevel = player.server.getLevel(player.getRespawnDimension());
+        BlockPos bed = player.getRespawnPosition();
+        if (bed != null && bedLevel != null && !bedLevel.dimension().equals(SMART)) {
+            Vec3 landing = safeNear(bedLevel, bed, 4);
+            if (landing != null) { return new Home(bedLevel, landing); }
+        }
+        ServerLevel overworld = player.server.overworld();
+        BlockPos spawn = overworld.getSharedSpawnPos();
+        // The spawn itself first: the top of its column can be the roof of whatever stands over it (a server's spawn
+        // hub). But with modded terrain the spawn's height can be in a cave, where no daylight reaches.
+        Vec3 atSpawn = safeNear(overworld, spawn, 8);
+        if (atSpawn != null && overworld.getBrightness(LightLayer.SKY, BlockPos.containing(atSpawn)) > 0) {
+            return new Home(overworld, atSpawn);
+        }
+        Vec3 surface = surfaceLanding(overworld, spawn);
+        return new Home(overworld, surface != null ? surface : atSpawn);
     }
 
     public static boolean tryTravel(ServerPlayer player, BlockPos portalPos) {
@@ -54,18 +103,16 @@ public final class SmartDimensionTravel {
         if (source.dimension().equals(SMART)) {
             ResourceLocation id = ResourceLocation.tryParse(tag.getString("ReturnDimension"));
             target = id == null ? null : source.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
-            BlockPos requested = BlockPos.of(tag.getLong("ReturnPosition"));
-            if (target == null || target.dimension().equals(SMART)) {
-                target = source.getServer().overworld();
-                requested = target.getSharedSpawnPos();
+            landing = null;
+            if (target != null && !target.dimension().equals(SMART)) {
+                BlockPos requested = BlockPos.of(tag.getLong("ReturnPosition"));
+                landing = safeNear(target, requested, 8);
+                if (landing == null) { landing = surfaceLanding(target, requested); }
             }
-            landing = safeNear(target, requested, 8);
             if (landing == null) {
-                landing = surfaceLanding(target, target.dimensionType().hasCeiling() ? requested : target.getSharedSpawnPos());
-            }
-            if (landing == null && target.dimensionType().hasCeiling()) {
-                target = source.getServer().overworld();
-                landing = surfaceLanding(target, target.getSharedSpawnPos());
+                Home home = home(player);
+                target = home.level();
+                landing = home.landing();
             }
             yaw = tag.contains("ReturnYaw") ? tag.getFloat("ReturnYaw") : 0;
         } else {
@@ -93,9 +140,7 @@ public final class SmartDimensionTravel {
                 player.displayClientMessage(Component.translatable("dimension.smartcraft.no_landing"), true);
                 return false;
             }
-            tag.putString("ReturnDimension", source.dimension().location().toString());
-            tag.putLong("ReturnPosition", BlockPos.containing(home).asLong());
-            tag.putFloat("ReturnYaw", entry == null ? player.getYRot() : entry.facing().getOpposite().toYRot());
+            saveReturn(tag, source, BlockPos.containing(home), entry == null ? player.getYRot() : entry.facing().getOpposite().toYRot());
         }
         if (landing == null) {
             tag.putLong("NextTravel", now + 40);
@@ -103,7 +148,7 @@ public final class SmartDimensionTravel {
             return false;
         }
         tag.putLong("NextTravel", now + COOLDOWN);
-        player.teleportTo(target, landing.x, landing.y, landing.z, yaw, 0);
+        teleportKeepingReturn(player, target, landing, yaw);
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0;
         target.playSound(null, BlockPos.containing(landing), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 0.8F);
@@ -170,6 +215,7 @@ public final class SmartDimensionTravel {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != r) { continue; }
                     int x = around.getX() + dx, z = around.getZ() + dz;
+                    level.getChunk(x >> 4, z >> 4);   // an unloaded chunk says its surface is the bottom of the world
                     if (hasCeiling) {
                         for (int y = top; y >= bottom; y--) {
                             BlockPos pos = new BlockPos(x, y, z);

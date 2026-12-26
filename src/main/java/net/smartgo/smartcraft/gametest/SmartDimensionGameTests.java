@@ -253,4 +253,98 @@ public class SmartDimensionGameTests {
             dimension.setBlock(outsideProbe, outsideOriginal, 3);
         }
     }
+
+    /** A portal block of the Smart dimension to leave through, away from the shared hub. */
+    private static BlockPos exit(net.minecraft.server.level.ServerLevel smart) {
+        BlockPos exit = new BlockPos(200, 200, 200);
+        smart.setBlock(exit, net.smartgo.smartcraft.block.ModBlocks.SMART_PORTAL.get().defaultBlockState(), 2);
+        return exit;
+    }
+
+    @GameTest(template = "test/ritual_empty", batch = "smart_dimension_return")
+    public static void whoeverArrivesWithoutThePortalGoesBackWhereTheyWere(GameTestHelper helper) {
+        var smart = helper.getLevel().getServer().getLevel(SmartDimensionTravel.SMART);
+        BlockPos home = helper.absolutePos(new BlockPos(7, 1, 7));
+        helper.getLevel().setBlock(home.below(), Blocks.STONE.defaultBlockState(), 3);
+        BlockPos exit = exit(smart);
+        TestSession session = player(helper, "SmartTpa");
+        try {
+            ServerPlayer player = session.player();
+            player.teleportTo(helper.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0, 0);
+            // What /tp, /tpa and other mods do: no portal involved.
+            player.teleportTo(smart, 200.5, 200, 202.5, 0, 0);
+            helper.assertTrue(SmartDimensionTravel.tryTravel(player, exit), "The portal must let them out");
+            helper.assertTrue(player.serverLevel() == helper.getLevel(), "They must leave the Smart dimension");
+            helper.assertTrue(player.blockPosition().closerThan(home, 4), "They must return where they were, not to " + player.blockPosition());
+            helper.succeed();
+        } finally {
+            session.close();
+            smart.setBlock(exit, Blocks.AIR.defaultBlockState(), 2);
+        }
+    }
+
+    /** Sends a player with no way back out of the Smart dimension, with the world's spawn at the given place. */
+    private static void returnWithoutOrigin(GameTestHelper helper, String name, BlockPos spawnAt,
+                                            java.util.function.Consumer<ServerPlayer> check) {
+        var level = helper.getLevel();
+        var smart = level.getServer().getLevel(SmartDimensionTravel.SMART);
+        // Daylight takes a few ticks to settle in what was just built.
+        helper.runAfterDelay(20, () -> {
+            BlockPos spawn = level.getSharedSpawnPos();
+            float angle = level.getSharedSpawnAngle();
+            BlockPos exit = exit(smart);
+            TestSession session = player(helper, name);
+            try {
+                ServerPlayer player = session.player();
+                level.setDefaultSpawnPos(spawnAt, 0);
+                player.teleportTo(smart, 200.5, 200, 202.5, 0, 0);
+                player.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).remove("SmartDimensionTravel");
+                helper.assertTrue(SmartDimensionTravel.tryTravel(player, exit), "The portal must let them out");
+                helper.assertTrue(player.serverLevel() == level, "They must leave the Smart dimension");
+                check.accept(player);
+                helper.succeed();
+            } finally {
+                session.close();
+                level.setDefaultSpawnPos(spawn, angle);
+                smart.setBlock(exit, Blocks.AIR.defaultBlockState(), 2);
+            }
+        });
+    }
+
+    @GameTest(template = "test/ritual_empty", batch = "smart_dimension_spawn")
+    public static void withoutAnOriginTheReturnIsOnTheSurfaceNotInACave(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos cave = helper.absolutePos(new BlockPos(7, 4, 7));
+        for (BlockPos pos : BlockPos.betweenClosed(cave.offset(-2, -4, -2), cave.offset(2, 8, 2))) {
+            level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+        }
+        level.setBlock(cave, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(cave.above(), Blocks.AIR.defaultBlockState(), 3);
+        // In modded terrain the spawn's height can be deep under the surface.
+        returnWithoutOrigin(helper, "SmartLost", cave, player -> helper.assertTrue(player.getY() > cave.getY() + 2,
+                "They must come out on the surface, not in the cave at " + player.blockPosition()));
+    }
+
+    @GameTest(template = "test/ritual_empty", batch = "smart_dimension_return")
+    public static void withoutAnOriginTheReturnIsAtTheSpawnNotOnTheRoofAboveIt(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos spawn = helper.absolutePos(new BlockPos(7, 2, 7));
+        for (BlockPos pos : BlockPos.betweenClosed(spawn.offset(-2, -1, -2), spawn.offset(2, -1, 2))) {
+            level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+        }
+        // A server's spawn hub: open at the sides, with a roof high above.
+        for (BlockPos pos : BlockPos.betweenClosed(spawn.offset(-3, 30, -3), spawn.offset(3, 30, 3))) {
+            level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+        }
+        returnWithoutOrigin(helper, "SmartHub", spawn, player -> {
+            try {
+                helper.assertTrue(Math.abs(player.getY() - spawn.getY()) < 3,
+                        "They must come out at the spawn, not on the roof at " + player.blockPosition());
+            } finally {
+                for (BlockPos pos : BlockPos.betweenClosed(spawn.offset(-3, 30, -3), spawn.offset(3, 30, 3))) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        });
+    }
 }

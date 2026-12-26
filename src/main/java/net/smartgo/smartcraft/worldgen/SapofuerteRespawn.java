@@ -50,7 +50,8 @@ public final class SapofuerteRespawn {
         if (at == null) return;
         var site = death.site();
         float yaw = site.rotation().rotate(net.minecraft.core.Direction.SOUTH).toYRot();
-        player.teleportTo(level, at.x, at.y, at.z, yaw, 0);
+        // From the respawn point back to the dungeon: the way out is still the one they came in by.
+        net.smartgo.smartcraft.dimension.SmartDimensionTravel.teleportKeepingReturn(player, level, at, yaw);
         player.fallDistance = 0;
         SapofuerteTracker.update(player);
         player.displayClientMessage(Component.literal("Despiertas al inicio del Piso " + SmartUndergroundDungeon.piso(death.level()))
